@@ -6,7 +6,7 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\register_weekly_task.ps1 -Execute
 param(
     [ValidateSet("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")]
-    [string]$Day = "Sunday",
+    [string]$Day = "Wednesday",
     [string]$Time = "09:00",
     [string]$TaskName = "NetflixTop10Weekly",
     [switch]$Execute
