@@ -1,0 +1,12 @@
+﻿week,priority,category,weekly_rank,show_title,season_title,prob,band,n_countries,weekly_views,distance_to_0_5,model_version
+2026-11-08,1,Films (English),7,Thanksgiving,,0.48044106869464626,경계,21,3800000.0,0.019558931305353744,rf_v3_calibrated
+2026-11-08,2,TV (English),7,Love Is Blind,Love Is Blind: S11: Boston,0.4159070536099789,경계,6,2000000.0,0.08409294639002107,rf_v3_calibrated
+2026-11-08,3,Films (Non-English),10,Ninho: Fame Ain’t Worth It,,0.41311150370492067,경계,9,1300000.0,0.08688849629507933,rf_v3_calibrated
+2026-11-08,4,TV (Non-English),6,Lupin,Lupin: Part 1,0.5899818331740988,경계,57,2900000.0,0.0899818331740988,rf_v3_calibrated
+2026-11-08,5,Films (English),8,Sing,,0.6128233798427556,경계,18,3200000.0,0.11282337984275559,rf_v3_calibrated
+2026-11-08,6,Films (English),10,KPop Demon Hunters,,0.37440994561717,경계,4,2800000.0,0.12559005438283,rf_v3_calibrated
+2026-11-08,7,Films (English),4,The Day After Tomorrow,,0.35422101633152525,경계,1,4400000.0,0.14577898366847475,rf_v3_calibrated
+2026-11-08,8,TV (English),6,Below,Below: Limited Series,0.34746036676722153,경계,2,2200000.0,0.15253963323277847,rf_v3_calibrated
+2026-11-08,9,Films (Non-English),8,Unprotected: Murder in Galicia,,0.3261458685191121,경계,6,1600000.0,0.1738541314808879,rf_v3_calibrated
+2026-11-08,10,Films (English),3,Final Destination: Bloodlines,,0.6964621954114646,경계,34,5800000.0,0.1964621954114646,rf_v3_calibrated
+2026-11-08,11,TV (Non-English),8,Lupin,Lupin: Part 3,0.30346262212700503,경계,42,2300000.0,0.19653737787299497,rf_v3_calibrated

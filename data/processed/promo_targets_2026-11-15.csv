@@ -1,0 +1,10 @@
+﻿week,priority,category,weekly_rank,show_title,season_title,prob,band,n_countries,weekly_views,distance_to_0_5,model_version
+2026-11-15,1,Films (English),6,Sing 2,,0.4947104586259303,경계,39,3200000.0,0.005289541374069673,rf_v3_calibrated
+2026-11-15,2,Films (English),5,Allen,,0.4712677576157165,경계,1,3500000.0,0.028732242384283513,rf_v3_calibrated
+2026-11-15,3,Films (Non-English),5,The One,,0.5325416140297402,경계,18,5200000.0,0.03254161402974021,rf_v3_calibrated
+2026-11-15,4,Films (English),9,All the Pretty Horses,,0.4543476451040422,경계,12,2600000.0,0.045652354895957814,rf_v3_calibrated
+2026-11-15,5,Films (Non-English),10,Ranabaali,,0.5740187391092453,경계,12,2500000.0,0.07401873910924528,rf_v3_calibrated
+2026-11-15,6,Films (English),8,Funny Money: The Dane Cook Story,,0.42088769955042105,경계,1,2600000.0,0.07911230044957895,rf_v3_calibrated
+2026-11-15,7,Films (Non-English),9,Daayra,,0.6458893239038063,경계,14,3200000.0,0.14588932390380627,rf_v3_calibrated
+2026-11-15,8,Films (Non-English),7,Collision Course,,0.3428010569610704,경계,27,3700000.0,0.15719894303892962,rf_v3_calibrated
+2026-11-15,9,Films (Non-English),6,My Best Friend,,0.3066601552814409,경계,26,4800000.0,0.19333984471855908,rf_v3_calibrated

@@ -1,0 +1,8 @@
+﻿week,priority,category,weekly_rank,show_title,season_title,prob,band,n_countries,weekly_views,distance_to_0_5,model_version
+2026-10-18,1,Films (Non-English),8,Enna Vilai : The Price of Dignity,,0.497241029540801,경계,11,1200000.0,0.002758970459198984,rf_v3_calibrated
+2026-10-18,2,TV (English),7,Spike,Spike: Season 1,0.5438751992498835,경계,23,2800000.0,0.04387519924988348,rf_v3_calibrated
+2026-10-18,3,Films (English),4,Ice Age: Dawn of the Dinosaurs,,0.559946798742691,경계,47,4900000.0,0.05994679874269104,rf_v3_calibrated
+2026-10-18,4,Films (Non-English),6,Facing El Chapo,,0.6472417058624818,경계,1,1300000.0,0.14724170586248175,rf_v3_calibrated
+2026-10-18,5,Films (Non-English),3,Mandaadi,,0.34547191185720694,경계,14,2200000.0,0.15452808814279306,rf_v3_calibrated
+2026-10-18,6,TV (Non-English),6,Inside The Circle,Inside The Circle: Season 1,0.32438653193499556,경계,23,2000000.0,0.17561346806500444,rf_v3_calibrated
+2026-10-18,7,Films (English),9,UNABOMBER,,0.31348637520163625,경계,43,4200000.0,0.18651362479836375,rf_v3_calibrated

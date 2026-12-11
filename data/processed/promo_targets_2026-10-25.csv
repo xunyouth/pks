@@ -1,0 +1,13 @@
+﻿week,priority,category,weekly_rank,show_title,season_title,prob,band,n_countries,weekly_views,distance_to_0_5,model_version
+2026-10-25,1,TV (Non-English),6,The Trap,The Trap: Limited Series,0.5033858602942103,경계,50,3100000.0,0.0033858602942102856,rf_v3_calibrated
+2026-10-25,2,TV (Non-English),10,Lupin,Lupin: Part 1,0.5163204184497655,경계,27,2100000.0,0.016320418449765506,rf_v3_calibrated
+2026-10-25,3,Films (English),9,Gladiator II,,0.47505920182567957,경계,1,3000000.0,0.024940798174320433,rf_v3_calibrated
+2026-10-25,4,TV (English),5,Love Is Blind,Love Is Blind: S11: Boston,0.4642459860497909,경계,17,3700000.0,0.03575401395020911,rf_v3_calibrated
+2026-10-25,5,TV (English),4,TYSON,TYSON: Limited Series,0.5688610219179063,경계,42,3800000.0,0.06886102191790633,rf_v3_calibrated
+2026-10-25,6,Films (English),6,Blackout,,0.4303126091438055,경계,34,3200000.0,0.06968739085619452,rf_v3_calibrated
+2026-10-25,7,Films (English),5,Ice Age: Dawn of the Dinosaurs,,0.4053504129526379,경계,14,3300000.0,0.0946495870473621,rf_v3_calibrated
+2026-10-25,8,TV (Non-English),7,Take Charge of My Heart,Take Charge of My Heart: Limited Series,0.6105510199745896,경계,43,2900000.0,0.1105510199745896,rf_v3_calibrated
+2026-10-25,9,TV (English),7,From,From: Season 1,0.6333236752218495,경계,1,2900000.0,0.1333236752218495,rf_v3_calibrated
+2026-10-25,10,TV (English),6,East of Eden,East of Eden: Limited Series,0.6333829554238708,경계,49,3600000.0,0.1333829554238708,rf_v3_calibrated
+2026-10-25,11,Films (English),4,Ice Age 5: Collision Course,,0.6402698276766264,경계,24,3500000.0,0.14026982767662644,rf_v3_calibrated
+2026-10-25,12,TV (English),8,The New Stanford Prison Experiment,The New Stanford Prison Experiment: Season 1,0.3068049214375964,경계,14,2600000.0,0.1931950785624036,rf_v3_calibrated

@@ -1,0 +1,132 @@
+﻿assignment_id,week,outcome_week,category,key,key_norm,country,arm,placement,prob,model_version,stay_country,status
+2026-11-01|AR|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,AR,control,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|AT|Films (Non-English)|the birthday gift|home_slot,2026-11-01,2026-11-08,Films (Non-English),The Birthday Gift,the birthday gift,AT,control,home_slot,0.6316896942592535,rf_v3_calibrated,1,ok
+2026-11-01|AT|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,AT,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|AU|TV (English)|minimum wage: season 1|home_slot,2026-11-01,2026-11-08,TV (English),Minimum Wage: Season 1,minimum wage: season 1,AU,treatment,home_slot,0.578586976496691,rf_v3_calibrated,0,ok
+2026-11-01|AU|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,AU,treatment,home_slot,0.6800467222302685,rf_v3_calibrated,1,ok
+2026-11-01|BE|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,BE,control,home_slot,0.6800467222302685,rf_v3_calibrated,0,ok
+2026-11-01|BE|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,BE,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|BG|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,BG,control,home_slot,0.6459470378475672,rf_v3_calibrated,0,ok
+2026-11-01|BH|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,BH,control,home_slot,0.6459470378475672,rf_v3_calibrated,0,ok
+2026-11-01|BO|Films (English)|ice age: dawn of the dinosaurs|home_slot,2026-11-01,2026-11-08,Films (English),Ice Age: Dawn of the Dinosaurs,ice age: dawn of the dinosaurs,BO,control,home_slot,0.4471370914794706,rf_v3_calibrated,0,ok
+2026-11-01|BO|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,BO,control,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|BR|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,BR,control,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|BR|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,BR,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|BS|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,BS,control,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|BS|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,BS,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,0,ok
+2026-11-01|CA|TV (English)|love is blind: s11: boston|home_slot,2026-11-01,2026-11-08,TV (English),Love Is Blind: S11: Boston,love is blind: s11: boston,CA,control,home_slot,0.5312944681861551,rf_v3_calibrated,1,ok
+2026-11-01|CA|TV (English)|minimum wage: season 1|home_slot,2026-11-01,2026-11-08,TV (English),Minimum Wage: Season 1,minimum wage: season 1,CA,treatment,home_slot,0.578586976496691,rf_v3_calibrated,0,ok
+2026-11-01|CA|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,CA,control,home_slot,0.6800467222302685,rf_v3_calibrated,0,ok
+2026-11-01|CH|Films (Non-English)|the birthday gift|home_slot,2026-11-01,2026-11-08,Films (Non-English),The Birthday Gift,the birthday gift,CH,treatment,home_slot,0.6316896942592535,rf_v3_calibrated,1,ok
+2026-11-01|CH|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,CH,treatment,home_slot,0.6800467222302685,rf_v3_calibrated,0,ok
+2026-11-01|CH|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,CH,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|CL|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,CL,control,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|CO|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,CO,control,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|CO|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,CO,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|CR|Films (English)|ice age: dawn of the dinosaurs|home_slot,2026-11-01,2026-11-08,Films (English),Ice Age: Dawn of the Dinosaurs,ice age: dawn of the dinosaurs,CR,control,home_slot,0.4471370914794706,rf_v3_calibrated,0,ok
+2026-11-01|CR|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,CR,treatment,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|CY|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,CY,treatment,home_slot,0.6800467222302685,rf_v3_calibrated,0,ok
+2026-11-01|CY|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,CY,control,home_slot,0.6459470378475672,rf_v3_calibrated,0,ok
+2026-11-01|CZ|Films (English)|ice age: dawn of the dinosaurs|home_slot,2026-11-01,2026-11-08,Films (English),Ice Age: Dawn of the Dinosaurs,ice age: dawn of the dinosaurs,CZ,treatment,home_slot,0.4471370914794706,rf_v3_calibrated,1,ok
+2026-11-01|CZ|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,CZ,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|DE|Films (Non-English)|the birthday gift|home_slot,2026-11-01,2026-11-08,Films (Non-English),The Birthday Gift,the birthday gift,DE,treatment,home_slot,0.6316896942592535,rf_v3_calibrated,1,ok
+2026-11-01|DE|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,DE,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|DK|TV (English)|love is blind: s11: boston|home_slot,2026-11-01,2026-11-08,TV (English),Love Is Blind: S11: Boston,love is blind: s11: boston,DK,control,home_slot,0.5312944681861551,rf_v3_calibrated,0,ok
+2026-11-01|DK|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,DK,treatment,home_slot,0.6800467222302685,rf_v3_calibrated,1,ok
+2026-11-01|DO|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,DO,treatment,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|DO|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,DO,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|EC|Films (English)|ice age: dawn of the dinosaurs|home_slot,2026-11-01,2026-11-08,Films (English),Ice Age: Dawn of the Dinosaurs,ice age: dawn of the dinosaurs,EC,treatment,home_slot,0.4471370914794706,rf_v3_calibrated,0,ok
+2026-11-01|EC|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,EC,control,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|EC|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,EC,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|EE|TV (English)|love is blind: s11: boston|home_slot,2026-11-01,2026-11-08,TV (English),Love Is Blind: S11: Boston,love is blind: s11: boston,EE,control,home_slot,0.5312944681861551,rf_v3_calibrated,1,ok
+2026-11-01|EE|TV (English)|minimum wage: season 1|home_slot,2026-11-01,2026-11-08,TV (English),Minimum Wage: Season 1,minimum wage: season 1,EE,treatment,home_slot,0.578586976496691,rf_v3_calibrated,0,ok
+2026-11-01|EE|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,EE,treatment,home_slot,0.6800467222302685,rf_v3_calibrated,0,ok
+2026-11-01|EG|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,EG,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|ES|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,ES,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,0,ok
+2026-11-01|FI|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,FI,treatment,home_slot,0.6800467222302685,rf_v3_calibrated,0,ok
+2026-11-01|FR|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,FR,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|GB|TV (English)|minimum wage: season 1|home_slot,2026-11-01,2026-11-08,TV (English),Minimum Wage: Season 1,minimum wage: season 1,GB,control,home_slot,0.578586976496691,rf_v3_calibrated,0,ok
+2026-11-01|GB|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,GB,control,home_slot,0.6800467222302685,rf_v3_calibrated,0,ok
+2026-11-01|GP|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,GP,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,0,ok
+2026-11-01|GR|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,GR,control,home_slot,0.6800467222302685,rf_v3_calibrated,0,ok
+2026-11-01|GR|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,GR,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|GT|Films (English)|ice age: dawn of the dinosaurs|home_slot,2026-11-01,2026-11-08,Films (English),Ice Age: Dawn of the Dinosaurs,ice age: dawn of the dinosaurs,GT,control,home_slot,0.4471370914794706,rf_v3_calibrated,0,ok
+2026-11-01|GT|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,GT,control,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|HN|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,HN,treatment,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|HR|Films (English)|ice age: dawn of the dinosaurs|home_slot,2026-11-01,2026-11-08,Films (English),Ice Age: Dawn of the Dinosaurs,ice age: dawn of the dinosaurs,HR,treatment,home_slot,0.4471370914794706,rf_v3_calibrated,0,ok
+2026-11-01|HR|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,HR,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|HU|Films (English)|ice age: dawn of the dinosaurs|home_slot,2026-11-01,2026-11-08,Films (English),Ice Age: Dawn of the Dinosaurs,ice age: dawn of the dinosaurs,HU,control,home_slot,0.4471370914794706,rf_v3_calibrated,0,ok
+2026-11-01|HU|Films (Non-English)|the birthday gift|home_slot,2026-11-01,2026-11-08,Films (Non-English),The Birthday Gift,the birthday gift,HU,control,home_slot,0.6316896942592535,rf_v3_calibrated,1,ok
+2026-11-01|HU|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,HU,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|IE|TV (English)|minimum wage: season 1|home_slot,2026-11-01,2026-11-08,TV (English),Minimum Wage: Season 1,minimum wage: season 1,IE,control,home_slot,0.578586976496691,rf_v3_calibrated,0,ok
+2026-11-01|IE|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,IE,treatment,home_slot,0.6800467222302685,rf_v3_calibrated,1,ok
+2026-11-01|IL|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,IL,treatment,home_slot,0.6800467222302685,rf_v3_calibrated,1,ok
+2026-11-01|IL|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,IL,control,home_slot,0.6459470378475672,rf_v3_calibrated,0,ok
+2026-11-01|IS|TV (English)|love is blind: s11: boston|home_slot,2026-11-01,2026-11-08,TV (English),Love Is Blind: S11: Boston,love is blind: s11: boston,IS,treatment,home_slot,0.5312944681861551,rf_v3_calibrated,1,ok
+2026-11-01|IS|TV (English)|minimum wage: season 1|home_slot,2026-11-01,2026-11-08,TV (English),Minimum Wage: Season 1,minimum wage: season 1,IS,control,home_slot,0.578586976496691,rf_v3_calibrated,0,ok
+2026-11-01|IS|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,IS,control,home_slot,0.6800467222302685,rf_v3_calibrated,0,ok
+2026-11-01|IT|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,IT,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|JM|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,JM,treatment,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|JM|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,JM,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|JO|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,JO,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|KE|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,KE,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|KW|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,KW,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|LB|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,LB,control,home_slot,0.6800467222302685,rf_v3_calibrated,0,ok
+2026-11-01|LB|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,LB,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|LK|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,LK,treatment,home_slot,0.6800467222302685,rf_v3_calibrated,0,ok
+2026-11-01|LT|TV (English)|love is blind: s11: boston|home_slot,2026-11-01,2026-11-08,TV (English),Love Is Blind: S11: Boston,love is blind: s11: boston,LT,control,home_slot,0.5312944681861551,rf_v3_calibrated,0,ok
+2026-11-01|LT|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,LT,control,home_slot,0.6800467222302685,rf_v3_calibrated,0,ok
+2026-11-01|LU|Films (Non-English)|the birthday gift|home_slot,2026-11-01,2026-11-08,Films (Non-English),The Birthday Gift,the birthday gift,LU,treatment,home_slot,0.6316896942592535,rf_v3_calibrated,1,ok
+2026-11-01|LU|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,LU,treatment,home_slot,0.6800467222302685,rf_v3_calibrated,0,ok
+2026-11-01|LU|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,LU,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|LV|TV (English)|love is blind: s11: boston|home_slot,2026-11-01,2026-11-08,TV (English),Love Is Blind: S11: Boston,love is blind: s11: boston,LV,treatment,home_slot,0.5312944681861551,rf_v3_calibrated,0,ok
+2026-11-01|LV|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,LV,control,home_slot,0.6800467222302685,rf_v3_calibrated,0,ok
+2026-11-01|LV|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,LV,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|MA|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,MA,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|MQ|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,MQ,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,0,ok
+2026-11-01|MT|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,MT,control,home_slot,0.6800467222302685,rf_v3_calibrated,0,ok
+2026-11-01|MT|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,MT,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|MU|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,MU,control,home_slot,0.6459470378475672,rf_v3_calibrated,0,ok
+2026-11-01|MX|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,MX,control,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|NC|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,NC,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,0,ok
+2026-11-01|NG|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,NG,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|NI|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,NI,treatment,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|NL|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,NL,treatment,home_slot,0.6800467222302685,rf_v3_calibrated,1,ok
+2026-11-01|NL|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,NL,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,0,ok
+2026-11-01|NO|TV (English)|love is blind: s11: boston|home_slot,2026-11-01,2026-11-08,TV (English),Love Is Blind: S11: Boston,love is blind: s11: boston,NO,treatment,home_slot,0.5312944681861551,rf_v3_calibrated,1,ok
+2026-11-01|NO|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,NO,control,home_slot,0.6800467222302685,rf_v3_calibrated,1,ok
+2026-11-01|NZ|TV (English)|minimum wage: season 1|home_slot,2026-11-01,2026-11-08,TV (English),Minimum Wage: Season 1,minimum wage: season 1,NZ,control,home_slot,0.578586976496691,rf_v3_calibrated,0,ok
+2026-11-01|NZ|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,NZ,control,home_slot,0.6800467222302685,rf_v3_calibrated,1,ok
+2026-11-01|OM|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,OM,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|PA|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,PA,treatment,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|PA|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,PA,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|PE|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,PE,control,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|PK|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,PK,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|PL|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,PL,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,0,ok
+2026-11-01|PT|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,PT,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|PY|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,PY,treatment,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|QA|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,QA,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|RE|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,RE,control,home_slot,0.6459470378475672,rf_v3_calibrated,0,ok
+2026-11-01|RO|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,RO,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|RS|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,RS,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|SA|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,SA,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|SE|TV (English)|love is blind: s11: boston|home_slot,2026-11-01,2026-11-08,TV (English),Love Is Blind: S11: Boston,love is blind: s11: boston,SE,treatment,home_slot,0.5312944681861551,rf_v3_calibrated,1,ok
+2026-11-01|SE|TV (English)|the diplomat: season 4|home_slot,2026-11-01,2026-11-08,TV (English),The Diplomat: Season 4,the diplomat: season 4,SE,control,home_slot,0.6800467222302685,rf_v3_calibrated,1,ok
+2026-11-01|SI|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,SI,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|SK|Films (English)|ice age: dawn of the dinosaurs|home_slot,2026-11-01,2026-11-08,Films (English),Ice Age: Dawn of the Dinosaurs,ice age: dawn of the dinosaurs,SK,control,home_slot,0.4471370914794706,rf_v3_calibrated,0,ok
+2026-11-01|SK|Films (Non-English)|the birthday gift|home_slot,2026-11-01,2026-11-08,Films (Non-English),The Birthday Gift,the birthday gift,SK,control,home_slot,0.6316896942592535,rf_v3_calibrated,1,ok
+2026-11-01|SK|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,SK,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|SV|Films (English)|ice age: dawn of the dinosaurs|home_slot,2026-11-01,2026-11-08,Films (English),Ice Age: Dawn of the Dinosaurs,ice age: dawn of the dinosaurs,SV,treatment,home_slot,0.4471370914794706,rf_v3_calibrated,0,ok
+2026-11-01|SV|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,SV,treatment,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|TR|Films (English)|ice age: dawn of the dinosaurs|home_slot,2026-11-01,2026-11-08,Films (English),Ice Age: Dawn of the Dinosaurs,ice age: dawn of the dinosaurs,TR,treatment,home_slot,0.4471370914794706,rf_v3_calibrated,0,ok
+2026-11-01|TR|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,TR,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|TT|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,TT,control,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|TT|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,TT,treatment,home_slot,0.6459470378475672,rf_v3_calibrated,0,ok
+2026-11-01|UA|Films (Non-English)|the birthday gift|home_slot,2026-11-01,2026-11-08,Films (Non-English),The Birthday Gift,the birthday gift,UA,control,home_slot,0.6316896942592535,rf_v3_calibrated,1,ok
+2026-11-01|UA|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,UA,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok
+2026-11-01|US|TV (English)|love is blind: s11: boston|home_slot,2026-11-01,2026-11-08,TV (English),Love Is Blind: S11: Boston,love is blind: s11: boston,US,control,home_slot,0.5312944681861551,rf_v3_calibrated,1,ok
+2026-11-01|US|TV (English)|minimum wage: season 1|home_slot,2026-11-01,2026-11-08,TV (English),Minimum Wage: Season 1,minimum wage: season 1,US,treatment,home_slot,0.578586976496691,rf_v3_calibrated,0,ok
+2026-11-01|UY|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,UY,treatment,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|UY|Films (Non-English)|the birthday gift|home_slot,2026-11-01,2026-11-08,Films (Non-English),The Birthday Gift,the birthday gift,UY,treatment,home_slot,0.6316896942592535,rf_v3_calibrated,1,ok
+2026-11-01|VE|Films (English)|return to sender|home_slot,2026-11-01,2026-11-08,Films (English),Return to Sender,return to sender,VE,treatment,home_slot,0.39003005811262736,rf_v3_calibrated,0,ok
+2026-11-01|VE|TV (Non-English)|lupin: part 3|home_slot,2026-11-01,2026-11-08,TV (Non-English),Lupin: Part 3,lupin: part 3,VE,control,home_slot,0.6459470378475672,rf_v3_calibrated,1,ok

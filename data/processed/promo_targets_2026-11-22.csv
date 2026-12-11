@@ -1,0 +1,10 @@
+﻿week,priority,category,weekly_rank,show_title,season_title,prob,band,n_countries,weekly_views,distance_to_0_5,model_version
+2026-11-22,1,TV (Non-English),9,Doctor X: Mafia in White,Doctor X: Mafia in White: Limited Series,0.48742017028810025,경계,34,2100000.0,0.012579829711899748,rf_v3_calibrated
+2026-11-22,2,TV (English),4,Taken: Natalee Holloway,Taken: Natalee Holloway: Season 1,0.5183311578642652,경계,13,2200000.0,0.018331157864265202,rf_v3_calibrated
+2026-11-22,3,TV (Non-English),6,ChiaroScuro,ChiaroScuro: Season 1,0.522263610630746,경계,32,2400000.0,0.022263610630746,rf_v3_calibrated
+2026-11-22,4,TV (English),7,Danny Go!,Danny Go!: Season 2,0.446836559437259,경계,5,1800000.0,0.05316344056274103,rf_v3_calibrated
+2026-11-22,5,Films (Non-English),3,The Unthinkable Daughter,,0.4322527348628932,경계,19,4500000.0,0.06774726513710683,rf_v3_calibrated
+2026-11-22,6,Films (English),6,Despicable Me 4,,0.5786838713766729,경계,21,5100000.0,0.07868387137667288,rf_v3_calibrated
+2026-11-22,7,TV (English),3,Raw,"Raw: November 16, 2026",0.4025210948552054,경계,15,2300000.0,0.09747890514479463,rf_v3_calibrated
+2026-11-22,8,TV (Non-English),8,Dead-End Job,Dead-End Job: Limited Series,0.34763809726263123,경계,37,2200000.0,0.15236190273736877,rf_v3_calibrated
+2026-11-22,9,Films (English),7,Obsession,,0.31008288461043976,경계,1,4800000.0,0.18991711538956024,rf_v3_calibrated

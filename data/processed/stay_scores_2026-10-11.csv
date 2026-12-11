@@ -1,0 +1,41 @@
+﻿week,category,weekly_rank,show_title,season_title,n_countries,weekly_views,prob,band,model_version
+2026-10-11,Films (English),1,Animals,,91,23800000.0,0.9575925698677051,안정,rf_v3_calibrated
+2026-10-11,Films (English),2,Doing Life,,79,18200000.0,0.9535334284896874,안정,rf_v3_calibrated
+2026-10-11,Films (English),3,Ice Age,,77,11200000.0,0.9205625320395545,안정,rf_v3_calibrated
+2026-10-11,Films (English),4,Ice Age 5: Collision Course,,63,9300000.0,0.892681534707575,안정,rf_v3_calibrated
+2026-10-11,Films (English),5,Ice Age: Dawn of the Dinosaurs,,58,8000000.0,0.8061393166186738,안정,rf_v3_calibrated
+2026-10-11,Films (English),6,Ice Age 2: The Meltdown,,70,7700000.0,0.4590865807362279,경계,rf_v3_calibrated
+2026-10-11,Films (English),7,UNABOMBER,,62,7300000.0,0.5259401290728917,경계,rf_v3_calibrated
+2026-10-11,Films (English),8,The Widower: 'Til Death Do Us Part,,33,7200000.0,0.2583402867509703,위험,rf_v3_calibrated
+2026-10-11,Films (English),9,Ice Age 4: Continental Drift,,48,6600000.0,0.34242759572760173,경계,rf_v3_calibrated
+2026-10-11,Films (English),10,The Forever Purge,,26,4000000.0,0.33747957568727716,경계,rf_v3_calibrated
+2026-10-11,Films (Non-English),1,Acid,,18,3500000.0,0.926719770544635,안정,rf_v3_calibrated
+2026-10-11,Films (Non-English),2,"Crazy Rich, Incredibly Broke",,27,3200000.0,0.805112386492692,안정,rf_v3_calibrated
+2026-10-11,Films (Non-English),3,Mandaadi,,11,2200000.0,0.9436011446141741,안정,rf_v3_calibrated
+2026-10-11,Films (Non-English),4,Demon Slayer: Kimetsu no Yaiba Infinity Castle I,,1,2000000.0,0.4993511065782069,경계,rf_v3_calibrated
+2026-10-11,Films (Non-English),5,What a Father!,,8,1700000.0,0.11695458290309103,위험,rf_v3_calibrated
+2026-10-11,Films (Non-English),6,Reporting Live,,10,1600000.0,0.8796497598968801,안정,rf_v3_calibrated
+2026-10-11,Films (Non-English),7,Schumacher ’94 — The Birth of a Legend,,11,1500000.0,0.06014163563667982,위험,rf_v3_calibrated
+2026-10-11,Films (Non-English),8,Unhappily Ever After,,2,1300000.0,0.05900489396601115,위험,rf_v3_calibrated
+2026-10-11,Films (Non-English),9,Facing El Chapo,,2,1300000.0,0.2706845147720182,위험,rf_v3_calibrated
+2026-10-11,Films (Non-English),10,Pradhama Drishtiya Kuttakkar,,9,1100000.0,0.5195708786828191,경계,rf_v3_calibrated
+2026-10-11,TV (English),1,Below,Below: Limited Series,90,17000000.0,0.9572505804163711,안정,rf_v3_calibrated
+2026-10-11,TV (English),2,East of Eden,East of Eden: Limited Series,86,12600000.0,0.9573396450037359,안정,rf_v3_calibrated
+2026-10-11,TV (English),3,Percy Jackson and the Olympians,Percy Jackson and the Olympians: Season 1,68,4100000.0,0.9430795916864176,안정,rf_v3_calibrated
+2026-10-11,TV (English),4,Mojo Brookzz: I Know You Lying,,2,3300000.0,0.6320084612110269,경계,rf_v3_calibrated
+2026-10-11,TV (English),5,Monster: The Lizzie Borden Story,Monster: The Lizzie Borden Story: Season 1,40,3000000.0,0.8521610046571388,안정,rf_v3_calibrated
+2026-10-11,TV (English),6,Mayor of Kingstown,Mayor of Kingstown: Season 1,31,2700000.0,0.7656310842026188,안정,rf_v3_calibrated
+2026-10-11,TV (English),7,Raw,"Raw: October 5, 2026",7,2400000.0,0.06502842976684903,위험,rf_v3_calibrated
+2026-10-11,TV (English),8,The Gentlemen,The Gentlemen: Season 2,39,2000000.0,0.3892171675870631,경계,rf_v3_calibrated
+2026-10-11,TV (English),9,Wonka's The Golden Ticket,Wonka's The Golden Ticket: Season 1,6,1900000.0,0.06912814595541374,위험,rf_v3_calibrated
+2026-10-11,TV (English),10,A Different World,A Different World: Season 1,14,1900000.0,0.12224950516718383,위험,rf_v3_calibrated
+2026-10-11,TV (Non-English),1,Doctor X: Mafia in White,Doctor X: Mafia in White: Limited Series,36,4600000.0,0.948451489652316,안정,rf_v3_calibrated
+2026-10-11,TV (Non-English),2,Not a Stranger,Not a Stranger: Season 1,48,3200000.0,0.936621726776768,안정,rf_v3_calibrated
+2026-10-11,TV (Non-English),3,Take Charge of My Heart,Take Charge of My Heart: Limited Series,44,3000000.0,0.9154295900653372,안정,rf_v3_calibrated
+2026-10-11,TV (Non-English),4,Inside The Circle,Inside The Circle: Season 1,22,2100000.0,0.9129030066542191,안정,rf_v3_calibrated
+2026-10-11,TV (Non-English),5,Shaque: Trust No One,Shaque: Trust No One: Season 1,22,1700000.0,0.49232045498966687,경계,rf_v3_calibrated
+2026-10-11,TV (Non-English),6,Irreplaceable,Irreplaceable: Season 1,20,1600000.0,0.39789378794097885,경계,rf_v3_calibrated
+2026-10-11,TV (Non-English),7,Medusa,Medusa: Season 2,26,1500000.0,0.25661407656470653,위험,rf_v3_calibrated
+2026-10-11,TV (Non-English),8,STEEL BALL RUN JoJo’s Bizarre Adventure,STEEL BALL RUN JoJo’s Bizarre Adventure: 2nd-3rd STAGE,2,1500000.0,0.0741926751252095,위험,rf_v3_calibrated
+2026-10-11,TV (Non-English),9,The Apothecary Diaries,The Apothecary Diaries: Season 3,11,1500000.0,0.48929497261225524,경계,rf_v3_calibrated
+2026-10-11,TV (Non-English),10,The Ramparts of Ice,The Ramparts of Ice: Season 2,2,1500000.0,0.397720997465877,경계,rf_v3_calibrated

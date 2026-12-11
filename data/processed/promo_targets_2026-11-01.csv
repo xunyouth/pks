@@ -1,0 +1,8 @@
+﻿week,priority,category,weekly_rank,show_title,season_title,prob,band,n_countries,weekly_views,distance_to_0_5,model_version
+2026-11-01,1,TV (English),5,Love Is Blind,Love Is Blind: S11: Boston,0.5312944681861551,경계,9,2800000.0,0.03129446818615511,rf_v3_calibrated
+2026-11-01,2,Films (English),6,Ice Age: Dawn of the Dinosaurs,,0.4471370914794706,경계,10,2300000.0,0.052862908520529384,rf_v3_calibrated
+2026-11-01,3,TV (English),6,Minimum Wage,Minimum Wage: Season 1,0.578586976496691,경계,8,2400000.0,0.078586976496691,rf_v3_calibrated
+2026-11-01,4,Films (English),2,Return to Sender,,0.39003005811262736,경계,21,3600000.0,0.10996994188737264,rf_v3_calibrated
+2026-11-01,5,Films (Non-English),8,The Birthday Gift,,0.6316896942592535,경계,8,1500000.0,0.13168969425925348,rf_v3_calibrated
+2026-11-01,6,TV (Non-English),8,Lupin,Lupin: Part 3,0.6459470378475672,경계,52,3000000.0,0.14594703784756724,rf_v3_calibrated
+2026-11-01,7,TV (English),4,The Diplomat,The Diplomat: Season 4,0.6800467222302685,경계,23,2900000.0,0.18004672223026852,rf_v3_calibrated

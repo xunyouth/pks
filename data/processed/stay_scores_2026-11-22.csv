@@ -1,0 +1,41 @@
+﻿week,category,weekly_rank,show_title,season_title,n_countries,weekly_views,prob,band,model_version
+2026-11-22,Films (English),1,Guarding Stars,,93,27600000.0,0.9575246541197993,안정,rf_v3_calibrated
+2026-11-22,Films (English),2,Heartland,,89,14800000.0,0.9373271905825055,안정,rf_v3_calibrated
+2026-11-22,Films (English),3,Steps,,91,11400000.0,0.942339974658812,안정,rf_v3_calibrated
+2026-11-22,Films (English),4,Dr. Seuss' The Grinch,,71,8400000.0,0.8564998297091942,안정,rf_v3_calibrated
+2026-11-22,Films (English),5,Russell Brand: Open Secret,,31,6100000.0,0.21970489240543495,위험,rf_v3_calibrated
+2026-11-22,Films (English),6,Despicable Me 4,,21,5100000.0,0.5786838713766729,경계,rf_v3_calibrated
+2026-11-22,Films (English),7,Obsession,,1,4800000.0,0.31008288461043976,경계,rf_v3_calibrated
+2026-11-22,Films (English),8,The Gospel of Christmas,,13,4500000.0,0.19010484774544154,위험,rf_v3_calibrated
+2026-11-22,Films (English),9,Allen,,14,3600000.0,0.10558538764370395,위험,rf_v3_calibrated
+2026-11-22,Films (English),10,How the Grinch Stole Christmas,,22,3100000.0,0.1381031119881563,위험,rf_v3_calibrated
+2026-11-22,Films (Non-English),1,Never Surrender,,86,11300000.0,0.9546823848161554,안정,rf_v3_calibrated
+2026-11-22,Films (Non-English),2,The Christmas Switch,,65,7200000.0,0.9040944953587593,안정,rf_v3_calibrated
+2026-11-22,Films (Non-English),3,The Unthinkable Daughter,,19,4500000.0,0.4322527348628932,경계,rf_v3_calibrated
+2026-11-22,Films (Non-English),4,Daayra,,18,3700000.0,0.7243294622312826,안정,rf_v3_calibrated
+2026-11-22,Films (Non-English),5,Ranabaali,,14,2600000.0,0.22719097997575038,위험,rf_v3_calibrated
+2026-11-22,Films (Non-English),6,The Good Lawyer,,9,2100000.0,0.10588955424876444,위험,rf_v3_calibrated
+2026-11-22,Films (Non-English),7,My Best Friend,,2,1600000.0,0.1281262514740034,위험,rf_v3_calibrated
+2026-11-22,Films (Non-English),8,The One,,8,1500000.0,0.09538868610716977,위험,rf_v3_calibrated
+2026-11-22,Films (Non-English),9,"One Year to Live, Buy a Man",,5,1500000.0,0.08721782001948936,위험,rf_v3_calibrated
+2026-11-22,Films (Non-English),10,Collision Course,,5,1400000.0,0.14827471027357275,위험,rf_v3_calibrated
+2026-11-22,TV (English),1,The Body,The Body: Season 1,90,9500000.0,0.9561247750976698,안정,rf_v3_calibrated
+2026-11-22,TV (English),2,Black Doves,Black Doves: Season 2,59,3700000.0,0.9191940050938172,안정,rf_v3_calibrated
+2026-11-22,TV (English),3,Raw,"Raw: November 16, 2026",15,2300000.0,0.4025210948552054,경계,rf_v3_calibrated
+2026-11-22,TV (English),4,Taken: Natalee Holloway,Taken: Natalee Holloway: Season 1,13,2200000.0,0.5183311578642652,경계,rf_v3_calibrated
+2026-11-22,TV (English),5,Doozie's Doghouse,Doozie's Doghouse: Season 1,16,2200000.0,0.1700519623782196,위험,rf_v3_calibrated
+2026-11-22,TV (English),6,Black Doves,Black Doves: Season 1,28,2100000.0,0.2985734753051473,위험,rf_v3_calibrated
+2026-11-22,TV (English),7,Danny Go!,Danny Go!: Season 2,5,1800000.0,0.446836559437259,경계,rf_v3_calibrated
+2026-11-22,TV (English),8,Power,Power: Season 1,18,1500000.0,0.12344092942134995,위험,rf_v3_calibrated
+2026-11-22,TV (English),9,Nobody Wants This,Nobody Wants This: Season 3,6,1500000.0,0.09088249774127252,위험,rf_v3_calibrated
+2026-11-22,TV (English),10,Danny Go!,Danny Go!: Season 1,3,1400000.0,0.20131946244843155,위험,rf_v3_calibrated
+2026-11-22,TV (Non-English),1,The Law of Beasts,The Law of Beasts: Season 1,65,5800000.0,0.9545886333393854,안정,rf_v3_calibrated
+2026-11-22,TV (Non-English),2,Murder in Galicia,Murder in Galicia: Limited Series,61,4400000.0,0.805521314110516,안정,rf_v3_calibrated
+2026-11-22,TV (Non-English),3,The Empress,The Empress: Season 3,65,4300000.0,0.9261544343785156,안정,rf_v3_calibrated
+2026-11-22,TV (Non-English),4,Alicia's Law,Alicia's Law: Season 1,39,3600000.0,0.8569800939957487,안정,rf_v3_calibrated
+2026-11-22,TV (Non-English),5,Lupin,Lupin: Part 4,58,2500000.0,0.8760789444021665,안정,rf_v3_calibrated
+2026-11-22,TV (Non-English),6,ChiaroScuro,ChiaroScuro: Season 1,32,2400000.0,0.522263610630746,경계,rf_v3_calibrated
+2026-11-22,TV (Non-English),7,The Blue Road,The Blue Road: Limited Series,13,2300000.0,0.9333374343731947,안정,rf_v3_calibrated
+2026-11-22,TV (Non-English),8,Dead-End Job,Dead-End Job: Limited Series,37,2200000.0,0.34763809726263123,경계,rf_v3_calibrated
+2026-11-22,TV (Non-English),9,Doctor X: Mafia in White,Doctor X: Mafia in White: Limited Series,34,2100000.0,0.48742017028810025,경계,rf_v3_calibrated
+2026-11-22,TV (Non-English),10,Anaesthesia,Anaesthesia: Season 1,13,1900000.0,0.11871723461368211,위험,rf_v3_calibrated

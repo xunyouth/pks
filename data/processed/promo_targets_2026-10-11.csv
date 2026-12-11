@@ -1,0 +1,13 @@
+﻿week,priority,category,weekly_rank,show_title,season_title,prob,band,n_countries,weekly_views,distance_to_0_5,model_version
+2026-10-11,1,Films (Non-English),4,Demon Slayer: Kimetsu no Yaiba Infinity Castle I,,0.4993511065782069,경계,1,2000000.0,0.0006488934217930842,rf_v3_calibrated
+2026-10-11,2,TV (Non-English),5,Shaque: Trust No One,Shaque: Trust No One: Season 1,0.49232045498966687,경계,22,1700000.0,0.007679545010333133,rf_v3_calibrated
+2026-10-11,3,TV (Non-English),9,The Apothecary Diaries,The Apothecary Diaries: Season 3,0.48929497261225524,경계,11,1500000.0,0.010705027387744759,rf_v3_calibrated
+2026-10-11,4,Films (Non-English),10,Pradhama Drishtiya Kuttakkar,,0.5195708786828191,경계,9,1100000.0,0.01957087868281915,rf_v3_calibrated
+2026-10-11,5,Films (English),7,UNABOMBER,,0.5259401290728917,경계,62,7300000.0,0.02594012907289167,rf_v3_calibrated
+2026-10-11,6,Films (English),6,Ice Age 2: The Meltdown,,0.4590865807362279,경계,70,7700000.0,0.04091341926377212,rf_v3_calibrated
+2026-10-11,7,TV (Non-English),6,Irreplaceable,Irreplaceable: Season 1,0.39789378794097885,경계,20,1600000.0,0.10210621205902115,rf_v3_calibrated
+2026-10-11,8,TV (Non-English),10,The Ramparts of Ice,The Ramparts of Ice: Season 2,0.397720997465877,경계,2,1500000.0,0.10227900253412298,rf_v3_calibrated
+2026-10-11,9,TV (English),8,The Gentlemen,The Gentlemen: Season 2,0.3892171675870631,경계,39,2000000.0,0.1107828324129369,rf_v3_calibrated
+2026-10-11,10,TV (English),4,Mojo Brookzz: I Know You Lying,,0.6320084612110269,경계,2,3300000.0,0.13200846121102694,rf_v3_calibrated
+2026-10-11,11,Films (English),9,Ice Age 4: Continental Drift,,0.34242759572760173,경계,48,6600000.0,0.15757240427239827,rf_v3_calibrated
+2026-10-11,12,Films (English),10,The Forever Purge,,0.33747957568727716,경계,26,4000000.0,0.16252042431272284,rf_v3_calibrated

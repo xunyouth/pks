@@ -1,0 +1,10 @@
+﻿week,priority,category,weekly_rank,show_title,season_title,prob,band,n_countries,weekly_views,distance_to_0_5,model_version
+2026-11-29,1,TV (Non-English),9,Stranded with my Mother-in-Law,Stranded with my Mother-in-Law: Season 4,0.521903928361977,경계,2,1500000.0,0.021903928361976965,rf_v3_calibrated
+2026-11-29,2,Films (English),7,Rob Lowe: The Outsider,,0.4777882328959204,경계,13,4200000.0,0.022211767104079627,rf_v3_calibrated
+2026-11-29,3,Films (Non-English),5,The Christmas Switch,,0.45393748901047665,경계,27,3300000.0,0.04606251098952335,rf_v3_calibrated
+2026-11-29,4,TV (Non-English),6,Alicia's Law,Alicia's Law: Season 1,0.41801666968404944,경계,19,1700000.0,0.08198333031595056,rf_v3_calibrated
+2026-11-29,5,TV (Non-English),8,100 Days of Deception,100 Days of Deception: Limited Series,0.41775753524609693,경계,19,1500000.0,0.08224246475390307,rf_v3_calibrated
+2026-11-29,6,TV (English),7,Danny Go!,Danny Go!: Season 3,0.3887795659451422,경계,9,2800000.0,0.11122043405485782,rf_v3_calibrated
+2026-11-29,7,TV (Non-English),7,Lupin,Lupin: Part 4,0.3714366383389125,경계,28,1600000.0,0.1285633616610875,rf_v3_calibrated
+2026-11-29,8,TV (English),8,Mark Rober's CrunchLabs,Mark Rober's CrunchLabs: Season 6,0.35948064072995406,경계,20,2400000.0,0.14051935927004594,rf_v3_calibrated
+2026-11-29,9,TV (English),5,Nate Bargatze: Good For Nathan,,0.30419002056704403,경계,2,3900000.0,0.19580997943295597,rf_v3_calibrated

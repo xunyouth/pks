@@ -1,0 +1,41 @@
+﻿week,category,weekly_rank,show_title,season_title,n_countries,weekly_views,prob,band,model_version
+2026-10-25,Films (English),1,Animals,,89,10700000.0,0.95508680000502,안정,rf_v3_calibrated
+2026-10-25,Films (English),2,Hot Wheels Let's Race: Attack of the T-Rex,,49,5900000.0,0.8597358299464245,안정,rf_v3_calibrated
+2026-10-25,Films (English),3,Armored,,59,4200000.0,0.9306681572606536,안정,rf_v3_calibrated
+2026-10-25,Films (English),4,Ice Age 5: Collision Course,,24,3500000.0,0.6402698276766264,경계,rf_v3_calibrated
+2026-10-25,Films (English),5,Ice Age: Dawn of the Dinosaurs,,14,3300000.0,0.4053504129526379,경계,rf_v3_calibrated
+2026-10-25,Films (English),6,Blackout,,34,3200000.0,0.4303126091438055,경계,rf_v3_calibrated
+2026-10-25,Films (English),7,Primate,,19,3000000.0,0.2362080631252617,위험,rf_v3_calibrated
+2026-10-25,Films (English),8,Doing Life,,21,3000000.0,0.09329520449777605,위험,rf_v3_calibrated
+2026-10-25,Films (English),9,Gladiator II,,1,3000000.0,0.47505920182567957,경계,rf_v3_calibrated
+2026-10-25,Films (English),10,Ice Age,,4,2800000.0,0.06797770980465623,위험,rf_v3_calibrated
+2026-10-25,Films (Non-English),1,Surviving Hurricane Otis,,83,14000000.0,0.9573455363573654,안정,rf_v3_calibrated
+2026-10-25,Films (Non-English),2,Gajab Raat,,17,4200000.0,0.9495244199634233,안정,rf_v3_calibrated
+2026-10-25,Films (Non-English),3,The Paradise,,14,3300000.0,0.9514895611930491,안정,rf_v3_calibrated
+2026-10-25,Films (Non-English),4,Therapy Done Right,,13,3100000.0,0.7134509709780422,안정,rf_v3_calibrated
+2026-10-25,Films (Non-English),5,Dorothy,,7,1700000.0,0.8854842866718582,안정,rf_v3_calibrated
+2026-10-25,Films (Non-English),6,The Storm,,11,1700000.0,0.12530145869080755,위험,rf_v3_calibrated
+2026-10-25,Films (Non-English),7,Enna Vilai : The Price of Dignity,,6,1200000.0,0.056259746874478454,위험,rf_v3_calibrated
+2026-10-25,Films (Non-English),8,Facing El Chapo,,0,1200000.0,0.21697199064947512,위험,rf_v3_calibrated
+2026-10-25,Films (Non-English),9,The Secret Woman,,1,1000000.0,0.27609097120123455,위험,rf_v3_calibrated
+2026-10-25,Films (Non-English),10,Demon Slayer: Kimetsu no Yaiba Infinity Castle I,,0,900000.0,0.1826355940526554,위험,rf_v3_calibrated
+2026-10-25,TV (English),1,Below,Below: Limited Series,88,7700000.0,0.9537949908457983,안정,rf_v3_calibrated
+2026-10-25,TV (English),2,Nobody Wants This,Nobody Wants This: Season 3,56,6200000.0,0.9538320675134595,안정,rf_v3_calibrated
+2026-10-25,TV (English),3,The Diplomat,The Diplomat: Season 4,63,5500000.0,0.9193217342166298,안정,rf_v3_calibrated
+2026-10-25,TV (English),4,TYSON,TYSON: Limited Series,42,3800000.0,0.5688610219179063,경계,rf_v3_calibrated
+2026-10-25,TV (English),5,Love Is Blind,Love Is Blind: S11: Boston,17,3700000.0,0.4642459860497909,경계,rf_v3_calibrated
+2026-10-25,TV (English),6,East of Eden,East of Eden: Limited Series,49,3600000.0,0.6333829554238708,경계,rf_v3_calibrated
+2026-10-25,TV (English),7,From,From: Season 1,1,2900000.0,0.6333236752218495,경계,rf_v3_calibrated
+2026-10-25,TV (English),8,The New Stanford Prison Experiment,The New Stanford Prison Experiment: Season 1,14,2600000.0,0.3068049214375964,경계,rf_v3_calibrated
+2026-10-25,TV (English),9,Raw,"Raw: October 19, 2026",9,2500000.0,0.05430115069579954,위험,rf_v3_calibrated
+2026-10-25,TV (English),10,Spike,Spike: Season 1,3,1800000.0,0.05718439527088875,위험,rf_v3_calibrated
+2026-10-25,TV (Non-English),1,Lupin,Lupin: Part 4,75,6400000.0,0.9560230843155242,안정,rf_v3_calibrated
+2026-10-25,TV (Non-English),2,Doctor X: Mafia in White,Doctor X: Mafia in White: Limited Series,42,5800000.0,0.9532228485461351,안정,rf_v3_calibrated
+2026-10-25,TV (Non-English),3,Cyberpunk: Edgerunners,Cyberpunk: Edgerunners 2,55,4600000.0,0.9477556671085967,안정,rf_v3_calibrated
+2026-10-25,TV (Non-English),4,Where the Mask Ends,Where the Mask Ends: Season 1,35,3800000.0,0.8498642421381747,안정,rf_v3_calibrated
+2026-10-25,TV (Non-English),5,Extraordinary Attorney Minami,Extraordinary Attorney Minami: Season 1,12,3400000.0,0.8224798855770379,안정,rf_v3_calibrated
+2026-10-25,TV (Non-English),6,The Trap,The Trap: Limited Series,50,3100000.0,0.5033858602942103,경계,rf_v3_calibrated
+2026-10-25,TV (Non-English),7,Take Charge of My Heart,Take Charge of My Heart: Limited Series,43,2900000.0,0.6105510199745896,경계,rf_v3_calibrated
+2026-10-25,TV (Non-English),8,100 Days of Deception,100 Days of Deception: Limited Series,16,2300000.0,0.2927326969629918,위험,rf_v3_calibrated
+2026-10-25,TV (Non-English),9,Dragon Ball Super: Beerus,Dragon Ball Super: Beerus: Season 1,25,2200000.0,0.7399374379520012,안정,rf_v3_calibrated
+2026-10-25,TV (Non-English),10,Lupin,Lupin: Part 1,27,2100000.0,0.5163204184497655,경계,rf_v3_calibrated
