@@ -1,0 +1,12 @@
+﻿week,priority,category,weekly_rank,show_title,season_title,prob,band,n_countries,weekly_views,distance_to_0_5,model_version
+2026-12-06,1,TV (English),4,Salish's 12 Games of Christmas,Salish's 12 Games of Christmas: Season 1,0.5385518859585108,경계,79,5000000.0,0.03855188595851078,rf_v3_calibrated
+2026-12-06,2,Films (English),6,Spider-Man: Brand New Day,,0.41987335179452256,경계,38,6600000.0,0.08012664820547744,rf_v3_calibrated
+2026-12-06,3,Films (Non-English),6,The Christmas Switch,,0.6309301003864892,경계,16,2700000.0,0.13093010038648922,rf_v3_calibrated
+2026-12-06,4,TV (English),7,The Body,The Body: Season 1,0.6371014526579314,경계,56,3900000.0,0.1371014526579314,rf_v3_calibrated
+2026-12-06,5,Films (English),8,Rio,,0.3597364287507631,경계,21,5300000.0,0.14026357124923688,rf_v3_calibrated
+2026-12-06,6,Films (Non-English),9,Vitoria,,0.6424896755216175,경계,2,1500000.0,0.1424896755216175,rf_v3_calibrated
+2026-12-06,7,TV (English),8,From,From: Season 1,0.33612392693238946,경계,39,3200000.0,0.16387607306761054,rf_v3_calibrated
+2026-12-06,8,Films (English),5,The Mosquito Bowl,,0.33165627503503936,경계,51,7400000.0,0.16834372496496064,rf_v3_calibrated
+2026-12-06,9,TV (Non-English),4,Always on Call,Always on Call: Season 1,0.31671692593752665,경계,21,1900000.0,0.18328307406247335,rf_v3_calibrated
+2026-12-06,10,TV (Non-English),5,100 Days of Deception,100 Days of Deception: Limited Series,0.6929645311507344,경계,15,1800000.0,0.19296453115073442,rf_v3_calibrated
+2026-12-06,11,Films (English),7,Guarding Stars,,0.30597573066567163,경계,48,6200000.0,0.19402426933432837,rf_v3_calibrated
