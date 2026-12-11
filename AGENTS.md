@@ -1,0 +1,40 @@
+# AGENTS.md
+
+이 저장소에서 작업하는 AI 코딩 도구를 위한 지침. 프로젝트 설명과 데이터·모델 규칙의 기준은 `README.md`이며, 충돌하면 최신 README를 따른다.
+
+## Dev environment tips
+
+- Windows PowerShell 기준. 작업 전 `.venv\Scripts\Activate.ps1`로 가상환경을 켜고, 의존성은 `pip install -r requirements.txt`로 맞춘다(Python 3.12, 버전 고정).
+- `data/raw/all-weeks-global.tsv`, `data/raw/all-weeks-countries.tsv`는 Git에 없다. Netflix Top 10(https://www.netflix.com/tudum/top10)에서 받아 `data/raw/`에 둔다. **원본 TSV는 절대 수정하지 않는다.**
+- `models/stay_rf_v3_calibrated.joblib`(약 40MB)은 Git에 없다. `notebooks/6.0-data-cleaning-enrichment.ipynb`로 `stay_rf_v3.joblib`을 만든 뒤 `python -m src.calibrate`로 재생성한다. v2 실험 모델은 `notebooks/5.0-model-experiments.ipynb`로 만든다.
+- 노트북은 `1.0 → 2.0 → 3.0 → 4.0 → 5.0 → 6.0` 순서로 실행한다. 배치 채점은 `python -m src.score_latest`(`--week 2026-12-06`로 주 지정), 주간 모니터링은 `python -m src.monitor`, 대시보드는 `streamlit run app/app.py`. 정기 실행은 `scripts/run_weekly.ps1`이 채점·업로드 후 `--no-score` 모니터링을 수행한다.
+- 역할 분리: `app/app.py`는 전주 정보가 필요 없는 v1 로지스틱(`models/stay_logistic.joblib`) 단건 계산기, `src/score_latest.py`는 v3 랜덤포레스트+Platt(`models/stay_rf_v3_calibrated.joblib`) 배치 채점. 대시보드 「주간 채점」 탭은 모델을 직접 실행하지 않고 Supabase에 올라온 배치 결과만 읽는다. 이 분리를 바꾸지 않는다.
+- 변수 계산은 `src/features.py`(`add_key`, `add_history_features`, `build_enriched_data`, `build_matrix`)를 재사용하고, 확률·구간은 `src/modeling.py`를 쓴다. 노트북과 배치가 공유하므로 시그니처·동작을 바꾸면 양쪽을 함께 확인한다.
+- 경로는 `pathlib.Path`와 `ROOT = Path(__file__).resolve().parents[1]` 패턴, CSV 출력은 `encoding="utf-8-sig"`, 설명·주석·UI 문구는 한국어.
+- Streamlit은 `@st.cache_resource`(모델), `@st.cache_data`(데이터)와 matplotlib 한글 폰트 fallback(맑은 고딕 → 나눔고딕 → 애플고딕)을 유지한다.
+- Supabase 키는 `.streamlit/secrets.toml`(Git 제외) 또는 환경 변수로만 둔다. 쓰기 키 `SUPABASE_SERVICE_KEY`는 배포 서버에 두지 않는다. 키가 없으면 배치 업로드는 생략하고 CSV만 저장해야 한다.
+- 스키마·테이블 관계는 `references/`, 결과 리포트는 `reports/`에 있다. 규칙이나 수치를 바꾸면 함께 갱신한다.
+
+## Testing instructions
+
+- 자동 테스트 프레임워크는 없다. 변경 후 아래를 직접 실행해 확인한다.
+- `python -m src.score_latest` → 40행 CSV 생성, 구간(안정/경계/위험) 합 40. 2026-12-06 주는 16/11/13, 2026-11-29 주 재현 차이 ≤ 1e-9(기존 3.3e-16).
+- `python -m src.calibrate` → `models/stay_rf_v3_calibrated.joblib`과 `reports/model_calibration.md` 생성. 검증 2026 AUC 0.8926, ECE 0.0263.
+- `python -m src.monitor --no-score` → `reports/monitoring_<날짜>.md` 생성, 품질 7항목 통과, 경보·신규·이탈 표 출력, `promo_targets_<날짜>.csv` 생성.
+- `python -m src.targets --week 2026-12-06` → 경계 후보 11행 `promo_targets_2026-12-06.csv` 생성.
+- `python -m src.assign --week 2026-12-06` → 작품×국가 386행 `promo_assignment_2026-12-06.csv` 생성, treatment/control 약 1:1.
+- `streamlit run app/app.py` → 세 탭(잔류 예측, 주간 채점, 문제정의 조립기) 로드, 예측 계산 정상. 주간 채점 탭은 Supabase 키가 없으면 안내 문구를 보여준다.
+- 데이터 불변 조건: `data/processed/top10_global_labeled.csv` 7,240행, 2023-06-18~2026-11-29, 잔류율 56.17%.
+- 데이터 규칙을 바꾸지 않는다: 분석 시작 2023-06-18, 마지막 주(2026-12-06)는 정답 계산 전용. `key` = `season_title`(N/A·결측이면 `show_title`), `cat2` = `category` 앞부분, `stay` = 다음 주에 같은 `category`·`key`가 있으면 1, `n_countries` = 같은 주·`cat2`·`key`의 국가 수(없으면 0), `cumulative_weeks_in_top_10`은 누적 합.
+- 모델 검증은 시간 순서 분할(학습 ≤ 2025-12-28, 검증 2026-01-04~2026-11-29). **무작위 분할 금지**. v2 이력 변수 shift는 `(category, key)`별 정렬 후, 전주가 정확히 7일 전이 아니면 결측 처리. v3는 `key_norm`과 전체 타임라인(2021~)으로 계산한 뒤 2023-06-18부터 쓴다.
+- 확률 구간은 `< 0.3` 위험, `0.3~0.7` 경계, `≥ 0.7` 안정. 이 확률은 개입 없는 자연 잔류 확률이며 프로모션 인과 효과가 아니다.
+- 확률 보정은 학습 구간 OOF(TimeSeriesSplit 5폴드) Platt로 적합하고 검증 2026은 보정기 적합에 쓰지 않는다. 보정 후에도 검증 2026 한 창에서만 확인했으므로 시장 변화 시 재보정한다.
+- 기준 성능(v1 AUC 0.8342, v2 AUC 0.8769, v3 AUC 0.8926·ECE 0.0263)이 바뀌면 `README.md` §6~7, `reports/report.md`, `reports/model_calibration.md`, `references/` 메모를 함께 갱신한다.
+
+## PR instructions
+
+- 커밋·PR은 사용자가 명시적으로 요청할 때만 한다.
+- PR/MR 제목: `[<영역>] <제목>` (예: `[app] 예측 탭 문구 수정`).
+- 커밋 전 Testing instructions를 실행해 모두 통과하는지 확인한다.
+- 커밋하지 않는 것: `data/raw/*`, `data/interim/*`, `models/*.joblib`(`stay_logistic.joblib` 제외), `.venv/`, `__pycache__/`, `.ipynb_checkpoints/`.
+- 작업 트리에 미커밋 변경이 많다. 사용자의 변경사항을 임의로 되돌리거나 덮어쓰지 않는다.
