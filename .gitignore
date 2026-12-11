@@ -5,3 +5,17 @@ data/raw/*
 data/interim/*
 !data/raw/.gitkeep
 !data/interim/.gitkeep
+
+models/*.joblib
+!models/stay_logistic.joblib
+
+# Streamlit 비밀값
+.streamlit/secrets.toml
+
+# OS 임시 파일
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 주간 모니터링 실행 로그
+reports/monitoring.log
