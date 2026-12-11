@@ -48,6 +48,8 @@
 ├── references/
 │   ├── column_dictionary.md # 컬럼 설명표
 │   ├── experiment_protocol.md # 프로모션 A/B 사전 분석계획 템플릿
+│   ├── futility_agreement.md # 4·8주 futility 판정 합의안
+│   ├── pilot_approval.md    # 프로모션 파일럿 승인 메모
 │   ├── promo_log_schema.md  # 프로모션 로그 스키마·검증 규칙
 │   └── table_overview.md    # 테이블 구성·관계·순위 기준 변경 메모
 ├── reports/
@@ -56,6 +58,8 @@
 │   ├── eda_report.html # 위 리포트의 그림 내장 버전(브라우저용)
 │   ├── model_calibration.md # v3 확률 보정·임계값 리포트
 │   ├── monitoring_<날짜>.md  # 주간 데이터 품질·전주 대비 경보
+│   ├── pilot_futility_<날짜>.md # 4·8주 futility 분석 (모의 리허설 포함)
+│   ├── pilot_rehearsal_2026-12-11.md # 모의 리허설 결과
 │   ├── next_cycle_plan.md    # 다음 사이클 기획 (v3 안정화+A/B)
 │   ├── report.md       # 최종 리포트
 │   ├── report.html     # 위 리포트의 그림 내장 버전(브라우저용)
@@ -72,6 +76,9 @@
 │   ├── monitor.py      # 주간 품질 점검·경보 리포트
 │   ├── targets.py      # 경계 작품 프로모션 후보 목록
 │   ├── assign.py       # 작품×국가 1:1 A/B 배정
+│   ├── log_promo.py    # 배정 CSV에서 모의 프로모션 로그 생성
+│   ├── pilot_outcome.py # 배정별 국가 단위 잔류 결과 계산
+│   ├── pilot_futility.py # 4·8주 futility 분석 (LPM+클러스터 SE)
 │   ├── build_report_html.py # 마크다운→그림 내장 HTML
 │   └── store.py        # Supabase(PostgREST) 저장·조회
 ├── .gitignore
@@ -126,6 +133,7 @@ pip install -r requirements.txt
 - `python -m src.score_latest` 실행 시 40행 `stay_scores_<날짜>.csv` 생성, `python -m src.monitor`가 품질·경보 리포트 생성
 - 대시보드에서 위험·경계·안정 3구간 판정과 KPop 사례 확인 가능
 - 다음 사이클 계획: `reports/next_cycle_plan.md` (v3 운영 안정화 + 프로모션 A/B 파일럿)
+- 2026-12-11 모의 리허설: 8주 1,587행으로 배정→로그→국가별 결과→futility 파이프라인 검증. 실제 집행이 없어 인과 효과는 아니다. 상세: `reports/pilot_rehearsal_2026-12-11.md`
 
 ## 7. 결과
 

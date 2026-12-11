@@ -2,8 +2,9 @@
 
 - 목적: 경계 작품 프로모션의 처치·대조 배정과 집행을 기록해 A/B 인과 효과를 검증한다.
 - 단위: 어느 주의 어느 작품·국가에 어떤 프로모션을 언제 얼마로 집행했는가.
-- 상태: 초안. **책임자·승인일은 아직 비어 있다.** 파일럿 시작 전에 채운다.
-- 연결: `data/processed/stay_scores_<주>.csv`와 `week`·`category`·`key`로 조인한다.
+- 상태: v0.1 + 모의 리허설 로그. 승인일은 2026-12-11(모의 리허설, 본인). 실제 파일럿 전 Supabase 테이블을 만들고 재승인한다.
+- 연결: `data/processed/stay_scores_<주>.csv`와 `week`·`category`·`key`로 조인한다. 승인 메모: `references/pilot_approval.md`.
+- 모의 리허설: `data/processed/promo_log_<주>.csv`에 `cost=0`, `compliant=False`, `notes=모의 리허설(집행 없음)`으로 기록했다. Supabase 업로드는 실제 파일럿 전까지 보류한다.
 
 ## 1. 필수 컬럼
 
@@ -34,6 +35,8 @@
   - 배정 후 `arm`을 바꾸지 않는다. 변경이 필요하면 새 `assignment_id`를 만든다.
   - `compliant=false` 행도 지우지 않는다. ITT 분석에 포함한다.
 - 로그가 없는 주는 분석에서 제외한다. 사후에 로그를 채워 넣지 않는다.
+- 현재 `src.assign`은 `placement=home_slot` 1행만 만든다. 실제 설계의 로컬 푸시까지 기록하려면 placement별 2행으로 나누거나 묶음 placement를 새로 정의해야 한다. 분석 단위(작품×국가)와 중복 집계 규칙도 함께 정한다.
+- 배정 직후에는 `compliant=false`로 넣고 집행 후 갱신한다. 미집행·비준수·집행 완료를 구분하려면 `status` 또는 `executed_at` 컬럼 추가를 검토한다(스키마 v0.2).
 
 ## 3. Supabase DDL (초안)
 
@@ -47,8 +50,8 @@ create table if not exists promo_log (
   arm text not null check (arm in ('treatment', 'control')),
   placement text not null check (placement in ('home_slot', 'local_push', 'global_sns')),
   assigned_at timestamptz not null,
-  cost numeric not null check (cost >= 0),
-  compliant boolean not null default true,
+  cost numeric not null default 0 check (cost >= 0),
+  compliant boolean not null default false,
   model_version text not null,
   prob numeric check (prob >= 0 and prob <= 1),
   notes text,
@@ -57,7 +60,11 @@ create table if not exists promo_log (
 
 create unique index if not exists promo_log_unique
   on promo_log (week, category, key, country, placement);
+
+alter table promo_log enable row level security;
 ```
+
+- `service_role`은 RLS를 우회한다. 대시보드에서 읽어야 할 때만 anon select 정책을 추가하고, 쓰기 정책은 만들지 않는다.
 
 - 쓰기 키 `SUPABASE_SERVICE_KEY`는 배치 서버에만 둔다. 대시보드는 anon 읽기 키를 쓴다.
 - 로그 테이블은 원본 채점 테이블(`netflix_weekly_scores`)과 분리한다. 채점 재실행이 실험 로그를 덮지 않게 하기 위해서다.
@@ -72,7 +79,8 @@ create unique index if not exists promo_log_unique
 
 ## 5. 남은 결정
 
-- [ ] 로그 책임자와 승인일
-- [ ] Supabase 테이블 생성 권한자
+- [x] 로그 책임자: 본인
+- [x] 승인일: 2026-12-11 (모의 리허설)
+- [ ] Supabase 테이블 생성 권한자 (실제 파일럿 전)
 - [ ] 국가별 노출 슬롯 수와 단가
 - [ ] 개인정보·계약상 로그 보관 기간

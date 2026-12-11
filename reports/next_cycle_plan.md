@@ -11,6 +11,14 @@
 - 가설 "순위보다 조회수·국가 수가 더 잘 예측한다"는 단일 변수 AUC에서 기각됐다(순위 0.8166 > 조회수 0.7530 > 국가 수 0.7394).
 - 남은 질문은 "무엇이 남을지"가 아니라 **"경계 작품에 프로모션을 넣으면 실제로 더 남는가"**다. 현재 데이터에는 프로모션 개입 로그가 없어 인과 효과를 검증할 수 없다.
 
+## 1-1. 2026-12-11 모의 리허설 결과
+
+- 2026-10-11~11-29 8주, 분석 1,587행, 국가 93개로 배정→로그→국가별 결과→futility 파이프라인을 끝까지 검증했다.
+- 4주: 조정 lift +0.84pp, 95% CI [-5.01, +6.68], 판정 계속(모의).
+- 8주: 조정 lift +0.84pp, 95% CI [-3.17, +4.85], 판정 중단(모의).
+- 실제 프로모션을 집행하지 않았으므로 lift는 인과 효과가 아니다. 상세: `reports/pilot_rehearsal_2026-12-11.md`.
+- 실제 파일럿은 집행 채널·단가·예산·Supabase `promo_log`를 준비한 뒤 재승인한다.
+
 ## 2. 다음 사이클 질문과 성공 기준
 
 **주 질문**
@@ -74,7 +82,7 @@
 | `assigned_at` | 배정 시각 |
 | `compliant` | 처치가 계획대로 집행됐는지 |
 
-로그가 없으면 파일럿을 시작하지 않는다. 배정·집행·비용이 같은 키로 남아야 ITT와 준수율을 계산할 수 있다. 전체 컬럼·DDL·검증 규칙은 `references/promo_log_schema.md`, 분석 규칙은 `references/experiment_protocol.md`에 있다.
+로그가 없으면 파일럿을 시작하지 않는다. 배정·집행·비용이 같은 키로 남아야 ITT와 준수율을 계산할 수 있다. 전체 컬럼·DDL·검증 규칙은 `references/promo_log_schema.md`, 분석 규칙은 `references/experiment_protocol.md`에 있다. 승인 절차는 `references/pilot_approval.md`, 4·8주 판정은 `references/futility_agreement.md`에 있다.
 
 ## 6. 일정
 
@@ -98,12 +106,16 @@
 ## 8. 다음 사이클 착수 체크리스트
 
 - [x] 프로모션 로그 스키마 초안 (`references/promo_log_schema.md`)
-- [ ] 로그 책임자·승인일 확정
+- [x] 로그 책임자 지정: 본인 (초안: `references/pilot_approval.md`)
+- [ ] 실제 파일럿 승인일 확정 (초안: `references/pilot_approval.md`)
 - [x] 경계 후보 리스트 자동 생성 (`src/targets.py`, `src/monitor.py`)
 - [x] 사전 분석계획 템플릿 (`references/experiment_protocol.md`)
+- [x] 국가별 잔류 결과 계산 파이프라인 (`src/pilot_outcome.py`)
+- [x] 모의 로그·4주/8주 futility 드라이런 (`src/log_promo.py`, `src/pilot_futility.py`)
 - [x] 국가 단위 A/B 배정 스크립트 (`src/assign.py`, 작품 층화·국가 고정효과)
 - [x] 작업 스케줄러 등록 스크립트 (`scripts/register_weekly_task.ps1`)
 - [x] 관리자 PowerShell에서 스케줄러 실제 등록
 - [x] 4·8주 futility 기준 초안 (lift < 2pp, CI에서 5pp 배제 시 중단)
-- [ ] 4·8주 futility 기준 책임자 합의
+- [x] 4·8주 futility 기준 책임자 합의 (모의 리허설, `references/futility_agreement.md`)
+- [ ] 실제 파일럿 전 futility 기준 재승인
 - [x] 파일럿 결과와 무관하게 v3 운영 모니터링 계속

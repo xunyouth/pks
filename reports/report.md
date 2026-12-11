@@ -2,7 +2,7 @@
 
 - 데이터: Netflix Top 10 공식 TSV — 출처: Netflix Tudum Top 10, https://www.netflix.com/tudum/top10 (다운로드 2026-12-09). © 2026 Netflix. 분석 목적으로만 사용하고 재배포하지 않는다.
 - 분석 기간: 2023-06-18 ~ 2026-11-29 주 (181주, 7,240행)
-- 작성: 2026-12-10, v3 운영 전환·보정 반영 2026-12-11. 상세 분석은 `notebooks/1.0~6.0` 참고
+- 작성: 2026-12-10, v3 운영 전환·보정 2026-12-11, 프로모션 A/B 준비·모의 리허설 2026-12-11 반영. 상세 분석은 `notebooks/1.0~6.0` 참고
 
 **누구에게, 무엇을, 어떤 목표로**
 
@@ -20,6 +20,7 @@
 - **추가 실험 (5.0)**: 이력 변수(전주 순위·순위 변화·조회수 변화율·연속 주수)를 더하고 랜덤포레스트를 튜닝하자 AUC 0.8769까지 올랐다(같은 검증).
 - **운영 배치 (v3+Platt)**: 고도화 변수와 국가 분포를 더한 v3 랜덤포레스트 AUC 0.8926, F1 0.8321. Platt 보정으로 ECE 0.0444 → 0.0263. 계산기는 v1, 주간 배치는 v3 보정 모델을 쓴다.
 - **실행 제안**: 프로모션 자원은 확률 0.3~0.7 "경계" 구간(23.4%)에 집중(§5 안 A). 안정 구간(실제 잔류 87.6%)은 개입 불필요, 위험 구간(실제 잔류 13.3%)은 자원을 옮긴다.
+- **프로모션 검증 준비**: 경계 후보 추출 → 작품×국가 1:1 배정 → 로그 → 국가별 결과 → 4·8주 futility까지 파이프라인을 구현했다. 2026-10-11~11-29 8주 1,587행 모의 리허설에서 계속·중단 두 분기가 정상 작동했다. 실제 집행이 없으므로 인과 효과는 아직 미검증이다(§5).
 
 ## 2. 문제와 데이터
 
@@ -174,9 +175,9 @@
 
 ![KPop 사례](figures/kpop_case_v3.png)
 
-### 다음 단계: 프로모션 A/B 테스트 설계
+### 다음 단계: 프로모션 A/B 테스트 설계와 준비
 
-§5의 "경계 구간에 프로모션을 집중한다"는 관측 근거다. 인과 효과를 확인하려면 개입 이력과 무작위 배정이 필요하다. 배치 모델(v3 보정) 기준 경계 구간은 검증 2026에 449개 작품-주(주당 9.3개), 실제 잔류율 47.4%다. 주간 후보는 `python -m src.targets` → `data/processed/promo_targets_<날짜>.csv`, 작품×국가 1:1 배정은 `python -m src.assign` → `promo_assignment_<날짜>.csv`로 만든다. 프로모션 로그(작품·국가·주·노출 위치·비용)가 없으면 이 시험은 실행할 수 없다.
+§5의 "경계 구간에 프로모션을 집중한다"는 관측 근거다. 인과 효과를 확인하려면 개입 이력과 무작위 배정이 필요하다. 배치 모델(v3 보정) 기준 경계 구간은 검증 2026에 449개 작품-주(주당 9.3개), 실제 잔류율 47.4%다. 주간 후보 추출(`python -m src.targets`) → 작품×국가 1:1 배정(`python -m src.assign`) → 프로모션 로그(`python -m src.log_promo`) → 국가별 잔류 결과(`python -m src.pilot_outcome`) → 4·8주 futility(`python -m src.pilot_futility`)까지 파이프라인을 구현했다. 실제 집행 로그(작품·국가·주·노출 위치·비용)가 없으면 인과 효과는 여전히 검증할 수 없다.
 
 **설계 A — 작품×국가 분할 (권장)**
 
@@ -194,15 +195,29 @@
 
 **공통 운영**
 
-- 0~2주: 로그 스키마, 처치 SOP, 배정 스크립트, 분석계획을 사전 등록한다.
+- 0~2주: 로그 스키마, 처치 SOP, 분석계획을 사전 등록하고 배정·로그·결과·futility 스크립트를 동결한다.
 - 4·8주차 futility: lift <2pp이고 목표 효과가 CI에서 배제되면 중단한다.
 - 가드레일: 비프로모션 작품의 순위·조회수 잠식, 전체 Top 10 조회수, 프로모션 비용, 처치 준수율을 본다.
 - 8주 파일럿은 효과 검정이 아니라 로그·준수율·분산(ICC) 추정용이다.
 - 다음 사이클 전체 일정·체크리스트는 `reports/next_cycle_plan.md`에 정리했다.
 
+**모의 리허설 결과 (2026-12-11)**
+
+실제 프로모션 집행 없이 2026-10-11~11-29 8주, 93개국, 1,587행으로 파이프라인을 끝까지 검증했다. 모의 로그는 `cost=0`, `compliant=False`, `notes=모의 리허설(집행 없음)`로 남겼다.
+
+| 구간 | 분석 행 | treatment / control | 처치 잔류율 | 대조 잔류율 | 조정 lift | 95% CI | 판정 |
+|---|---|---|---|---|---|---|---|
+| 4주 (11-08~11-29) | 666 | 333 / 333 | 33.9% | 33.0% | +0.84pp | [-5.01, +6.68] | 계속 |
+| 8주 (10-11~11-29) | 1,587 | 793 / 794 | 37.7% | 36.4% | +0.84pp | [-3.17, +4.85] | 중단 |
+
+- 판정 규칙은 조정 lift < 2pp이고 95% CI 상한 < 5pp일 때 중단이다. 4주는 CI가 5pp를 포함해 계속, 8주는 상한이 5pp 미만이라 중단으로 두 분기가 모두 작동했다.
+- **해석 주의**: 실제 집행이 없으므로 lift +0.84pp는 인과 효과가 아니다. 배정 잡음과 국가·작품 구성 차이를 반영한 모의 값이다. 상세: `reports/pilot_rehearsal_2026-12-11.md`.
+- 실제 파일럿 전 남은 일: 집행 채널·국가별 슬롯·단가·예산 확정, Supabase `promo_log` DDL·RLS, 홈 슬롯+푸시 로그 구조와 `status`/`executed_at` 확정, 승인 문서 동결.
+
 ## 6. 한계
 
 - 매출·구독자 데이터가 없어 ROI를 계산할 수 없다. 프로모션 개입 이력이 없어 "경계 구간에 쓰면 효과가 크다"는 관측 근거일 뿐, 인과 검증은 아니다.
+- 2026-12-11 모의 리허설(8주 1,587행)은 실제 집행 없이 배정·로그·결과·futility 파이프라인만 검증했다. lift +0.84pp와 8주 중단 판정은 인과 효과가 아니라 모의 데이터 기준이다.
 - 확률 보정은 검증 2026 한 창에서만 확인했다. 시장 구조가 바뀌면 `python -m src.calibrate`로 재보정하고 ECE를 다시 본다.
 - 상관관계만 볼 수 있다. 10위 밖 순위 정보가 없고, 2023년 6월 순위 기준 변경(시청 시간 → 조회수) 이전 데이터는 쓰지 않았다.
 - 데이터 첫 주와 마지막 주에 걸친 작품은 실제 체류 기간이 잘려 있다.
@@ -212,7 +227,7 @@
 
 - `notebooks/1.0-data-understanding.ipynb` ~ `notebooks/6.0-data-cleaning-enrichment.ipynb`
 - `models/stay_logistic.joblib` (계산기용 v1), `models/stay_rf_v2.joblib` (실험 v2), `models/stay_rf_v3_calibrated.joblib` (배치용 v3+Platt)
-- `src/features.py` (공용 변수·고도화 데이터 함수), `src/modeling.py` (확률·구간), `src/score_latest.py` (주간 배치), `src/calibrate.py` (보정·임계값), `src/monitor.py` (주간 모니터링), `src/targets.py` (프로모션 후보), `src/assign.py` (A/B 배정), `src/build_report_html.py`
-- `data/processed/stay_scores_2026-12-06.csv` (최신 주 예측 결과), `data/processed/stay_alerts_2026-12-06.csv` (경보 목록), `data/processed/promo_targets_2026-12-06.csv` (경계 후보 11개), `data/processed/promo_assignment_2026-12-06.csv` (작품×국가 386행), `data/processed/title_attributes.csv` (작품 속성표 2,864행)
-- `reports/model_calibration.md` (보정·임계값), `reports/monitoring_2026-12-06.md` (주간 점검), `reports/next_cycle_plan.md` (다음 사이클), `references/promo_log_schema.md` (A/B 로그), `references/experiment_protocol.md` (사전 분석계획), `reports/figures/` 그래프 26장
+- `src/features.py` (공용 변수·고도화 데이터 함수), `src/modeling.py` (확률·구간), `src/score_latest.py` (주간 배치), `src/calibrate.py` (보정·임계값), `src/monitor.py` (주간 모니터링), `src/targets.py` (프로모션 후보), `src/assign.py` (A/B 배정), `src/log_promo.py` (모의 프로모션 로그), `src/pilot_outcome.py` (국가별 잔류 결과), `src/pilot_futility.py` (4·8주 futility), `src/build_report_html.py`
+- `data/processed/stay_scores_2026-12-06.csv` (최신 주 예측 결과), `data/processed/stay_alerts_2026-12-06.csv` (경보 목록), `data/processed/promo_targets_2026-12-06.csv` (경계 후보 11개), `data/processed/promo_assignment_2026-12-06.csv` (작품×국가 386행), `data/processed/title_attributes.csv` (작품 속성표 2,864행), `data/processed/promo_log_2026-11-29.csv`·`pilot_outcomes_2026-11-29.csv` (모의 리허설 산출물)
+- `reports/report.md`·`reports/report.html` (최종 리포트), `reports/model_calibration.md` (보정·임계값), `reports/data_quality_report.md` (데이터 품질·고도화), `reports/monitoring_2026-12-06.md` (주간 점검), `reports/next_cycle_plan.md` (다음 사이클), `reports/pilot_rehearsal_2026-12-11.md`·`reports/pilot_futility_2026-11-29.md`·`reports/pilot_futility_8week_2026-11-29.md` (모의 리허설·futility), `references/promo_log_schema.md` (A/B 로그), `references/pilot_approval.md`·`references/futility_agreement.md` (파일럿 승인·판정 합의), `references/experiment_protocol.md` (사전 분석계획), `reports/figures/` 그래프 26장
 - `scripts/run_weekly.ps1` (배치+모니터링 실행), `scripts/register_weekly_task.ps1` (스케줄러 등록), `README.md` (7절 결과 요약과 동일 내용)
