@@ -1,0 +1,77 @@
+"""마크다운 리포트를 그림 내장 HTML로 바꾼다.
+
+실행:
+    python -m src.build_report_html
+
+산출물:
+    reports/report.html
+    reports/eda_report.html
+"""
+from __future__ import annotations
+
+import base64
+import re
+from pathlib import Path
+
+import mistune
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORTS = ROOT / "reports"
+
+CSS = """
+  body { font-family: "Malgun Gothic", "Segoe UI", sans-serif; line-height: 1.65;
+         max-width: 880px; margin: 40px auto; padding: 0 20px; color: #1f2328; }
+  h1, h2, h3 { line-height: 1.3; margin-top: 1.6em; }
+  h1 { border-bottom: 2px solid #d0d7de; padding-bottom: 8px; }
+  h2 { border-bottom: 1px solid #d8dee4; padding-bottom: 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 0.94em; }
+  th, td { border: 1px solid #d0d7de; padding: 6px 9px; text-align: left; }
+  th { background: #f6f8fa; }
+  tr:nth-child(even) td { background: #fbfcfd; }
+  img { max-width: 100%; height: auto; border: 1px solid #eaeef2; border-radius: 6px; }
+  code { background: #f6f8fa; padding: 1px 5px; border-radius: 4px; }
+  pre { background: #f6f8fa; padding: 12px; border-radius: 6px; overflow-x: auto; }
+  blockquote { border-left: 4px solid #d0d7de; margin: 0; padding-left: 14px; color: #57606a; }
+  hr { border: 0; border-top: 1px solid #d8dee4; margin: 28px 0; }
+"""
+
+
+def embed_images(html: str, base_dir: Path) -> str:
+    """<img src="figures/x.png">를 base64 data URI로 바꾼다."""
+    def repl(match: re.Match) -> str:
+        src = match.group(1)
+        path = base_dir / src
+        if not path.exists():
+            return match.group(0)
+        data = base64.b64encode(path.read_bytes()).decode("ascii")
+        return f'src="data:image/png;base64,{data}"'
+    return re.sub(r'src="(figures/[^"]+)"', repl, html)
+
+
+def build(src: Path, dst: Path) -> None:
+    text = src.read_text(encoding="utf-8")
+    title = next((line[2:].strip() for line in text.splitlines()
+                  if line.startswith("# ")), src.stem)
+    body = mistune.create_markdown(escape=False,
+                                   plugins=["table", "strikethrough"])(text)
+    body = embed_images(body, src.parent)
+    html = f"""<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<style>{CSS}</style>
+</head>
+<body>
+{body}
+</body>
+</html>
+"""
+    dst.write_text(html, encoding="utf-8")
+    print(f"저장: {dst}")
+
+
+if __name__ == "__main__":
+    build(REPORTS / "report.md", REPORTS / "report.html")
+    build(REPORTS / "eda_report.md", REPORTS / "eda_report.html")

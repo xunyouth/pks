@@ -1,0 +1,174 @@
+"""주간 채점 결과를 Supabase(PostgREST)에 저장하고 조회한다.
+
+설정은 환경 변수 또는 `.streamlit/secrets.toml`에서 읽는다.
+    SUPABASE_URL          (기본값: 프로젝트 URL)
+    SUPABASE_ANON_KEY     읽기 전용 키 (대시보드)
+    SUPABASE_SERVICE_KEY  쓰기 키 (배치). RLS를 우회하므로 배포 서버에 두지 않는다.
+"""
+from __future__ import annotations
+
+import os
+import tomllib
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_URL = "https://cqnscrbnetcxbzktyliv.supabase.co"
+SCORES_TABLE = "netflix_weekly_scores"
+RUNS_TABLE = "netflix_scoring_runs"
+PAGE_SIZE = 1000
+TIMEOUT = 20
+
+SCORE_COLUMNS = ["week", "category", "weekly_rank", "show_title", "season_title",
+                 "n_countries", "weekly_views", "prob", "band", "model_version"]
+
+
+class StoreError(RuntimeError):
+    """Supabase 요청이 실패했을 때."""
+
+
+class StoreNotConfigured(StoreError):
+    """필요한 키가 없을 때."""
+
+
+def _secrets() -> dict:
+    path = ROOT / ".streamlit" / "secrets.toml"
+    if not path.exists():
+        return {}
+    try:
+        with path.open("rb") as f:
+            return tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+
+
+def _get(name: str, secrets: dict) -> str | None:
+    return os.environ.get(name) or secrets.get(name)
+
+
+def _url(secrets: dict) -> str:
+    return (_get("SUPABASE_URL", secrets) or DEFAULT_URL).rstrip("/")
+
+
+def _headers(key: str) -> dict:
+    return {"apikey": key, "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json"}
+
+
+def read_config() -> tuple[str, str]:
+    secrets = _secrets()
+    key = _get("SUPABASE_ANON_KEY", secrets) or _get("SUPABASE_SERVICE_KEY", secrets)
+    if not key:
+        raise StoreNotConfigured(
+            "SUPABASE_ANON_KEY가 없다. .streamlit/secrets.toml 또는 환경 변수에 넣어라.")
+    return _url(secrets), key
+
+
+def write_config() -> tuple[str, str]:
+    secrets = _secrets()
+    key = _get("SUPABASE_SERVICE_KEY", secrets)
+    if not key:
+        raise StoreNotConfigured(
+            "SUPABASE_SERVICE_KEY가 없다. .streamlit/secrets.toml 또는 환경 변수에 넣어라.")
+    return _url(secrets), key
+
+
+def _post(table: str, params: dict, payload: list[dict]) -> None:
+    url, key = write_config()
+    try:
+        resp = requests.post(
+            f"{url}/rest/v1/{table}",
+            params=params,
+            json=payload,
+            headers={**_headers(key), "Prefer": "resolution=merge-duplicates,return=minimal"},
+            timeout=TIMEOUT,
+        )
+        resp.raise_for_status()
+    except requests.RequestException as exc:
+        detail = getattr(exc.response, "text", "") or str(exc)
+        raise StoreError(f"{table} 업로드 실패: {detail[:300]}") from exc
+
+
+def upload_scores(scores: pd.DataFrame, week, model_version: str) -> None:
+    """한 주 채점 결과를 주차·작품 기준으로 덮어쓴다."""
+    records = []
+    for row in scores.to_dict("records"):
+        views = row.get("weekly_views")
+        season = row.get("season_title")
+        records.append({
+            "week": str(pd.Timestamp(row["week"]).date()),
+            "category": row["category"],
+            "weekly_rank": int(row["weekly_rank"]),
+            "show_title": row["show_title"],
+            "season_title": "" if pd.isna(season) else str(season),
+            "n_countries": int(row["n_countries"]),
+            "weekly_views": None if pd.isna(views) else int(views),
+            "prob": float(row["prob"]),
+            "band": row["band"],
+            "model_version": model_version,
+        })
+    _post(SCORES_TABLE,
+          {"on_conflict": "week,category,show_title,season_title"},
+          records)
+
+
+def upload_run(scores: pd.DataFrame, week, model_version: str) -> None:
+    """채점 실행 요약을 주차당 1행으로 덮어쓴다."""
+    counts = scores["band"].value_counts()
+    payload = [{
+        "week": str(pd.Timestamp(week).date()),
+        "row_count": int(len(scores)),
+        "n_risk": int(counts.get("위험", 0)),
+        "n_edge": int(counts.get("경계", 0)),
+        "n_stable": int(counts.get("안정", 0)),
+        "model_version": model_version,
+    }]
+    _post(RUNS_TABLE, {"on_conflict": "week"}, payload)
+
+
+def fetch_scores(url: str | None = None, key: str | None = None) -> pd.DataFrame:
+    """전체 주간 채점 결과를 최신 주부터 가져온다. 키가 없으면 StoreNotConfigured.
+
+    url·key를 넘기면 그 값을 쓴다(Streamlit `st.secrets` 연동용). 없으면 환경 변수/파일에서 읽는다.
+    """
+    if not url or not key:
+        cfg_url, cfg_key = read_config()
+        url = url or cfg_url
+        key = key or cfg_key
+    rows: list[dict] = []
+    offset = 0
+    try:
+        while offset < 50000:
+            resp = requests.get(
+                f"{url}/rest/v1/{SCORES_TABLE}",
+                params={
+                    "select": ",".join(SCORE_COLUMNS),
+                    "order": "week.desc,category.asc,weekly_rank.asc",
+                    "limit": PAGE_SIZE,
+                    "offset": offset,
+                },
+                headers=_headers(key),
+                timeout=TIMEOUT,
+            )
+            resp.raise_for_status()
+            batch = resp.json()
+            rows.extend(batch)
+            if len(batch) < PAGE_SIZE:
+                break
+            offset += PAGE_SIZE
+    except requests.RequestException as exc:
+        detail = getattr(exc.response, "text", "") or str(exc)
+        raise StoreError(f"채점 결과 조회 실패: {detail[:300]}") from exc
+
+    df = pd.DataFrame(rows, columns=SCORE_COLUMNS)
+    if df.empty:
+        return df
+    df["week"] = pd.to_datetime(df["week"])
+    df["weekly_rank"] = df["weekly_rank"].astype(int)
+    df["n_countries"] = df["n_countries"].astype(int)
+    df["weekly_views"] = pd.to_numeric(df["weekly_views"], errors="coerce")
+    df["prob"] = df["prob"].astype(float)
+    df["season_title"] = df["season_title"].fillna("")
+    return df
