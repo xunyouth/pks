@@ -101,7 +101,7 @@ pip install -r requirements.txt
 4. Streamlit 대시보드: `streamlit run app/app.py` → 브라우저에서 http://localhost:8501
 5. 운영 모델 재생성: `notebooks/6.0-data-cleaning-enrichment.ipynb`로 `models/stay_rf_v3.joblib`을 만든 뒤 `python -m src.calibrate` → `models/stay_rf_v3_calibrated.joblib`(Git 제외). v2 실험 모델은 `notebooks/5.0-model-experiments.ipynb`로 재생성한다.
 6. 최신 주 배치 채점: `python -m src.score_latest` → `data/processed/stay_scores_<날짜>.csv` (`--week 2026-12-06`로 특정 주 지정). 기본 모델은 v3+Platt다.
-7. 주간 모니터링: `python -m src.monitor` → `reports/monitoring_<날짜>.md`, `data/processed/stay_alerts_<날짜>.csv`, `promo_targets_<날짜>.csv`. 품질 실패는 종료 코드 2, `--strict`는 악화 경보·신규 위험이 있으면 1. 작업 스케줄러에서는 `scripts/run_weekly.ps1`이 원본 TSV 다운로드 후 채점·Supabase 업로드와 `--no-score` 모니터링을 차례로 실행한다(`-NoFetch`로 다운로드 생략).
+7. 주간 모니터링: `python -m src.monitor` → `reports/monitoring_<날짜>.md`, `data/processed/stay_alerts_<날짜>.csv`, `promo_targets_<날짜>.csv`. 품질 실패는 종료 코드 2, `--strict`는 악화 경보·신규 위험이 있으면 1. 작업 스케줄러에서는 `scripts/run_weekly.ps1`이 원본 TSV 다운로드 후 채점·Supabase 업로드와 `--no-score` 모니터링을 차례로 실행한다(`-NoFetch`로 다운로드 생략). 최신 원본 주가 이미 채점돼 있으면 다시 채점하지 않고 종료 코드 3으로 끝난다(재채점은 `-Week` 지정).
    - 후보 목록만 다시 만들려면 `python -m src.targets` (`--week`, `--top`). 작품×국가 1:1 배정은 `python -m src.assign` (`--week`, `--seed`, `--placement`).
    - 자동 실행 등록: `powershell -ExecutionPolicy Bypass -File scripts\register_weekly_task.ps1`로 미리보기 후, 관리자 PowerShell에서 `-Execute`를 붙인다.
 8. Supabase 연결(선택): `.streamlit/secrets.toml`(Git 제외)에 아래 3개를 넣는다. 키가 없으면 배치는 CSV만 저장하고, 대시보드 주간 채점 탭은 안내 문구를 보여준다.

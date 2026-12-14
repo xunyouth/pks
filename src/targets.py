@@ -69,7 +69,9 @@ def write_targets(scores: pd.DataFrame, top: int | None = None) -> Path:
 
 def load_scores(path: Path) -> pd.DataFrame:
     if not path.exists():
-        raise SystemExit(f"채점 CSV가 없다: {path}")
+        m = re.fullmatch(r"stay_scores_(\d{4}-\d{2}-\d{2})\.csv", path.name)
+        hint = f"\n먼저 `python -m src.score_latest --week {m.group(1)}`를 실행한다." if m else ""
+        raise SystemExit(f"채점 CSV가 없다: {path}{hint}")
     df = pd.read_csv(path, encoding="utf-8-sig")
     df["week"] = pd.to_datetime(df["week"])
     return df

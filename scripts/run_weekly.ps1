@@ -2,6 +2,7 @@
 # 사용: powershell -ExecutionPolicy Bypass -File scripts\run_weekly.ps1
 #       powershell -ExecutionPolicy Bypass -File scripts\run_weekly.ps1 -Week 2026-12-06
 #       powershell -ExecutionPolicy Bypass -File scripts\run_weekly.ps1 -NoFetch  # 원본 다운로드 생략
+# 새 주가 없으면 예전 주를 다시 채점하지 않고 종료 코드 3으로 끝난다. 재채점은 -Week로 명시한다.
 param(
     [string]$Week = "",
     [switch]$NoFetch
@@ -29,6 +30,19 @@ try {
     if (-not $NoFetch) {
         & $python -m src.fetch_raw 2>&1 | Tee-Object -FilePath $log -Append
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
+
+    # 0-1) 최신 원본 주가 이미 채점돼 있으면 다시 채점·업로드하지 않는다.
+    if (-not $Week) {
+        $latestRaw = (Import-Csv -LiteralPath (Join-Path $root "data\raw\all-weeks-global.tsv") `
+            -Delimiter "`t" | ForEach-Object { $_.week } | Sort-Object -Unique | Select-Object -Last 1)
+        $latestScore = (Get-ChildItem -LiteralPath (Join-Path $root "data\processed") `
+            -Filter "stay_scores_*.csv" | ForEach-Object { $_.BaseName.Substring("stay_scores_".Length) } |
+            Sort-Object | Select-Object -Last 1)
+        if ($latestScore -and $latestRaw -eq $latestScore) {
+            Write-Host "새 주 없음: 최신 원본 $latestRaw, 이미 채점됨. 재채점하려면 -Week $latestRaw 지정."
+            exit 3
+        }
     }
 
     # 1) 채점 + Supabase 업로드 (키가 없으면 CSV만 저장)

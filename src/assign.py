@@ -48,7 +48,9 @@ def latest_targets_path() -> Path:
 
 def load_targets(path: Path) -> pd.DataFrame:
     if not path.exists():
-        raise SystemExit(f"후보 CSV가 없다: {path}")
+        m = re.fullmatch(r"promo_targets_(\d{4}-\d{2}-\d{2})\.csv", path.name)
+        hint = f"\n먼저 `python -m src.targets --week {m.group(1)}`를 실행한다." if m else ""
+        raise SystemExit(f"후보 CSV가 없다: {path}{hint}")
     df = pd.read_csv(path, encoding="utf-8-sig", keep_default_na=False)
     df["week"] = pd.to_datetime(df["week"])
     df["season_title"] = df["season_title"].astype(str).replace("N/A", "")
