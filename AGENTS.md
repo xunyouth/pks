@@ -5,9 +5,9 @@
 ## Dev environment tips
 
 - Windows PowerShell 기준. 작업 전 `.venv\Scripts\Activate.ps1`로 가상환경을 켜고, 의존성은 `pip install -r requirements.txt`로 맞춘다(Python 3.12, 버전 고정).
-- `data/raw/all-weeks-global.tsv`, `data/raw/all-weeks-countries.tsv`는 Git에 없다. Netflix Top 10(https://www.netflix.com/tudum/top10)에서 받아 `data/raw/`에 둔다. **원본 TSV는 절대 수정하지 않는다.**
+- `data/raw/all-weeks-global.tsv`, `data/raw/all-weeks-countries.tsv`는 Git에 없다. `python -m src.fetch_raw`로 Netflix Tudum Top 10에서 내려받아 `data/raw/`에 둔다. **원본 TSV는 절대 수정하지 않는다.**
 - `models/stay_rf_v3_calibrated.joblib`(약 40MB)은 Git에 없다. `notebooks/6.0-data-cleaning-enrichment.ipynb`로 `stay_rf_v3.joblib`을 만든 뒤 `python -m src.calibrate`로 재생성한다. v2 실험 모델은 `notebooks/5.0-model-experiments.ipynb`로 만든다.
-- 노트북은 `1.0 → 2.0 → 3.0 → 4.0 → 5.0 → 6.0` 순서로 실행한다. 배치 채점은 `python -m src.score_latest`(`--week 2026-12-06`로 주 지정), 주간 모니터링은 `python -m src.monitor`, 대시보드는 `streamlit run app/app.py`. 정기 실행은 `scripts/run_weekly.ps1`이 채점·업로드 후 `--no-score` 모니터링을 수행한다.
+- 노트북은 `1.0 → 2.0 → 3.0 → 4.0 → 5.0 → 6.0` 순서로 실행한다. 배치 채점은 `python -m src.score_latest`(`--week 2026-12-06`로 주 지정), 주간 모니터링은 `python -m src.monitor`, 대시보드는 `streamlit run app/app.py`. 정기 실행은 `scripts/run_weekly.ps1`이 원본 다운로드·채점·업로드 후 `--no-score` 모니터링을 수행한다(`-NoFetch`로 다운로드 생략).
 - 역할 분리: `app/app.py`는 전주 정보가 필요 없는 v1 로지스틱(`models/stay_logistic.joblib`) 단건 계산기, `src/score_latest.py`는 v3 랜덤포레스트+Platt(`models/stay_rf_v3_calibrated.joblib`) 배치 채점. 대시보드 「주간 채점」 탭은 모델을 직접 실행하지 않고 Supabase에 올라온 배치 결과만 읽는다. 이 분리를 바꾸지 않는다.
 - 변수 계산은 `src/features.py`(`add_key`, `add_history_features`, `build_enriched_data`, `build_matrix`)를 재사용하고, 확률·구간은 `src/modeling.py`를 쓴다. 노트북과 배치가 공유하므로 시그니처·동작을 바꾸면 양쪽을 함께 확인한다.
 - 경로는 `pathlib.Path`와 `ROOT = Path(__file__).resolve().parents[1]` 패턴, CSV 출력은 `encoding="utf-8-sig"`, 설명·주석·UI 문구는 한국어.
@@ -28,7 +28,7 @@
 - `python -m src.pilot_futility --start 2026-11-08 --end 2026-11-29` → `reports/pilot_futility_2026-11-29.md` 생성. 모의 리허설 666행, 조정 lift +0.84pp, 95% CI [-5.01, +6.68], 판정 계속.
 - `python -m src.pilot_futility --start 2026-10-11 --end 2026-11-29 --out reports/pilot_futility_8week_2026-11-29.md` → 1,587행, 조정 lift +0.84pp, 95% CI [-3.17, +4.85], 판정 중단(모의).
 - 모의 리허설 결과는 실제 프로모션 집행이 없으므로 인과 효과가 아니다. `reports/pilot_rehearsal_2026-12-11.md`에 전체 검증 기록이 있다.
-- `streamlit run app/app.py` → 세 탭(잔류 예측, 주간 채점, 문제정의 조립기) 로드, 예측 계산 정상. 주간 채점 탭은 Supabase 키가 없으면 안내 문구를 보여준다.
+- `streamlit run app/app.py` → 두 탭(잔류 예측, 주간 채점) 로드, 예측 계산 정상. 주간 채점 탭은 Supabase 키가 없으면 안내 문구를 보여준다.
 - 데이터 불변 조건: `data/processed/top10_global_labeled.csv` 7,240행, 2023-06-18~2026-11-29, 잔류율 56.17%.
 - 데이터 규칙을 바꾸지 않는다: 분석 시작 2023-06-18, 마지막 주(2026-12-06)는 정답 계산 전용. `key` = `season_title`(N/A·결측이면 `show_title`), `cat2` = `category` 앞부분, `stay` = 다음 주에 같은 `category`·`key`가 있으면 1, `n_countries` = 같은 주·`cat2`·`key`의 국가 수(없으면 0), `cumulative_weeks_in_top_10`은 누적 합.
 - 모델 검증은 시간 순서 분할(학습 ≤ 2025-12-28, 검증 2026-01-04~2026-11-29). **무작위 분할 금지**. v2 이력 변수 shift는 `(category, key)`별 정렬 후, 전주가 정확히 7일 전이 아니면 결측 처리. v3는 `key_norm`과 전체 타임라인(2021~)으로 계산한 뒤 2023-06-18부터 쓴다.

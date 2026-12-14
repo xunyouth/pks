@@ -36,5 +36,5 @@ if (-not $Execute) {
 }
 
 Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger `
-    -Description "넷플릭스 Top10 잔류 배치 채점·모니터링" | Out-Null
+    -Description "넷플릭스 Top10 원본 다운로드·잔류 배치 채점·모니터링" -Force | Out-Null
 Write-Host "등록 완료. 확인: Get-ScheduledTask -TaskName $TaskName"
