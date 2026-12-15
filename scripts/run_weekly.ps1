@@ -1,4 +1,4 @@
-# 주간 원본 다운로드 + 배치 채점(업로드 포함) + 모니터링. Windows 작업 스케줄러에서 호출한다.
+# 주간 원본 다운로드 + 배치 채점(업로드 포함) + 모니터링 + 정적 대시보드. Windows 작업 스케줄러에서 호출한다.
 # 사용: powershell -ExecutionPolicy Bypass -File scripts\run_weekly.ps1
 #       powershell -ExecutionPolicy Bypass -File scripts\run_weekly.ps1 -Week 2026-12-06
 #       powershell -ExecutionPolicy Bypass -File scripts\run_weekly.ps1 -NoFetch  # 원본 다운로드 생략
@@ -51,6 +51,10 @@ try {
 
     # 2) 이미 저장된 CSV를 점검 (다시 채점하지 않음)
     & $python -m src.monitor --no-score @weekArgs 2>&1 | Tee-Object -FilePath $log -Append
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    # 3) 주간 정적 대시보드 생성
+    & $python -m src.build_dashboard @weekArgs 2>&1 | Tee-Object -FilePath $log -Append
     exit $LASTEXITCODE
 }
 finally {
