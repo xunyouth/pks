@@ -31,7 +31,8 @@ h1{font-size:40px;line-height:1.25;letter-spacing:-1.2px;font-weight:800;max-wid
 .bandbar .risk{background:var(--red)}
 .bandbar .edge{background:var(--amber)}
 .bandbar .stable{background:var(--green)}
-.bandnote{margin-top:8px;font-size:12px;color:var(--dim);line-height:1.6}
+.bandnote{margin-top:8px;font-size:13.5px;color:var(--mut);line-height:1.7}
+.sortnote{margin:6px 0 16px;font-size:15.5px;font-weight:500;color:#D0D2D6;line-height:1.6}
 .guide{display:grid;grid-template-columns:repeat(3,1fr);margin-top:26px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .guide > div{padding:14px 18px;border-left:1px solid var(--line)}
 .guide > div:first-child{border-left:0;padding-left:0}
@@ -68,6 +69,7 @@ td.muted{color:var(--mut);font-size:13px}
 .chipbtn:hover{color:var(--fg)}
 .chipbtn.active{background:var(--fg);color:#0B0B0D;border-color:var(--fg);font-weight:700}
 input,select{background:#121216;border:1px solid #2A2A30;color:var(--fg);padding:7px 11px;border-radius:8px;font-size:12.5px;font-family:inherit;outline:none}
+#cand-sort{min-width:230px;padding-right:28px}
 input{width:160px}
 input:focus,select:focus{border-color:#4A4A52}
 .tblwrap{overflow-x:auto}
@@ -153,7 +155,7 @@ input:focus,select:focus{border-color:#4A4A52}
         </select>
       </div>
     </div>
-    <div class="bandnote" style="margin-top:-2px">기본 정렬은 50%에 가까운 순, 즉 남을지 빠질지 가장 불확실한 순서입니다. 효과 크기 순은 아닙니다.</div>
+    <div class="sortnote">기본 정렬은 50%에 가까운 순, 즉 남을지 빠질지 가장 불확실한 순서입니다.<br>효과 크기 순은 아닙니다.</div>
     <div class="tblwrap">
       <table>
         <thead><tr><th>우선</th><th>작품</th><th style="text-align:right">최종 확률</th><th>점수를 준 요인</th><th>점수를 깎은 요인</th><th>제안</th></tr></thead>
@@ -173,7 +175,8 @@ input:focus,select:focus{border-color:#4A4A52}
       </table>
     </div>
     <div class="bandnote">점수 근거는 보정 전 모델 점수 기준(SHAP 상위 2개)입니다.</div>
-    <div class="bandnote">제안: A(30~40%) SNS 클립으로 밀기 · B(40~60%) 홈 노출 + 리마인드 · C(60~70%) 가벼운 리마인드. TV는 에피소드 클립, 영화는 예고편 클립, 비영어는 현지어 채널을 씁니다. 효과는 12주 파일럿으로 검증합니다.</div>
+    <div class="bandnote">제안: A(30~40%) SNS 클립으로 밀기 · B(40~60%) 홈 노출 + 리마인드 · C(60~70%) 가벼운 리마인드.</div>
+    <div class="bandnote">TV는 에피소드 클립, 영화는 예고편 클립, 비영어는 현지어 채널을 씁니다. 효과는 12주 파일럿으로 검증합니다.</div>
   </section>
 
   <section>
