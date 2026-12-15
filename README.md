@@ -49,7 +49,7 @@
 │   ├── column_dictionary.md # 컬럼 설명표
 │   ├── experiment_protocol.md # 프로모션 A/B 사전 분석계획 템플릿
 │   ├── futility_agreement.md # 4·8주 futility 판정 합의안
-│   ├── pilot_approval.md    # 프로모션 파일럿 승인 메모
+│   ├── pilot_approval.md    # 모의 리허설 승인 메모 (실제 집행 계획 없음)
 │   ├── promo_log_schema.md  # 프로모션 로그 스키마·검증 규칙
 │   └── table_overview.md    # 테이블 구성·관계·순위 기준 변경 메모
 ├── reports/
@@ -138,6 +138,7 @@ pip install -r requirements.txt
 - 대시보드에서 위험·경계·안정 3구간 판정과 KPop 사례 확인 가능
 - 다음 사이클 계획: `reports/next_cycle_plan.md` (v3 운영 안정화 + 프로모션 A/B 파일럿)
 - 2026-12-11 모의 리허설: 8주 1,587행으로 배정→로그→국가별 결과→futility 파이프라인 검증. 실제 집행이 없어 인과 효과는 아니다. 상세: `reports/pilot_rehearsal_2026-12-11.md`
+- 실제 프로모션 집행 계획은 없다(2026-12-15). 파일럿 관련 문서는 모의 리허설 기록으로 남긴다.
 
 ## 7. 결과
 
