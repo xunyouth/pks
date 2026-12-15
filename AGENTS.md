@@ -7,7 +7,7 @@
 - Windows PowerShell 기준. 작업 전 `.venv\Scripts\Activate.ps1`로 가상환경을 켜고, 의존성은 `pip install -r requirements.txt`로 맞춘다(Python 3.12, 버전 고정).
 - `data/raw/all-weeks-global.tsv`, `data/raw/all-weeks-countries.tsv`는 Git에 없다. `python -m src.fetch_raw`로 Netflix Tudum Top 10에서 내려받아 `data/raw/`에 둔다. **원본 TSV는 절대 수정하지 않는다.**
 - `models/stay_rf_v3_calibrated.joblib`(약 40MB)은 Git에 없다. `notebooks/6.0-data-cleaning-enrichment.ipynb`로 `stay_rf_v3.joblib`을 만든 뒤 `python -m src.calibrate`로 재생성한다. v2 실험 모델은 `notebooks/5.0-model-experiments.ipynb`로 만든다.
-- 노트북은 `1.0 → 2.0 → 3.0 → 4.0 → 5.0 → 6.0` 순서로 실행한다. 배치 채점은 `python -m src.score_latest`(`--week 2026-12-06`로 주 지정), 주간 모니터링은 `python -m src.monitor`, 대시보드는 `streamlit run app/app.py`. 정기 실행은 `scripts/run_weekly.ps1`이 원본 다운로드·채점·업로드 후 `--no-score` 모니터링을 수행한다(`-NoFetch`로 다운로드 생략). 최신 원본 주가 이미 채점돼 있으면 재채점 없이 종료 코드 3으로 끝난다(재채점은 `-Week` 지정).
+- 노트북은 `1.0 → 2.0 → 3.0 → 4.0 → 5.0 → 6.0` 순서로 실행한다. 배치 채점은 `python -m src.score_latest`(`--week 2026-12-06`로 주 지정), 주간 모니터링은 `python -m src.monitor`, 정적 대시보드는 `python -m src.build_dashboard`, Streamlit 대시보드는 `streamlit run app/app.py`. 정기 실행은 `scripts/run_weekly.ps1`이 원본 다운로드·채점·업로드 후 `--no-score` 모니터링을 수행한다(`-NoFetch`로 다운로드 생략). 최신 원본 주가 이미 채점돼 있으면 재채점 없이 종료 코드 3으로 끝난다(재채점은 `-Week` 지정).
 - 역할 분리: `app/app.py`는 전주 정보가 필요 없는 v1 로지스틱(`models/stay_logistic.joblib`) 단건 계산기, `src/score_latest.py`는 v3 랜덤포레스트+Platt(`models/stay_rf_v3_calibrated.joblib`) 배치 채점. 대시보드 「주간 채점」 탭은 모델을 직접 실행하지 않고 Supabase에 올라온 배치 결과만 읽는다. 이 분리를 바꾸지 않는다.
 - 변수 계산은 `src/features.py`(`add_key`, `add_history_features`, `build_enriched_data`, `build_matrix`)를 재사용하고, 확률·구간은 `src/modeling.py`를 쓴다. 노트북과 배치가 공유하므로 시그니처·동작을 바꾸면 양쪽을 함께 확인한다.
 - 경로는 `pathlib.Path`와 `ROOT = Path(__file__).resolve().parents[1]` 패턴, CSV 출력은 `encoding="utf-8-sig"`, 설명·주석·UI 문구는 한국어.
@@ -19,6 +19,7 @@
 
 - 자동 테스트 프레임워크는 없다. 변경 후 아래를 직접 실행해 확인한다.
 - `python -m src.score_latest` → 40행 CSV 생성, 구간(안정/경계/위험) 합 40. 2026-12-06 주는 16/11/13, 2026-11-29 주 재현 차이 ≤ 1e-9(기존 3.3e-16).
+- `python -m src.build_dashboard --week 2026-12-06` → `reports/dashboard_2026-12-06.html` 생성. 40작품·경계 후보 11개, KPI 16/11/13, 마케팅 우선순위 정렬·SHAP 상위 2개 요인 표시 확인.
 - `python -m src.calibrate` → `models/stay_rf_v3_calibrated.joblib`과 `reports/model_calibration.md` 생성. 검증 2026 AUC 0.8926, ECE 0.0263.
 - `python -m src.monitor --no-score` → `reports/monitoring_<날짜>.md` 생성, 품질 7항목 통과, 경보·신규·이탈 표 출력, `promo_targets_<날짜>.csv` 생성.
 - `python -m src.targets --week 2026-12-06` → 경계 후보 11행 `promo_targets_2026-12-06.csv` 생성.

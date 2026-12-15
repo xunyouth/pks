@@ -56,6 +56,7 @@
 │   ├── data_quality_report.md # 데이터 품질·고도화 리포트 (6.0)
 │   ├── eda_report.md   # EDA 요약 리포트
 │   ├── eda_report.html # 위 리포트의 그림 내장 버전(브라우저용)
+│   ├── dashboard_<날짜>.html # 주간 채점 정적 대시보드 (경계 후보·마케팅 우선순위)
 │   ├── model_calibration.md # v3 확률 보정·임계값 리포트
 │   ├── monitoring_<날짜>.md  # 주간 데이터 품질·전주 대비 경보
 │   ├── pilot_futility_<날짜>.md # 4·8주 futility 분석 (모의 리허설 포함)
@@ -80,6 +81,7 @@
 │   ├── log_promo.py    # 배정 CSV에서 모의 프로모션 로그 생성
 │   ├── pilot_outcome.py # 배정별 국가 단위 잔류 결과 계산
 │   ├── pilot_futility.py # 4·8주 futility 분석 (LPM+클러스터 SE)
+│   ├── build_dashboard.py # 주간 채점 결과 정적 HTML 대시보드
 │   ├── build_report_html.py # 마크다운→그림 내장 HTML
 │   └── store.py        # Supabase(PostgREST) 저장·조회
 ├── .gitignore
@@ -103,6 +105,7 @@ pip install -r requirements.txt
 6. 최신 주 배치 채점: `python -m src.score_latest` → `data/processed/stay_scores_<날짜>.csv` (`--week 2026-12-06`로 특정 주 지정). 기본 모델은 v3+Platt다.
 7. 주간 모니터링: `python -m src.monitor` → `reports/monitoring_<날짜>.md`, `data/processed/stay_alerts_<날짜>.csv`, `promo_targets_<날짜>.csv`. 품질 실패는 종료 코드 2, `--strict`는 악화 경보·신규 위험이 있으면 1. 작업 스케줄러에서는 `scripts/run_weekly.ps1`이 원본 TSV 다운로드 후 채점·Supabase 업로드와 `--no-score` 모니터링을 차례로 실행한다(`-NoFetch`로 다운로드 생략). 최신 원본 주가 이미 채점돼 있으면 다시 채점하지 않고 종료 코드 3으로 끝난다(재채점은 `-Week` 지정).
    - 후보 목록만 다시 만들려면 `python -m src.targets` (`--week`, `--top`). 작품×국가 1:1 배정은 `python -m src.assign` (`--week`, `--seed`, `--placement`).
+   - 주간 정적 대시보드: `python -m src.build_dashboard --week 2026-12-06` → `reports/dashboard_<날짜>.html` (경계 후보·마케팅 우선순위·SHAP 요인, `--week` 생략 시 최신 주).
    - 자동 실행 등록: `powershell -ExecutionPolicy Bypass -File scripts\register_weekly_task.ps1`로 미리보기 후, 관리자 PowerShell에서 `-Execute`를 붙인다.
 8. Supabase 연결(선택): `.streamlit/secrets.toml`(Git 제외)에 아래 3개를 넣는다. 키가 없으면 배치는 CSV만 저장하고, 대시보드 주간 채점 탭은 안내 문구를 보여준다.
    ```toml
