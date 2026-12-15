@@ -32,6 +32,15 @@ h1{font-size:40px;line-height:1.25;letter-spacing:-1.2px;font-weight:800;max-wid
 .bandbar .edge{background:var(--amber)}
 .bandbar .stable{background:var(--green)}
 .bandnote{margin-top:8px;font-size:12px;color:var(--dim);line-height:1.6}
+.guide{display:grid;grid-template-columns:repeat(3,1fr);margin-top:26px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.guide > div{padding:14px 18px;border-left:1px solid var(--line)}
+.guide > div:first-child{border-left:0;padding-left:0}
+.guide span{display:block;font-size:11.5px;color:var(--dim)}
+.guide b{display:block;margin-top:4px;font-size:13.5px;font-weight:600}
+.advice{display:inline-block;padding:4px 8px;border-radius:6px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.advice.a{color:#FF7A7A;background:rgba(229,9,20,.10)}
+.advice.b{color:#F5C518;background:rgba(245,197,24,.10)}
+.advice.c{color:#6FE0AC;background:rgba(76,195,138,.10)}
 section{margin-top:38px}
 .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:12px}
 h2{font-size:22px;font-weight:700;letter-spacing:-.4px}
@@ -82,6 +91,9 @@ input:focus,select:focus{border-color:#4A4A52}
  .sec-head{flex-direction:column;align-items:flex-start;gap:10px}
  .tools{width:100%}
  input{width:130px}
+ .guide{grid-template-columns:1fr}
+ .guide > div{border-left:0;padding:10px 0}
+ .guide > div + div{border-top:1px solid var(--line)}
  table{min-width:820px}
  .track{width:64px}
 }
@@ -105,6 +117,12 @@ input:focus,select:focus{border-color:#4A4A52}
     </div>
   </div>
 
+  <div class="guide">
+    <div><span>무엇에 쓰나</span><b>월요일 프로모션 후보 확인</b></div>
+    <div><span>언제 갱신되나</span><b>매주 새 Top 10 · 이 화면은 2026-12-06</b></div>
+    <div><span>후보란</span><b>경계 30~70% 작품 11개</b></div>
+  </div>
+
   <div class="kpis">
     <div class="kpi"><div class="label">이번 주 작품</div><b>40<small>개</small></b></div>
     <div class="kpi"><div class="label">안정 · 70% 이상</div><b style="color:var(--green)">16<small>개</small></b></div>
@@ -125,27 +143,37 @@ input:focus,select:focus{border-color:#4A4A52}
   <section>
     <div class="sec-head">
       <h2>프로모션 후보 11개, 점수 근거</h2>
-      <div class="note">SHAP · 0.5에 가까운 순 · 상위 요인만 표시</div>
+      <div class="tools">
+        <select id="cand-sort">
+          <option value="priority">우선순위 (50% 가까운 순)</option>
+          <option value="prob-desc">확률 높은 순</option>
+          <option value="prob-asc">확률 낮은 순</option>
+          <option value="rank">순위 높은 순</option>
+          <option value="views">조회수 많은 순</option>
+        </select>
+      </div>
     </div>
+    <div class="bandnote" style="margin-top:-2px">기본 정렬은 50%에 가까운 순, 즉 남을지 빠질지 가장 불확실한 순서입니다. 효과 크기 순은 아닙니다.</div>
     <div class="tblwrap">
       <table>
-        <thead><tr><th>#</th><th>작품</th><th style="text-align:right">최종 확률</th><th>점수를 준 요인</th><th>점수를 깎은 요인</th></tr></thead>
-        <tbody>
-          <tr><td class="num">01</td><td><div class="title">Salish&#x27;s 12 Games of Christmas</div><div class="muted">TV (English) · 4위 · 79개국 · 500만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:53.9%"></i></div><b>53.9%</b></div></td><td><div class="factors"><span class="factor up">Top10 국가 수<b>+8.5</b></span><span class="factor up">순위<b>+6.5</b></span></div></td><td><div class="factors"><span class="factor down">과거 최고 순위<b>-4.1</b></span><span class="factor down">러닝타임<b>-2.9</b></span></div></td></tr>
-<tr><td class="num">02</td><td><div class="title">Spider-Man: Brand New Day</div><div class="muted">Films (English) · 6위 · 38개국 · 660만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:42.0%"></i></div><b>42.0%</b></div></td><td><div class="factors"><span class="factor up">1위 국가 수<b>+7.7</b></span><span class="factor up">주간 조회수<b>+5.7</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-10.4</b></span><span class="factor down">국가 순위 편차<b>-2.8</b></span></div></td></tr>
-<tr><td class="num">03</td><td><div class="title">The Christmas Switch</div><div class="muted">Films (Non-English) · 6위 · 16개국 · 270만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:63.1%"></i></div><b>63.1%</b></div></td><td><div class="factors"><span class="factor up">연속 주수<b>+2.9</b></span><span class="factor up">비영어 영화<b>+2.3</b></span></div></td><td><div class="factors"><span class="factor down">러닝타임<b>-2.9</b></span><span class="factor down">Top10 국가 수<b>-2.5</b></span></div></td></tr>
-<tr><td class="num">04</td><td><div class="title">The Body</div><div class="muted">TV (English) · 7위 · 56개국 · 390만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:63.7%"></i></div><b>63.7%</b></div></td><td><div class="factors"><span class="factor up">Top10 국가 수<b>+9.3</b></span><span class="factor up">러닝타임<b>+6.4</b></span></div></td><td><div class="factors"><span class="factor down">순위 변화<b>-9.7</b></span><span class="factor down">순위<b>-8.7</b></span></div></td></tr>
-<tr><td class="num">05</td><td><div class="title">Rio</div><div class="muted">Films (English) · 8위 · 21개국 · 530만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:36.0%"></i></div><b>36.0%</b></div></td><td><div class="factors"><span class="factor up">1위 국가 수<b>+4.5</b></span><span class="factor up">주간 조회수<b>+2.9</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-13.5</b></span><span class="factor down">러닝타임<b>-4.7</b></span></div></td></tr>
-<tr><td class="num">06</td><td><div class="title">Vitoria</div><div class="muted">Films (Non-English) · 9위 · 2개국 · 150만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:64.2%"></i></div><b>64.2%</b></div></td><td><div class="factors"><span class="factor up">전주 국가 최고 순위<b>+4.5</b></span><span class="factor up">전주 국가 중앙 순위<b>+4.2</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-9.1</b></span><span class="factor down">Top10 국가 수<b>-4.7</b></span></div></td></tr>
-<tr><td class="num">07</td><td><div class="title">From</div><div class="muted">TV (English) · 8위 · 39개국 · 320만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:33.6%"></i></div><b>33.6%</b></div></td><td><div class="factors"><span class="factor up">러닝타임<b>+6.5</b></span><span class="factor up">Top10 국가 수<b>+3.6</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-14.2</b></span><span class="factor down">순위 변화<b>-7.8</b></span></div></td></tr>
-<tr><td class="num">08</td><td><div class="title">The Mosquito Bowl</div><div class="muted">Films (English) · 5위 · 51개국 · 740만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:33.2%"></i></div><b>33.2%</b></div></td><td><div class="factors"><span class="factor up">주간 조회수<b>+5.7</b></span><span class="factor up">Top10 국가 수<b>+4.3</b></span></div></td><td><div class="factors"><span class="factor down">러닝타임<b>-3.5</b></span><span class="factor down">연속 주수<b>-3.3</b></span></div></td></tr>
-<tr><td class="num">09</td><td><div class="title">Always on Call</div><div class="muted">TV (Non-English) · 4위 · 21개국 · 190만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:31.7%"></i></div><b>31.7%</b></div></td><td><div class="factors"><span class="factor up">순위<b>+8.3</b></span><span class="factor up">비영어 TV<b>+2.4</b></span></div></td><td><div class="factors"><span class="factor down">주간 조회수<b>-5.3</b></span><span class="factor down">누적 2~3주<b>-3.8</b></span></div></td></tr>
-<tr><td class="num">10</td><td><div class="title">100 Days of Deception</div><div class="muted">TV (Non-English) · 5위 · 15개국 · 180만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:69.3%"></i></div><b>69.3%</b></div></td><td><div class="factors"><span class="factor up">러닝타임<b>+6.9</b></span><span class="factor up">비영어 TV<b>+2.9</b></span></div></td><td><div class="factors"><span class="factor down">Top10 국가 수<b>-3.7</b></span><span class="factor down">주간 조회수<b>-3.5</b></span></div></td></tr>
-<tr><td class="num">11</td><td><div class="title">Guarding Stars</div><div class="muted">Films (English) · 7위 · 48개국 · 620만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:30.6%"></i></div><b>30.6%</b></div></td><td><div class="factors"><span class="factor up">주간 조회수<b>+6.3</b></span><span class="factor up">Top10 국가 수<b>+4.3</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-12.5</b></span><span class="factor down">순위 변화<b>-8.7</b></span></div></td></tr>
+        <thead><tr><th>우선</th><th>작품</th><th style="text-align:right">최종 확률</th><th>점수를 준 요인</th><th>점수를 깎은 요인</th><th>제안</th></tr></thead>
+        <tbody id="cand-rows">
+          <tr data-priority="1" data-prob="0.5386" data-rank="4" data-views="5000000"><td class="num">01</td><td><div class="title">Salish&#x27;s 12 Games of Christmas</div><div class="muted">TV (English) · 4위 · 79개국 · 500만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:53.9%"></i></div><b>53.9%</b></div></td><td><div class="factors"><span class="factor up">Top10 국가 수<b>+8.5</b></span><span class="factor up">순위<b>+6.5</b></span></div></td><td><div class="factors"><span class="factor down">과거 최고 순위<b>-4.1</b></span><span class="factor down">러닝타임<b>-2.9</b></span></div></td><td><span class="advice b">B · 홈 노출 + 리마인드</span></td></tr>
+<tr data-priority="2" data-prob="0.4199" data-rank="6" data-views="6600000"><td class="num">02</td><td><div class="title">Spider-Man: Brand New Day</div><div class="muted">Films (English) · 6위 · 38개국 · 660만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:42.0%"></i></div><b>42.0%</b></div></td><td><div class="factors"><span class="factor up">1위 국가 수<b>+7.7</b></span><span class="factor up">주간 조회수<b>+5.7</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-10.4</b></span><span class="factor down">국가 순위 편차<b>-2.8</b></span></div></td><td><span class="advice b">B · 홈 노출 + 리마인드</span></td></tr>
+<tr data-priority="3" data-prob="0.6309" data-rank="6" data-views="2700000"><td class="num">03</td><td><div class="title">The Christmas Switch</div><div class="muted">Films (Non-English) · 6위 · 16개국 · 270만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:63.1%"></i></div><b>63.1%</b></div></td><td><div class="factors"><span class="factor up">연속 주수<b>+2.9</b></span><span class="factor up">비영어 영화<b>+2.3</b></span></div></td><td><div class="factors"><span class="factor down">러닝타임<b>-2.9</b></span><span class="factor down">Top10 국가 수<b>-2.5</b></span></div></td><td><span class="advice c">C · 가벼운 리마인드</span></td></tr>
+<tr data-priority="4" data-prob="0.6371" data-rank="7" data-views="3900000"><td class="num">04</td><td><div class="title">The Body</div><div class="muted">TV (English) · 7위 · 56개국 · 390만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:63.7%"></i></div><b>63.7%</b></div></td><td><div class="factors"><span class="factor up">Top10 국가 수<b>+9.3</b></span><span class="factor up">러닝타임<b>+6.4</b></span></div></td><td><div class="factors"><span class="factor down">순위 변화<b>-9.7</b></span><span class="factor down">순위<b>-8.7</b></span></div></td><td><span class="advice c">C · 가벼운 리마인드</span></td></tr>
+<tr data-priority="5" data-prob="0.3597" data-rank="8" data-views="5300000"><td class="num">05</td><td><div class="title">Rio</div><div class="muted">Films (English) · 8위 · 21개국 · 530만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:36.0%"></i></div><b>36.0%</b></div></td><td><div class="factors"><span class="factor up">1위 국가 수<b>+4.5</b></span><span class="factor up">주간 조회수<b>+2.9</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-13.5</b></span><span class="factor down">러닝타임<b>-4.7</b></span></div></td><td><span class="advice a">A · SNS 클립으로 밀기</span></td></tr>
+<tr data-priority="6" data-prob="0.6425" data-rank="9" data-views="1500000"><td class="num">06</td><td><div class="title">Vitoria</div><div class="muted">Films (Non-English) · 9위 · 2개국 · 150만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:64.2%"></i></div><b>64.2%</b></div></td><td><div class="factors"><span class="factor up">전주 국가 최고 순위<b>+4.5</b></span><span class="factor up">전주 국가 중앙 순위<b>+4.2</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-9.1</b></span><span class="factor down">Top10 국가 수<b>-4.7</b></span></div></td><td><span class="advice c">C · 가벼운 리마인드</span></td></tr>
+<tr data-priority="7" data-prob="0.3361" data-rank="8" data-views="3200000"><td class="num">07</td><td><div class="title">From</div><div class="muted">TV (English) · 8위 · 39개국 · 320만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:33.6%"></i></div><b>33.6%</b></div></td><td><div class="factors"><span class="factor up">러닝타임<b>+6.5</b></span><span class="factor up">Top10 국가 수<b>+3.6</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-14.2</b></span><span class="factor down">순위 변화<b>-7.8</b></span></div></td><td><span class="advice a">A · SNS 클립으로 밀기</span></td></tr>
+<tr data-priority="8" data-prob="0.3317" data-rank="5" data-views="7400000"><td class="num">08</td><td><div class="title">The Mosquito Bowl</div><div class="muted">Films (English) · 5위 · 51개국 · 740만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:33.2%"></i></div><b>33.2%</b></div></td><td><div class="factors"><span class="factor up">주간 조회수<b>+5.7</b></span><span class="factor up">Top10 국가 수<b>+4.3</b></span></div></td><td><div class="factors"><span class="factor down">러닝타임<b>-3.5</b></span><span class="factor down">연속 주수<b>-3.3</b></span></div></td><td><span class="advice a">A · SNS 클립으로 밀기</span></td></tr>
+<tr data-priority="9" data-prob="0.3167" data-rank="4" data-views="1900000"><td class="num">09</td><td><div class="title">Always on Call</div><div class="muted">TV (Non-English) · 4위 · 21개국 · 190만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:31.7%"></i></div><b>31.7%</b></div></td><td><div class="factors"><span class="factor up">순위<b>+8.3</b></span><span class="factor up">비영어 TV<b>+2.4</b></span></div></td><td><div class="factors"><span class="factor down">주간 조회수<b>-5.3</b></span><span class="factor down">누적 2~3주<b>-3.8</b></span></div></td><td><span class="advice a">A · SNS 클립으로 밀기</span></td></tr>
+<tr data-priority="10" data-prob="0.6930" data-rank="5" data-views="1800000"><td class="num">10</td><td><div class="title">100 Days of Deception</div><div class="muted">TV (Non-English) · 5위 · 15개국 · 180만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:69.3%"></i></div><b>69.3%</b></div></td><td><div class="factors"><span class="factor up">러닝타임<b>+6.9</b></span><span class="factor up">비영어 TV<b>+2.9</b></span></div></td><td><div class="factors"><span class="factor down">Top10 국가 수<b>-3.7</b></span><span class="factor down">주간 조회수<b>-3.5</b></span></div></td><td><span class="advice c">C · 가벼운 리마인드</span></td></tr>
+<tr data-priority="11" data-prob="0.3060" data-rank="7" data-views="6200000"><td class="num">11</td><td><div class="title">Guarding Stars</div><div class="muted">Films (English) · 7위 · 48개국 · 620만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:30.6%"></i></div><b>30.6%</b></div></td><td><div class="factors"><span class="factor up">주간 조회수<b>+6.3</b></span><span class="factor up">Top10 국가 수<b>+4.3</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-12.5</b></span><span class="factor down">순위 변화<b>-8.7</b></span></div></td><td><span class="advice a">A · SNS 클립으로 밀기</span></td></tr>
         </tbody>
       </table>
     </div>
-    <div class="bandnote">기여도는 보정 전 모델 점수 기준(%p)입니다. 상위 요인만 표시하므로 합계가 최종 확률과 일치하지 않을 수 있고, 프로모션 인과 효과가 아닙니다.</div>
+    <div class="bandnote">점수 근거는 보정 전 모델 점수 기준(SHAP 상위 2개)입니다.</div>
+    <div class="bandnote">제안: A(30~40%) SNS 클립으로 밀기 · B(40~60%) 홈 노출 + 리마인드 · C(60~70%) 가벼운 리마인드. TV는 에피소드 클립, 영화는 예고편 클립, 비영어는 현지어 채널을 씁니다. 효과는 12주 파일럿으로 검증합니다.</div>
   </section>
 
   <section>
@@ -238,6 +266,23 @@ document.getElementById("sort").addEventListener("change", e => {
   state.sort = e.target.value;
   render();
 });
+
+const candBody = document.getElementById("cand-rows");
+const candSort = document.getElementById("cand-sort");
+candSort.addEventListener("change", () => {
+  const key = candSort.value;
+  const rows = Array.from(candBody.querySelectorAll("tr"));
+  rows.sort((a, b) => {
+    if (key === "priority") return Number(a.dataset.priority) - Number(b.dataset.priority);
+    if (key === "prob-desc") return Number(b.dataset.prob) - Number(a.dataset.prob);
+    if (key === "prob-asc") return Number(a.dataset.prob) - Number(b.dataset.prob);
+    if (key === "rank") return Number(a.dataset.rank) - Number(b.dataset.rank);
+    if (key === "views") return Number(b.dataset.views) - Number(a.dataset.views);
+    return 0;
+  });
+  rows.forEach(r => candBody.appendChild(r));
+});
+
 render();
 </script>
 </body>
