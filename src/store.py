@@ -128,6 +128,55 @@ def upload_run(scores: pd.DataFrame, week, model_version: str) -> None:
     _post(RUNS_TABLE, {"on_conflict": "week"}, payload)
 
 
+def verify_week(week, expected: pd.DataFrame, model_version: str) -> dict:
+    """업로드한 주를 다시 읽어 행 수·구간 분포·모델 버전이 맞는지 확인한다.
+
+    대시보드는 Supabase만 읽으므로, 업로드가 조용히 어긋나면 낡은 화면이 남는다.
+    반환값: {"rows": int, "bands": dict, "run": dict | None, "problems": list[str]}
+    """
+    url, key = read_config()
+    target = str(pd.Timestamp(week).date())
+    try:
+        resp = requests.get(
+            f"{url}/rest/v1/{SCORES_TABLE}",
+            params={"select": "week,category,show_title,season_title,band,model_version",
+                    "week": f"eq.{target}"},
+            headers=_headers(key), timeout=TIMEOUT)
+        resp.raise_for_status()
+        rows = resp.json()
+        run_resp = requests.get(
+            f"{url}/rest/v1/{RUNS_TABLE}",
+            params={"select": "week,row_count,n_risk,n_edge,n_stable,model_version",
+                    "week": f"eq.{target}"},
+            headers=_headers(key), timeout=TIMEOUT)
+        run_resp.raise_for_status()
+        runs = run_resp.json()
+    except requests.RequestException as exc:
+        detail = getattr(exc.response, "text", "") or str(exc)
+        raise StoreError(f"업로드 검증 조회 실패: {detail[:300]}") from exc
+
+    stored = pd.DataFrame(rows, columns=SCORE_COLUMNS)
+    bands = stored["band"].value_counts().to_dict() if not stored.empty else {}
+    expected_bands = expected["band"].value_counts().to_dict()
+    problems = []
+    if len(stored) != len(expected):
+        problems.append(f"행 수 불일치: 저장 {len(stored)}행 / 기대 {len(expected)}행")
+    for label in ("위험", "경계", "안정"):
+        if int(bands.get(label, 0)) != int(expected_bands.get(label, 0)):
+            problems.append(
+                f"{label} 구간 불일치: 저장 {int(bands.get(label, 0))} / "
+                f"기대 {int(expected_bands.get(label, 0))}")
+    if not stored.empty and set(stored["model_version"]) != {model_version}:
+        problems.append(f"모델 버전 불일치: 저장 {sorted(set(stored['model_version']))} / "
+                        f"기대 {model_version}")
+    run = runs[0] if runs else None
+    if run is None:
+        problems.append("실행 요약 행이 없다.")
+    elif int(run.get("row_count", -1)) != len(expected):
+        problems.append(f"실행 요약 행 수 불일치: 저장 {run.get('row_count')} / 기대 {len(expected)}")
+    return {"rows": len(stored), "bands": bands, "run": run, "problems": problems}
+
+
 def fetch_scores(url: str | None = None, key: str | None = None) -> pd.DataFrame:
     """전체 주간 채점 결과를 최신 주부터 가져온다. 키가 없으면 StoreNotConfigured.
 

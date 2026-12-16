@@ -7,6 +7,7 @@
 
 결과: data/processed/stay_scores_<날짜>.csv, Supabase netflix_weekly_scores
 운영 모델: v3 랜덤포레스트 + Platt 확률 보정 (models/stay_rf_v3_calibrated.joblib)
+업로드 후 행 수·구간·모델 버전을 다시 읽어 검증하고, 어긋나면 종료 코드 4로 멈춘다.
 """
 import argparse
 from pathlib import Path
@@ -16,7 +17,8 @@ import pandas as pd
 
 from src.features import build_enriched_data, build_matrix, load_raw_data
 from src.modeling import band_of, model_version, predict_prob
-from src.store import StoreError, StoreNotConfigured, upload_run, upload_scores
+from src.store import (StoreError, StoreNotConfigured, upload_run, upload_scores,
+                       verify_week)
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MODEL = ROOT / "models" / "stay_rf_v3_calibrated.joblib"
@@ -64,7 +66,16 @@ def main(week: str | None = None, upload: bool = True,
         try:
             upload_scores(out, target, version)
             upload_run(out, target, version)
-            print(f"Supabase 업로드 완료 ({version})")
+            check = verify_week(target, out, version)
+            if check["problems"]:
+                print("Supabase 업로드 검증 실패(CSV는 저장됨):")
+                for problem in check["problems"]:
+                    print(f"  - {problem}")
+                raise SystemExit(4)
+            bands = check["bands"]
+            print(f"Supabase 업로드·검증 완료 ({version}): {check['rows']}행, "
+                  f"안정 {bands.get('안정', 0)} / 경계 {bands.get('경계', 0)} / "
+                  f"위험 {bands.get('위험', 0)}")
         except StoreNotConfigured as exc:
             print(f"Supabase 업로드 생략: {exc}")
         except StoreError as exc:
