@@ -1,0 +1,4421 @@
+﻿넷플릭스 Top 10 잔류 예측 — 분석 코드
+생성일: 2026-12-16
+
+구성
+  PART 1. 노트북 분석 코드 (1.0 → 6.0, 코드 셀만 수록)
+  PART 2. 재사용 모듈·배치·대시보드·스크립트 (src/*.py, app/app.py, scripts/*.ps1)
+
+실행 환경: Python 3.12, requirements.txt 참고
+데이터 준비: python -m src.fetch_raw
+노트북 실행 순서: 1.0 → 2.0 → 3.0 → 4.0 → 5.0 → 6.0
+
+PART 1. 노트북 분석 코드
+
+====================================================================================================
+## notebooks/1.0-data-understanding.ipynb
+====================================================================================================
+
+# --- cell 1 ---
+# [셀 1] 파일 읽기
+from pathlib import Path
+import pandas as pd
+
+ROOT = Path("..")
+g = pd.read_csv(ROOT / "data/raw/all-weeks-global.tsv", sep="\t")
+c = pd.read_csv(ROOT / "data/raw/all-weeks-countries.tsv", sep="\t")
+g["week"] = pd.to_datetime(g["week"])
+c["week"] = pd.to_datetime(c["week"])
+
+# --- cell 2 ---
+# [셀 2] 구조 확인
+print(g.shape, c.shape)
+print(g.columns.tolist())
+print(c.columns.tolist())
+print(c["category"].unique())
+print(c["country_name"].nunique())
+
+# --- cell 3 ---
+# [셀 3] 결측치·범위, 조회수 시작 주
+print(g.isna().sum())
+print(g.describe())
+print("조회수 시작 주:", g.loc[g["weekly_views"].notna(), "week"].min())
+
+# --- cell 4 ---
+# [셀 4] 케이팝 데몬 헌터스 기록
+kdh = g[g["show_title"] == "KPop Demon Hunters"]
+print("마지막 Top 10 주:", kdh["week"].max())
+print("최종 누적 주수:", kdh["cumulative_weeks_in_top_10"].max())
+
+# --- cell 5 ---
+# [셀 5] 작품 키와 영화/TV 구분 만들기
+def add_key(df):
+    s = df["season_title"]
+    df["key"] = s.mask(s == "N/A").fillna(df["show_title"])
+    df["cat2"] = df["category"].str.split(" ").str[0]
+    return df
+
+g = add_key(g)
+c = add_key(c)
+
+# --- cell 6 ---
+# [셀 6] 정답 칸: 다음 주에도 같은 카테고리 Top 10에 있으면 1
+nxt = g[["week", "category", "key"]].drop_duplicates().copy()
+nxt["week"] = nxt["week"] - pd.Timedelta(days=7)
+nxt["stay"] = 1
+g = g.merge(nxt, on=["week", "category", "key"], how="left")
+g["stay"] = g["stay"].fillna(0).astype(int)
+g = g[g["week"] < g["week"].max()].copy()
+
+# --- cell 7 ---
+# [셀 7] Top 10에 든 국가 수 붙이기
+cnt = (c.groupby(["week", "cat2", "key"])["country_name"].nunique()
+         .rename("n_countries").reset_index())
+cnt.to_csv(ROOT / "data/interim/country_counts.csv", index=False)
+
+g = g.merge(cnt, on=["week", "cat2", "key"], how="left")
+print("국가별 파일과 연결된 비율:", g["n_countries"].notna().mean())
+g["n_countries"] = g["n_countries"].fillna(0).astype(int)
+
+# --- cell 8 ---
+# [셀 8] 분석 기간 자르기 → 확인 → 저장
+START = "2023-06-18"
+g = g[g["week"] >= START]
+
+print("표본 수:", len(g), "/ 잔류 비율:", g["stay"].mean())
+print("분석 기간 국가별 파일과 연결된 비율:", (g["n_countries"] > 0).mean())
+print(g.groupby("category")["stay"].mean())
+
+g.to_csv(ROOT / "data/processed/top10_global_labeled.csv", index=False)
+
+# --- cell 9 ---
+
+
+
+====================================================================================================
+## notebooks/2.0-eda.ipynb
+====================================================================================================
+# 2.0 EDA: 넷플릭스 Top 10 잔류 요인 탐색
+
+# --- cell 1 ---
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+plt.rcParams["font.family"] = "Malgun Gothic"
+plt.rcParams["axes.unicode_minus"] = False
+
+ROOT = Path("..")
+df = pd.read_csv(ROOT / "data/processed/top10_global_labeled.csv")
+df["week"] = pd.to_datetime(df["week"])
+df = df.sort_values(["week", "category", "weekly_rank"]).reset_index(drop=True)
+
+print(df.shape)
+print(f"잔류율: {df['stay'].mean():.2%}")
+print(df.groupby("category")["stay"].agg(["count", "mean"]))
+# 2. 정답 칸(stay)은 어떻게 생겼나
+
+# --- cell 2 ---
+fig, ax = plt.subplots(figsize=(5, 4))
+sns.countplot(data=df, x="stay", ax=ax)
+ax.set_title("잔류(stay) 분포")
+ax.set_xlabel("stay (1 = 다음 주에도 Top 10)")
+ax.set_ylabel("행 수")
+
+counts = df["stay"].value_counts().sort_index()
+for i, v in enumerate(counts):
+    ax.text(i, v, f"{v:,}", ha="center", va="bottom")
+
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/stay_distribution.png", dpi=150)
+plt.show()
+
+# --- cell 3 ---
+cat_rate = df.groupby("category")["stay"].mean().sort_values()
+
+fig, ax = plt.subplots(figsize=(7, 4))
+sns.barplot(x=cat_rate.values, y=cat_rate.index, ax=ax, color="steelblue")
+ax.set_title("카테고리별 잔류율 (다음 주 Top 10 유지 비율)")
+ax.set_xlabel("잔류율")
+ax.set_ylabel("")
+ax.set_xlim(0, 0.7)
+
+for i, v in enumerate(cat_rate.values):
+    ax.text(v + 0.01, i, f"{v:.1%}", va="center")
+
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/category_stay_rate.png", dpi=150)
+plt.show()
+# 2-1. 관찰
+# 3. 숫자 변수와 잔류의 관계
+# 3-1. 순위
+
+# --- cell 4 ---
+rank_rate = df.groupby("weekly_rank")["stay"].agg(["count", "mean"])
+print(rank_rate)
+
+fig, ax = plt.subplots(figsize=(7, 4))
+sns.lineplot(x=rank_rate.index, y=rank_rate["mean"], marker="o", ax=ax)
+ax.set_xticks(range(1, 11))
+ax.set_xlabel("이번 주 순위")
+ax.set_ylabel("잔류율")
+ax.set_title("순위별 다음 주 잔류율")
+ax.set_ylim(0, 1)
+
+for x, y in zip(rank_rate.index, rank_rate["mean"]):
+    ax.text(x, y + 0.02, f"{y:.0%}", ha="center", fontsize=8)
+
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/stay_rate_by_rank.png", dpi=150)
+plt.show()
+# 3-1 관찰
+# 3-2. 조회수(weekly_views)
+
+# --- cell 5 ---
+df["views_bin"] = pd.qcut(df["weekly_views"], q=5,
+                          labels=["Q1(낮음)", "Q2", "Q3", "Q4", "Q5(높음)"])
+views_rate = df.groupby("views_bin", observed=True)["stay"].agg(["count", "mean"])
+print(views_rate)
+print(df.groupby("views_bin", observed=True)["weekly_views"].agg(["min", "max"]))
+
+fig, ax = plt.subplots(figsize=(7, 4))
+sns.barplot(x=views_rate.index, y=views_rate["mean"], color="steelblue", ax=ax)
+ax.set_xlabel("주간 조회수 5분위 (Q1 낮음 → Q5 높음)")
+ax.set_ylabel("잔류율")
+ax.set_title("조회수 구간별 다음 주 잔류율")
+ax.set_ylim(0, 1)
+
+for i, v in enumerate(views_rate["mean"]):
+    ax.text(i, v + 0.02, f"{v:.1%}", ha="center", fontsize=9)
+
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/stay_rate_by_views.png", dpi=150)
+plt.show()
+# 3-2 관찰
+# 3-3. Top 10에 든 국가 수(n_countries)
+
+# --- cell 6 ---
+df["countries_bin"] = pd.cut(df["n_countries"], bins=[-1, 0, 10, 30, 60, 94],
+                             labels=["0", "1~10", "11~30", "31~60", "61~94"])
+ctry_rate = df.groupby("countries_bin", observed=True)["stay"].agg(["count", "mean"])
+print(ctry_rate)
+
+fig, ax = plt.subplots(figsize=(7, 4))
+sns.barplot(x=ctry_rate.index, y=ctry_rate["mean"], color="steelblue", ax=ax)
+ax.set_xlabel("그 주 Top 10에 든 국가 수")
+ax.set_ylabel("잔류율")
+ax.set_title("Top 10 국가 수 구간별 다음 주 잔류율")
+ax.set_ylim(0, 1)
+
+for i, v in enumerate(ctry_rate["mean"]):
+    ax.text(i, v + 0.02, f"{v:.1%}", ha="center", fontsize=9)
+
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/stay_rate_by_countries.png", dpi=150)
+plt.show()
+# 3-3 관찰
+# 3-4. 누적 주수(cumulative_weeks_in_top_10)
+
+# --- cell 7 ---
+df["cum_bin"] = pd.cut(df["cumulative_weeks_in_top_10"], bins=[0, 1, 3, 7, 15, 69],
+                       labels=["1", "2~3", "4~7", "8~15", "16+"])
+cum_rate = df.groupby("cum_bin", observed=True)["stay"].agg(["count", "mean"])
+print(cum_rate)
+
+fig, ax = plt.subplots(figsize=(7, 4))
+sns.barplot(x=cum_rate.index, y=cum_rate["mean"], color="steelblue", ax=ax)
+ax.set_xlabel("누적 Top 10 주수")
+ax.set_ylabel("잔류율")
+ax.set_title("누적 주수 구간별 다음 주 잔류율")
+ax.set_ylim(0, 1)
+
+for i, v in enumerate(cum_rate["mean"]):
+    ax.text(i, v + 0.02, f"{v:.1%}", ha="center", fontsize=9)
+
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/stay_rate_by_cumulative.png", dpi=150)
+plt.show()
+# 3-4 관찰
+# 3-5. 시청 시간(weekly_hours_viewed)
+
+# --- cell 8 ---
+df["hours_bin"] = pd.qcut(df["weekly_hours_viewed"], q=5,
+                          labels=["Q1(낮음)", "Q2", "Q3", "Q4", "Q5(높음)"])
+hours_rate = df.groupby("hours_bin", observed=True)["stay"].agg(["count", "mean"])
+print(hours_rate)
+print(df.groupby("hours_bin", observed=True)["weekly_hours_viewed"].agg(["min", "max"]))
+
+fig, ax = plt.subplots(figsize=(7, 4))
+sns.barplot(x=hours_rate.index, y=hours_rate["mean"], color="steelblue", ax=ax)
+ax.set_xlabel("주간 시청 시간 5분위 (Q1 낮음 → Q5 높음)")
+ax.set_ylabel("잔류율")
+ax.set_title("시청 시간 구간별 다음 주 잔류율")
+ax.set_ylim(0, 1)
+
+for i, v in enumerate(hours_rate["mean"]):
+    ax.text(i, v + 0.02, f"{v:.1%}", ha="center", fontsize=9)
+
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/stay_rate_by_hours.png", dpi=150)
+plt.show()
+# 3-5 관찰
+# 4. 변수끼리 겹침 확인 (상관관계)
+
+# --- cell 9 ---
+cols = ["weekly_rank", "weekly_views", "weekly_hours_viewed",
+        "n_countries", "cumulative_weeks_in_top_10", "stay"]
+corr = df[cols].corr(method="spearman")
+print(corr.round(2))
+
+fig, ax = plt.subplots(figsize=(6.5, 5.5))
+sns.heatmap(corr, annot=True, fmt=".2f", cmap="RdBu_r", vmin=-1, vmax=1,
+            square=True, ax=ax)
+ax.set_title("변수 간 상관관계 (스피어만)")
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/corr_spearman.png", dpi=150)
+plt.show()
+# 4-1. 관찰
+# 5. 데이터 숙제 확인 (references/column_dictionary.md)
+
+# --- cell 10 ---
+c_raw = pd.read_csv(ROOT / "data/raw/all-weeks-countries.tsv", sep="\t")
+
+print("shape:", c_raw.shape)
+n_ctry = c_raw["country_name"].nunique()
+n_week = c_raw["week"].nunique()
+print(f"국가 {n_ctry}개 x 주 {n_week}개 x 카테고리 2 x 순위 10 = {n_ctry * n_week * 20:,}행 (기대)")
+print(f"실제 {len(c_raw):,}행 -> 부족 {n_ctry * n_week * 20 - len(c_raw):,}행")
+
+per_week = c_raw.groupby("week").size()
+print("주당 행 수: min", per_week.min(), "/ max", per_week.max())
+print("1880행 미만인 주 수:", int((per_week < 1880).sum()))
+print(per_week[per_week < 1880].head())
+
+per_ctry = c_raw.groupby("country_name").size()
+print("행 수가 가장 적은 국가:")
+print(per_ctry.nsmallest(3))
+
+rus = c_raw[c_raw["country_name"] == "Russia"]
+print("Russia 기간:", rus["week"].min(), "~", rus["week"].max(), f"({len(rus):,}행)")
+
+print("country_iso2 결측 행 수:", int(c_raw["country_iso2"].isna().sum()))
+print("Namibia 행 수:", int((c_raw["country_name"] == "Namibia").sum()))
+# 5-1. 관찰
+# 6. 작품 속성: 어떤 콘텐츠가 남는가
+
+# --- cell 11 ---
+import sys
+
+sys.path.insert(0, str(ROOT.resolve()))
+from src.features import build_title_attributes
+
+ta = build_title_attributes(df)
+ta.to_csv(ROOT / "data/processed/title_attributes.csv", index=False, encoding="utf-8-sig")
+
+print(ta.shape)
+print(f"1주만 등장: {ta['n_weeks'].eq(1).sum():,}개 ({ta['n_weeks'].eq(1).mean():.1%})")
+print(f"작품 평균 잔류율: {ta['stay_rate'].mean():.1%}")
+print(ta.head())
+
+# --- cell 12 ---
+cat_tbl = (ta.groupby("category")
+             .agg(n_titles=("key", "size"), multi_week=("multi_week", "mean"),
+                  stay_rate=("stay_rate", "mean"), median_weeks=("n_weeks", "median"))
+             .sort_values("stay_rate"))
+print(cat_tbl.round(3))
+
+fig, ax = plt.subplots(figsize=(7, 4))
+sns.barplot(x=cat_tbl["stay_rate"].values, y=cat_tbl.index, ax=ax, color="steelblue")
+ax.set_title("작품 속성별 평균 잔류율 (작품 단위, 2,864쌍)")
+ax.set_xlabel("작품의 주간 잔류율 평균")
+ax.set_ylabel("")
+ax.set_xlim(0, 0.7)
+
+for i, v in enumerate(cat_tbl["stay_rate"].values):
+    ax.text(v + 0.01, i, f"{v:.1%}", va="center")
+
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/title_stay_by_category.png", dpi=150)
+plt.show()
+
+# --- cell 13 ---
+ta["runtime_q"] = ta.groupby("cat2")["runtime_h"].transform(
+    lambda s: pd.qcut(s, 4, labels=["Q1", "Q2", "Q3", "Q4"]))
+
+rt_tbl = (ta.groupby(["cat2", "runtime_q"], observed=True)
+            .agg(n_titles=("key", "size"), stay_rate=("stay_rate", "mean"),
+                 multi_week=("multi_week", "mean"))
+            .round(3))
+print(rt_tbl)
+
+fig, ax = plt.subplots(figsize=(7, 4))
+sns.lineplot(data=ta, x="runtime_q", y="stay_rate", hue="cat2", marker="o", ax=ax)
+ax.set_title("러닝타임 4분위별 평균 잔류율 (영화 vs TV)")
+ax.set_xlabel("포맷 안에서의 러닝타임 4분위")
+ax.set_ylabel("평균 잔류율")
+ax.set_ylim(0, 0.7)
+
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/title_stay_by_runtime.png", dpi=150)
+plt.show()
+
+# --- cell 14 ---
+lang_tbl = ta.pivot_table(index="lang", columns="cat2", values="stay_rate", aggfunc="mean")
+print(lang_tbl.round(3))
+print(ta.groupby("lang").agg(n_titles=("key", "size"), multi_week=("multi_week", "mean"),
+                             stay_rate=("stay_rate", "mean")).round(3))
+print(ta.groupby("n_entries").agg(n_titles=("key", "size"), stay_rate=("stay_rate", "mean")).round(3))
+reentry_tbl = (ta.assign(reentered=ta["n_entries"].gt(1))
+                 .groupby("reentered")
+                 .agg(n_titles=("key", "size"), stay_rate=("stay_rate", "mean"))
+                 .round(3))
+print(reentry_tbl)
+# 6-1. 결론
+# 7. EDA 요약 (3.0 모델링으로 넘길 것)
+
+
+====================================================================================================
+## notebooks/3.0-modeling.ipynb
+====================================================================================================
+# 3.0 모델링: 다음 주 Top 10 잔류 예측
+# 1. 데이터 분할
+
+# --- cell 1 ---
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (f1_score, precision_score, recall_score,
+                             roc_auc_score, roc_curve)
+from sklearn.preprocessing import StandardScaler
+
+plt.rcParams["font.family"] = "Malgun Gothic"
+plt.rcParams["axes.unicode_minus"] = False
+
+ROOT = Path("..")
+df = pd.read_csv(ROOT / "data/processed/top10_global_labeled.csv")
+df["week"] = pd.to_datetime(df["week"])
+df["log_views"] = np.log1p(df["weekly_views"])
+
+TRAIN_END = pd.Timestamp("2025-12-28")
+train = df[df["week"] <= TRAIN_END].copy()
+valid = df[df["week"] > TRAIN_END].copy()
+
+print("train:", train.shape, "| 주:", train["week"].nunique(),
+      "|", train["week"].min().date(), "~", train["week"].max().date())
+print("valid:", valid.shape, "| 주:", valid["week"].nunique(),
+      "|", valid["week"].min().date(), "~", valid["week"].max().date())
+print(f"train 잔류율: {train['stay'].mean():.2%} | valid 잔류율: {valid['stay'].mean():.2%}")
+# 2. 변수와 전처리
+
+# --- cell 2 ---
+y_train, y_valid = train["stay"], valid["stay"]
+
+num_cols = ["weekly_rank", "log_views", "n_countries"]
+dum_train = pd.get_dummies(train["category"], drop_first=True)
+dum_valid = pd.get_dummies(valid["category"], drop_first=True).reindex(
+    columns=dum_train.columns, fill_value=0)
+print("기준 범주(제외됨): Films (English)")
+print("더미 열:", list(dum_train.columns))
+
+scaler = StandardScaler().fit(train[num_cols])
+Xb_train = train[["weekly_rank"]].to_numpy()
+Xb_valid = valid[["weekly_rank"]].to_numpy()
+Xl_train = np.hstack([scaler.transform(train[num_cols]), dum_train.to_numpy()])
+Xl_valid = np.hstack([scaler.transform(valid[num_cols]), dum_valid.to_numpy()])
+Xt_train = np.hstack([train[num_cols].to_numpy(), dum_train.to_numpy()])
+Xt_valid = np.hstack([valid[num_cols].to_numpy(), dum_valid.to_numpy()])
+print("기준 모델:", Xb_train.shape, "| 로지스틱:", Xl_train.shape, "| 트리:", Xt_train.shape)
+# 3. 모델 학습과 성능 비교
+
+# --- cell 3 ---
+def evaluate(name, model, X_tr, X_va):
+    model.fit(X_tr, y_train)
+    prob = model.predict_proba(X_va)[:, 1]
+    pred = (prob >= 0.5).astype(int)
+    return model, prob, {
+        "모델": name,
+        "ROC-AUC": roc_auc_score(y_valid, prob),
+        "정밀도": precision_score(y_valid, pred),
+        "재현율": recall_score(y_valid, pred),
+        "F1": f1_score(y_valid, pred),
+    }
+
+
+m_base, prob_base, r_base = evaluate(
+    "기준 모델(순위만)", LogisticRegression(max_iter=1000), Xb_train, Xb_valid)
+m_logit, prob_logit, r_logit = evaluate(
+    "로지스틱 회귀", LogisticRegression(max_iter=1000), Xl_train, Xl_valid)
+m_rf, prob_rf, r_rf = evaluate(
+    "랜덤포레스트",
+    RandomForestClassifier(n_estimators=400, min_samples_leaf=5,
+                           random_state=42, n_jobs=-1),
+    Xt_train, Xt_valid)
+
+metrics = pd.DataFrame([r_base, r_logit, r_rf]).set_index("모델").round(4)
+print(metrics)
+
+fig, ax = plt.subplots(figsize=(6, 5))
+for prob, name in [(prob_base, "기준 모델(순위만)"),
+                   (prob_logit, "로지스틱 회귀"),
+                   (prob_rf, "랜덤포레스트")]:
+    fpr, tpr, _ = roc_curve(y_valid, prob)
+    ax.plot(fpr, tpr, label=f"{name} (AUC {roc_auc_score(y_valid, prob):.3f})")
+ax.plot([0, 1], [0, 1], "--", color="gray", linewidth=1)
+ax.set_xlabel("False Positive Rate")
+ax.set_ylabel("True Positive Rate")
+ax.set_title("검증 기간 ROC 곡선 (2026-01-04 ~ 2026-11-29)")
+ax.legend(loc="lower right")
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/roc_curves.png", dpi=150)
+plt.show()
+# 3-1. 관찰
+# 4. 어떤 변수가 중요한가
+
+# --- cell 4 ---
+feat_names = num_cols + list(dum_train.columns)
+coef = pd.Series(m_logit.coef_[0], index=feat_names).sort_values()
+
+fig, ax = plt.subplots(figsize=(7, 4))
+coef.plot.barh(color=["indianred" if v < 0 else "steelblue" for v in coef], ax=ax)
+ax.set_title("로지스틱 회귀 계수 (표준화 후, 잔류 확률 방향)")
+ax.set_xlabel("계수 (로그오즈)")
+ax.axvline(0, color="black", linewidth=0.8)
+for i, v in enumerate(coef):
+    ax.text(v + (0.05 if v >= 0 else -0.05), i, f"{v:+.2f}",
+            va="center", ha="left" if v >= 0 else "right", fontsize=8)
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/logit_coefficients.png", dpi=150)
+plt.show()
+
+# --- cell 5 ---
+imp = pd.Series(m_rf.feature_importances_, index=feat_names).sort_values()
+
+fig, ax = plt.subplots(figsize=(7, 4))
+imp.plot.barh(color="seagreen", ax=ax)
+ax.set_title("랜덤포레스트 변수 중요도")
+ax.set_xlabel("중요도")
+for i, v in enumerate(imp):
+    ax.text(v + 0.005, i, f"{v:.3f}", va="center", fontsize=8)
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/rf_importance.png", dpi=150)
+plt.show()
+# 4-1. 관찰
+# 5. 최종 모델 저장
+
+# --- cell 6 ---
+bundle = {
+    "model": m_logit,
+    "scaler": scaler,
+    "num_cols": num_cols,
+    "dummy_cols": list(dum_train.columns),
+    "train_end": TRAIN_END,
+}
+model_path = ROOT / "models" / "stay_logistic.joblib"
+joblib.dump(bundle, model_path)
+print("저장:", model_path)
+# 5-1. 관찰
+# 6. 요약 (4.0 인사이트로 넘길 것)
+
+
+====================================================================================================
+## notebooks/4.0-insight.ipynb
+====================================================================================================
+# 4.0 인사이트: 예측을 마케팅 실행으로 바꾸기
+# 1. 확률 구간 설계: 안정·경계·위험
+
+# --- cell 1 ---
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+plt.rcParams["font.family"] = "Malgun Gothic"
+plt.rcParams["axes.unicode_minus"] = False
+
+ROOT = Path("..")
+df = pd.read_csv(ROOT / "data/processed/top10_global_labeled.csv")
+df["week"] = pd.to_datetime(df["week"])
+df["log_views"] = np.log1p(df["weekly_views"])
+
+bundle = joblib.load(ROOT / "models/stay_logistic.joblib")
+model, scaler = bundle["model"], bundle["scaler"]
+num_cols, dummy_cols = bundle["num_cols"], bundle["dummy_cols"]
+TRAIN_END = bundle["train_end"]
+
+Xn = scaler.transform(df[num_cols])
+dum = pd.get_dummies(df["category"], drop_first=True).reindex(
+    columns=dummy_cols, fill_value=0)
+df["prob"] = model.predict_proba(np.hstack([Xn, dum.to_numpy()]))[:, 1]
+
+valid = df[df["week"] > TRAIN_END].copy()
+print("검증 행 수:", len(valid))
+
+bands = pd.cut(valid["prob"], bins=[0, 0.3, 0.7, 1.0],
+               labels=["위험(<0.3)", "경계(0.3~0.7)", "안정(>0.7)"])
+band_table = valid.groupby(bands, observed=True)["stay"].agg(["count", "mean"])
+band_table["share"] = band_table["count"] / len(valid)
+print(band_table.round(3))
+
+fig, ax = plt.subplots(figsize=(6, 4))
+sns.barplot(x=band_table.index, y=band_table["mean"], hue=band_table.index,
+            palette=["indianred", "goldenrod", "steelblue"], legend=False, ax=ax)
+ax.set_xlabel("잔류 확률 구간")
+ax.set_ylabel("실제 잔류율")
+ax.set_title("확률 구간별 실제 잔류율 (검증 2026)")
+ax.set_ylim(0, 1)
+for i, (v, n) in enumerate(zip(band_table["mean"], band_table["count"])):
+    ax.text(i, v + 0.02, f"{v:.1%}\n({n:,}행)", ha="center", fontsize=9)
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/probability_bands.png", dpi=150)
+plt.show()
+# 1-1. 관찰과 실행 제안
+# 2. 오류의 비즈니스 비용
+
+# --- cell 2 ---
+thresholds = [0.3, 0.4, 0.5, 0.6, 0.7]
+rows = []
+for t in thresholds:
+    pred = (valid["prob"] >= t).astype(int)
+    tp = int(((pred == 1) & (valid["stay"] == 1)).sum())
+    fp = int(((pred == 1) & (valid["stay"] == 0)).sum())
+    fn = int(((pred == 0) & (valid["stay"] == 1)).sum())
+    tn = int(((pred == 0) & (valid["stay"] == 0)).sum())
+    rows.append({"임계값": t, "TP": tp, "FP": fp, "FN": fn, "TN": tn,
+                 "정밀도": tp / (tp + fp), "재현율": tp / (tp + fn)})
+tradeoff = pd.DataFrame(rows).set_index("임계값").round(3)
+print(tradeoff)
+
+print("\n비용 시나리오 (FP 1회 = 1, FN 1회 = 2 또는 3)")
+for fn_cost in [2, 3]:
+    cost = (tradeoff["FP"] * 1 + tradeoff["FN"] * fn_cost).rename(f"비용(FN={fn_cost})")
+    print(cost.to_string())
+
+grid = np.arange(0.05, 0.96, 0.05)
+prec, rec = [], []
+for t in grid:
+    pred = (valid["prob"] >= t).astype(int)
+    tp = ((pred == 1) & (valid["stay"] == 1)).sum()
+    prec.append(tp / max((pred == 1).sum(), 1))
+    rec.append(tp / max((valid["stay"] == 1).sum(), 1))
+
+fig, ax = plt.subplots(figsize=(7, 4))
+ax.plot(grid, prec, marker="o", markersize=3, label="정밀도")
+ax.plot(grid, rec, marker="o", markersize=3, label="재현율")
+ax.axvline(0.5, color="gray", linestyle="--", linewidth=1)
+ax.set_xlabel("확률 임계값")
+ax.set_ylabel("값")
+ax.set_title("임계값을 올리면 정밀도↑, 재현율↓ (검증 2026)")
+ax.legend()
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/threshold_tradeoff.png", dpi=150)
+plt.show()
+# 2-1. 관찰
+# 3. 대표 사례: KPop Demon Hunters
+
+# --- cell 3 ---
+g = pd.read_csv(ROOT / "data/raw/all-weeks-global.tsv", sep="\t")
+g["week"] = pd.to_datetime(g["week"])
+k = g[g["show_title"] == "KPop Demon Hunters"].sort_values("week")
+
+weeks = k["week"].tolist()
+runs, cur = [], 1
+for a, b in zip(weeks, weeks[1:]):
+    if (b - a).days == 7:
+        cur += 1
+    else:
+        runs.append(cur)
+        cur = 1
+runs.append(cur)
+
+print("첫 주:", k["week"].min().date(), "| 마지막 주:", k["week"].max().date())
+print("Top 10 주 수:", len(k), "| 누적 주수(원본 최대):", k["cumulative_weeks_in_top_10"].max())
+print("연속 구간:", runs, "| 최장 연속:", max(runs))
+
+kl = df[(df["show_title"] == "KPop Demon Hunters")
+        & (df["category"] == "Films (English)")].sort_values("week")
+print("모델 확률 0.7 이상 주 수:", int((kl["prob"] >= 0.7).sum()),
+      "/ 0.3 미만 주 수:", int((kl["prob"] < 0.3).sum()), "/ 전체:", len(kl))
+print("0.3 미만 구간의 실제 잔류율:", f"{kl.loc[kl['prob'] < 0.3, 'stay'].mean():.1%}")
+
+fig, ax = plt.subplots(figsize=(10, 4))
+ax.plot(kl["week"], kl["prob"], color="steelblue", linewidth=1.5, label="잔류 확률")
+stay1 = kl[kl["stay"] == 1]
+stay0 = kl[kl["stay"] == 0]
+ax.scatter(stay1["week"], stay1["prob"], s=12, color="seagreen",
+           zorder=3, label="실제 잔류(1)")
+ax.scatter(stay0["week"], stay0["prob"], s=28, color="indianred",
+           zorder=4, label="실제 이탈(0)")
+ax.axhline(0.5, color="gray", linestyle="--", linewidth=1)
+ax.set_ylabel("잔류 확률")
+ax.set_title("KPop Demon Hunters: 주별 잔류 확률과 실제 결과")
+ax.legend(loc="upper right")
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/kpop_case.png", dpi=150)
+plt.show()
+# 3-1. 관찰
+# 4. 인사이트 요약 (README 7-4, 7-5에 반영)
+
+
+====================================================================================================
+## notebooks/5.0-model-experiments.ipynb
+====================================================================================================
+# 5.0 추가 실험: 모델 성능 개선
+# 1. 이력 변수 설계
+
+# --- cell 1 ---
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import f1_score, precision_score, recall_score, roc_auc_score, roc_curve
+from sklearn.preprocessing import StandardScaler
+
+plt.rcParams["font.family"] = "Malgun Gothic"
+plt.rcParams["axes.unicode_minus"] = False
+
+ROOT = Path("..")
+df = pd.read_csv(ROOT / "data/processed/top10_global_labeled.csv")
+df["week"] = pd.to_datetime(df["week"])
+df["log_views"] = np.log1p(df["weekly_views"])
+df = df.sort_values(["category", "key", "week"]).reset_index(drop=True)
+
+g = df.groupby(["category", "key"], sort=False)
+week_prev = g["week"].shift(1)
+gap_ok = (df["week"] - week_prev).dt.days.eq(7)
+df["rank_prev"] = g["weekly_rank"].shift(1).where(gap_ok)
+df["views_prev"] = g["weekly_views"].shift(1).where(gap_ok)
+
+gap_arr = (~gap_ok.fillna(False)).to_numpy()
+grp_id = df["category"].astype(str) + "|" + df["key"].astype(str)
+new_group = grp_id.ne(grp_id.shift()).to_numpy()
+streak = np.ones(len(df), dtype=int)
+s = 1
+for i in range(len(df)):
+    if new_group[i] or gap_arr[i]:
+        s = 1
+    else:
+        s += 1
+    streak[i] = s
+df["streak"] = streak
+
+df["rank_prev_fill"] = df["rank_prev"].fillna(11)
+df["is_new"] = df["rank_prev"].isna().astype(int)
+df["rank_delta"] = (df["rank_prev"] - df["weekly_rank"]).fillna(0)
+df["log_views_ratio"] = (np.log1p(df["weekly_views"]) - np.log1p(df["views_prev"])).fillna(0)
+df["log_streak"] = np.log1p(df["streak"])
+
+print("rank_prev 결측:", int(df["rank_prev"].isna().sum()), "/", len(df))
+print("신규 진입 비율:", f"{df['is_new'].mean():.1%}")
+print("최장 연속 주수:", int(df["streak"].max()))
+# 2. 같은 검증 창(2026)에서 비교
+
+# --- cell 2 ---
+v1_cols = ["weekly_rank", "log_views", "n_countries"]
+v2_num = ["weekly_rank", "log_views", "n_countries", "rank_prev_fill",
+          "rank_delta", "log_views_ratio", "log_streak"]
+
+cat_dum = pd.get_dummies(df["category"], drop_first=True)
+cum_bin = pd.cut(df["cumulative_weeks_in_top_10"], bins=[0, 1, 3, 7, 15, 69],
+                 labels=["c1", "c2_3", "c4_7", "c8_15", "c16p"])
+cum_dum = pd.get_dummies(cum_bin, prefix="cum", drop_first=True)
+feat_names = v2_num + list(cat_dum.columns) + list(cum_dum.columns)
+
+X_v1 = np.hstack([df[v1_cols].to_numpy(), cat_dum.to_numpy()])
+X_v2 = np.hstack([df[v2_num].to_numpy(), cat_dum.to_numpy(), cum_dum.to_numpy()])
+X_gb = np.hstack([df[v2_num].to_numpy(), df[["cumulative_weeks_in_top_10"]].to_numpy(),
+                  df["category"].astype("category").cat.codes.to_numpy().reshape(-1, 1)])
+
+TRAIN_END = pd.Timestamp("2025-12-28")
+tr = (df["week"] <= TRAIN_END).to_numpy()
+y = df["stay"]
+y_tr, y_va = y[tr], y[~tr]
+
+
+def evaluate(name, model, X, scale_k=0):
+    X_tr, X_va = X[tr], X[~tr]
+    if scale_k:
+        sc = StandardScaler().fit(X_tr[:, :scale_k])
+        X_tr = np.hstack([sc.transform(X_tr[:, :scale_k]), X_tr[:, scale_k:]])
+        X_va = np.hstack([sc.transform(X_va[:, :scale_k]), X_va[:, scale_k:]])
+    model.fit(X_tr, y_tr)
+    prob = model.predict_proba(X_va)[:, 1]
+    pred = (prob >= 0.5).astype(int)
+    return model, prob, {
+        "모델": name,
+        "ROC-AUC": roc_auc_score(y_va, prob),
+        "정밀도": precision_score(y_va, pred),
+        "재현율": recall_score(y_va, pred),
+        "F1": f1_score(y_va, pred),
+    }
+
+
+m1, prob1, r1 = evaluate("v1 로지스틱 (3.0 최종)",
+                         LogisticRegression(max_iter=2000), X_v1, scale_k=len(v1_cols))
+m2, prob2, r2 = evaluate("v2 로지스틱 (변수 확장)",
+                         LogisticRegression(max_iter=2000), X_v2, scale_k=len(v2_num))
+mg, probg, rg = evaluate("v2 HistGradientBoosting",
+                         HistGradientBoostingClassifier(
+                             max_iter=400, learning_rate=0.05, max_leaf_nodes=31,
+                             min_samples_leaf=20, random_state=42), X_gb)
+mr, probr, rr = evaluate("v2 랜덤포레스트 (튜닝)",
+                         RandomForestClassifier(
+                             n_estimators=500, min_samples_leaf=3, max_features="sqrt",
+                             random_state=42, n_jobs=-1), X_v2)
+
+metrics = pd.DataFrame([r1, r2, rg, rr]).set_index("모델").round(4)
+print(metrics)
+
+fig, ax = plt.subplots(figsize=(6, 5))
+for prob, name in [(prob1, "v1 로지스틱"), (prob2, "v2 로지스틱"),
+                   (probg, "v2 HistGB"), (probr, "v2 랜덤포레스트")]:
+    fpr, tpr, _ = roc_curve(y_va, prob)
+    ax.plot(fpr, tpr, label=f"{name} (AUC {roc_auc_score(y_va, prob):.3f})")
+ax.plot([0, 1], [0, 1], "--", color="gray", linewidth=1)
+ax.set_xlabel("False Positive Rate")
+ax.set_ylabel("True Positive Rate")
+ax.set_title("검증 2026 ROC: v1 vs v2")
+ax.legend(loc="lower right")
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/roc_curves_v2.png", dpi=150)
+plt.show()
+# 2-1. 관찰
+# 3. 검증 창을 바꿔도 같은가
+
+# --- cell 3 ---
+folds = [("2025 상반기", "2024-12-29", "2025-06-29"),
+         ("2025 하반기", "2025-06-29", "2025-12-28"),
+         ("2026", "2025-12-28", "2026-12-31")]
+fold_rows = []
+for name, end, vstart in folds:
+    tr_f = (df["week"] <= pd.Timestamp(end)).to_numpy()
+    va_f = ((df["week"] > pd.Timestamp(end)) &
+            (df["week"] <= pd.Timestamp(vstart))).to_numpy()
+    row = {"검증 창": name, "행 수": int(va_f.sum())}
+    for X, tag, k in [(X_v1, "v1", len(v1_cols)), (X_v2, "v2", len(v2_num))]:
+        sc = StandardScaler().fit(X[tr_f][:, :k])
+        X_tr_f = np.hstack([sc.transform(X[tr_f][:, :k]), X[tr_f][:, k:]])
+        X_va_f = np.hstack([sc.transform(X[va_f][:, :k]), X[va_f][:, k:]])
+        m = LogisticRegression(max_iter=2000).fit(X_tr_f, y[tr_f])
+        row[tag] = roc_auc_score(y[va_f], m.predict_proba(X_va_f)[:, 1])
+    fold_rows.append(row)
+
+fold_df = pd.DataFrame(fold_rows).set_index("검증 창")
+fold_df["차이"] = fold_df["v2"] - fold_df["v1"]
+print(fold_df.round(4))
+
+fig, ax = plt.subplots(figsize=(7, 4))
+x = np.arange(len(fold_df))
+ax.bar(x - 0.2, fold_df["v1"], width=0.4, label="v1 로지스틱", color="lightsteelblue")
+ax.bar(x + 0.2, fold_df["v2"], width=0.4, label="v2 로지스틱", color="steelblue")
+ax.set_xticks(x, fold_df.index)
+ax.set_ylim(0.8, 0.9)
+ax.set_ylabel("ROC-AUC")
+ax.set_title("검증 창별 AUC: v2가 세 창 모두 위")
+ax.legend(loc="lower right")
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/fold_auc_comparison.png", dpi=150)
+plt.show()
+# 3-1. 관찰
+# 4. 최종 모델 저장과 해석
+
+# --- cell 4 ---
+imp = pd.Series(mr.feature_importances_, index=feat_names).sort_values()
+
+fig, ax = plt.subplots(figsize=(7, 5))
+imp.plot.barh(color="seagreen", ax=ax)
+ax.set_title("랜덤포레스트 v2 변수 중요도")
+ax.set_xlabel("중요도")
+for i, v in enumerate(imp):
+    ax.text(v + 0.004, i, f"{v:.3f}", va="center", fontsize=7)
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/rf_v2_importance.png", dpi=150)
+plt.show()
+
+bundle = {
+    "model": mr,
+    "num_cols": v2_num,
+    "dummy_cols": list(cat_dum.columns),
+    "cum_bins": [0, 1, 3, 7, 15, 69],
+    "cum_labels": ["c1", "c2_3", "c4_7", "c8_15", "c16p"],
+    "train_end": TRAIN_END,
+}
+model_path = ROOT / "models" / "stay_rf_v2.joblib"
+joblib.dump(bundle, model_path)
+print("저장:", model_path)
+# 4-1. 관찰
+# 5. 요약 (리포트 반영)
+
+
+====================================================================================================
+## notebooks/6.0-data-cleaning-enrichment.ipynb
+====================================================================================================
+# 6.0 데이터 클리닝 및 고도화
+
+# --- cell 1 ---
+from pathlib import Path
+import sys
+
+import joblib
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import f1_score, precision_score, recall_score, roc_auc_score, roc_curve
+
+ROOT = Path("..")
+sys.path.insert(0, str(ROOT.resolve()))
+
+from src.features import (
+    add_calendar_features, add_canonical_key, add_country_features,
+    add_history_features, add_history_features_v3, add_stay_label,
+    add_title_features, build_matrix, build_quality_checks,
+    build_title_attributes,
+)
+
+plt.rcParams["font.family"] = "Malgun Gothic"
+plt.rcParams["axes.unicode_minus"] = False
+
+# --- cell 2 ---
+g_raw = pd.read_csv(ROOT / "data/raw/all-weeks-global.tsv", sep="\t")
+c_raw = pd.read_csv(ROOT / "data/raw/all-weeks-countries.tsv", sep="\t")
+g_raw["week"] = pd.to_datetime(g_raw["week"])
+c_raw["week"] = pd.to_datetime(c_raw["week"])
+
+print("global", g_raw.shape, "countries", c_raw.shape)
+print(g_raw["week"].min().date(), "~", g_raw["week"].max().date())
+# 1. 원본 품질 점검
+
+# --- cell 3 ---
+checks = build_quality_checks(g_raw, c_raw)
+checks
+
+# --- cell 4 ---
+g = add_canonical_key(g_raw)
+c = add_canonical_key(c_raw)
+
+# 1) 제목 표기 변형
+variants = g.groupby(["category", "key_norm"])["key"].nunique()
+variants = variants[variants > 1]
+print("표기 변형:", len(variants))
+print(variants.rename("표기 수").to_string())
+
+# 2) 누적 주수 리셋: 원본 cumulative_weeks_in_top_10은 재진입 시 1로 돌아간다
+gg = g.sort_values(["category", "key_norm", "week"]).copy()
+gg["calc_cum"] = gg.groupby(["category", "key_norm"]).cumcount() + 1
+cum_bad = gg[gg["cumulative_weeks_in_top_10"] != gg["calc_cum"]]
+print("\n누적 주수 리셋 의심:", len(cum_bad),
+      "/ 분석 기간", int((cum_bad["week"] >= "2023-06-18").sum()))
+print(cum_bad[cum_bad["week"] >= "2023-06-18"][
+    ["week", "category", "show_title", "cumulative_weeks_in_top_10", "calc_cum"]
+].head(8).to_string(index=False))
+
+# --- cell 5 ---
+# 3) 런타임 0: TV에서 상영 시간을 모를 때 0으로 온다. hours/views로 보정 가능
+d = g[g["week"] >= "2023-06-18"].copy()
+d["implied_runtime"] = d["weekly_hours_viewed"] / d["weekly_views"]
+zero = d[d["runtime"] == 0].copy()
+corr = d[["runtime", "implied_runtime"]].corr().iloc[0, 1]
+
+print("런타임 0:", len(zero), "행 /", zero.groupby(["category", "key_norm"]).ngroups, "작품")
+print("원본 런타임과 실효 런타임 상관:", round(corr, 3))
+print("런타임 0의 실효 런타임 중앙값:", round(zero["implied_runtime"].median(), 2), "시간")
+print("런타임 >0의 실효 런타임 중앙값:", round(d.loc[d["runtime"] > 0, "implied_runtime"].median(), 2), "시간")
+
+# 4) n_countries=0은 오류가 아니라 국가 Top10에 한 번도 안 든 행
+p0 = pd.read_csv(ROOT / "data/processed/top10_global_labeled.csv", parse_dates=["week"])
+unmatched = p0[p0["n_countries"] == 0]
+print("\nn_countries=0:", len(unmatched), "행 /",
+      f"{(p0['n_countries'] > 0).mean():.2%}", "국가 파일과 매칭")
+print("예: KPop Demon Hunters 2026-10-04 국가 파일 존재 =",
+      bool(((c_raw["week"] == "2026-10-04")
+            & c_raw["show_title"].str.contains("KPop", case=False)).any()))
+# 2. 클리닝 규칙과 고도화 변수
+
+# --- cell 6 ---
+START = "2023-06-18"
+g = add_canonical_key(g_raw)
+c = add_canonical_key(c_raw)
+
+# 정답은 전체 타임라인에서 만든 뒤 마지막 주를 제외한다
+g = add_stay_label(g, key_col="key_norm")
+country = add_country_features(c)
+g = add_history_features_v3(g, key_col="key_norm")
+g = add_title_features(g)
+g = add_calendar_features(g)
+
+last_week = g["week"].max()
+g = g[(g["week"] >= START) & (g["week"] < last_week)].copy()
+g = g.merge(country, on=["week", "cat2", "key_norm"], how="left")
+g["n_countries"] = g["n_countries"].fillna(0).astype(int)
+g["log_views"] = np.log1p(g["weekly_views"])
+
+assert len(g) == 7240
+assert abs(g["stay"].mean() - 0.5617) < 1e-4
+print("분석 행:", len(g), "/ 잔류율:", f"{g['stay'].mean():.2%}")
+print("기간:", g["week"].min().date(), "~", g["week"].max().date(),
+      f"({g['week'].nunique()}주)")
+print("컬럼 수:", g.shape[1])
+
+# --- cell 7 ---
+na = g.isna().sum()
+na = na[na > 0].sort_values(ascending=False)
+print("결측이 있는 컬럼:")
+print(na.to_string())
+print("\n모델 입력 결측 처리: 국가 미매칭은 0, 첫 등장 이력은 0/11/-1, 시즌 없음은 0")
+
+# --- cell 8 ---
+out_path = ROOT / "data/processed/top10_global_enriched.csv"
+g.to_csv(out_path, index=False, encoding="utf-8-sig")
+
+attrs_clean = build_title_attributes(g, runtime_col="runtime_clean")
+attrs_path = ROOT / "data/processed/title_attributes_clean.csv"
+attrs_clean.to_csv(attrs_path, index=False, encoding="utf-8-sig")
+
+print("저장:", out_path.name, g.shape)
+print("저장:", attrs_path.name, attrs_clean.shape,
+      "/ runtime_h 결측", int(attrs_clean["runtime_h"].isna().sum()))
+# 3. v2 vs v3 모델 비교
+
+# --- cell 9 ---
+v2 = pd.read_csv(ROOT / "data/processed/top10_global_labeled.csv", parse_dates=["week"])
+v2["log_views"] = np.log1p(v2["weekly_views"])
+v2 = add_history_features(v2)
+
+v2_num = ["weekly_rank", "log_views", "n_countries", "rank_prev_fill",
+          "rank_delta", "log_views_ratio", "log_streak"]
+v2_cat = pd.get_dummies(v2["category"], drop_first=True)
+v2_bundle = {
+    "num_cols": v2_num,
+    "dummy_cols": list(v2_cat.columns),
+    "cum_bins": [0, 1, 3, 7, 15, 69],
+    "cum_labels": ["c1", "c2_3", "c4_7", "c8_15", "c16p"],
+}
+X_v2 = build_matrix(v2, v2_bundle)
+y_v2 = v2["stay"]
+tr_v2 = (v2["week"] <= "2025-12-28").to_numpy()
+print("v2:", X_v2.shape, "/ 학습", int(tr_v2.sum()), "검증", int((~tr_v2).sum()))
+
+# --- cell 10 ---
+v3_num = v2_num + [
+    "best_country_rank", "median_country_rank", "std_country_rank",
+    "share_top3", "share_top5", "n_countries_rank1",
+    "n_countries_prev", "best_country_rank_prev", "median_country_rank_prev",
+    "weeks_since_prev", "true_cum_weeks", "best_rank_before", "prior_stay_rate",
+    "entry_no", "season_no", "is_limited", "is_multi_part", "is_raw",
+    "month", "week_of_year", "runtime_clean",
+]
+fill_values = {
+    "best_country_rank": 11, "median_country_rank": 11, "std_country_rank": 0,
+    "share_top3": 0, "share_top5": 0, "n_countries_rank1": 0,
+    "n_countries_prev": 0, "best_country_rank_prev": 11, "median_country_rank_prev": 11,
+    "weeks_since_prev": 0, "best_rank_before": 11, "prior_stay_rate": -1,
+    "season_no": 0,
+}
+model_df = g.copy()
+for col in v3_num:
+    model_df[col] = model_df[col].fillna(fill_values.get(col, -1))
+
+v3_cat = pd.get_dummies(model_df["category"], drop_first=True)
+v3_bundle = {
+    "num_cols": v3_num,
+    "dummy_cols": list(v3_cat.columns),
+    "cum_bins": [0, 1, 3, 7, 15, 69],
+    "cum_labels": ["c1", "c2_3", "c4_7", "c8_15", "c16p"],
+}
+X_v3 = build_matrix(model_df, v3_bundle)
+y_v3 = model_df["stay"]
+tr_v3 = (model_df["week"] <= "2025-12-28").to_numpy()
+print("v3:", X_v3.shape, "/ 학습", int(tr_v3.sum()), "검증", int((~tr_v3).sum()))
+
+# --- cell 11 ---
+def evaluate(name, X, y, tr, seed=42):
+    model = RandomForestClassifier(
+        n_estimators=500, min_samples_leaf=3, max_features="sqrt",
+        random_state=seed, n_jobs=-1).fit(X[tr], y[tr])
+    prob = model.predict_proba(X[~tr])[:, 1]
+    pred = (prob >= 0.5).astype(int)
+    row = {"모델": name,
+           "ROC-AUC": roc_auc_score(y[~tr], prob),
+           "정밀도": precision_score(y[~tr], pred),
+           "재현율": recall_score(y[~tr], pred),
+           "F1": f1_score(y[~tr], pred)}
+    return model, prob, row
+
+
+m2, prob2, row2 = evaluate("v2 랜덤포레스트", X_v2, y_v2, tr_v2)
+m3, prob3, row3 = evaluate("v3 랜덤포레스트", X_v3, y_v3, tr_v3)
+metrics = pd.DataFrame([row2, row3]).set_index("모델").round(4)
+metrics
+
+# --- cell 12 ---
+rows = []
+for seed in (42, 7, 2024):
+    _, _, r2 = evaluate("v2", X_v2, y_v2, tr_v2, seed=seed)
+    _, _, r3 = evaluate("v3", X_v3, y_v3, tr_v3, seed=seed)
+    rows.append({"seed": seed, "v2 AUC": r2["ROC-AUC"], "v3 AUC": r3["ROC-AUC"],
+                 "v2 F1": r2["F1"], "v3 F1": r3["F1"]})
+seed_df = pd.DataFrame(rows).set_index("seed").round(4)
+print(seed_df.to_string())
+print("\nv3 AUC 평균 ± 표준편차:", f"{seed_df['v3 AUC'].mean():.4f} ± {seed_df['v3 AUC'].std():.4f}")
+
+# --- cell 13 ---
+folds = [("2025 상반기", "2024-12-29", "2025-06-29"),
+         ("2025 하반기", "2025-06-29", "2025-12-28"),
+         ("2026", "2025-12-28", "2026-12-31")]
+fold_rows = []
+for name, end, vstart in folds:
+    tr_f = (model_df["week"] <= pd.Timestamp(end)).to_numpy()
+    va_f = ((model_df["week"] > pd.Timestamp(end))
+            & (model_df["week"] <= pd.Timestamp(vstart))).to_numpy()
+    row = {"검증 창": name}
+    for tag, X, y in [("v2", X_v2, y_v2), ("v3", X_v3, y_v3)]:
+        tr_mask = (v2["week"] <= pd.Timestamp(end)).to_numpy() if tag == "v2" else tr_f
+        va_mask = ((v2["week"] > pd.Timestamp(end))
+                   & (v2["week"] <= pd.Timestamp(vstart))).to_numpy() if tag == "v2" else va_f
+        m = RandomForestClassifier(n_estimators=500, min_samples_leaf=3,
+                                   max_features="sqrt", random_state=42,
+                                   n_jobs=-1).fit(X[tr_mask], y[tr_mask])
+        row[tag] = roc_auc_score(y[va_mask], m.predict_proba(X[va_mask])[:, 1])
+    fold_rows.append(row)
+
+fold_df = pd.DataFrame(fold_rows).set_index("검증 창")
+fold_df["차이(v3-v2)"] = fold_df["v3"] - fold_df["v2"]
+print(fold_df.round(4).to_string())
+
+fig, ax = plt.subplots(figsize=(7, 4))
+x = np.arange(len(fold_df))
+ax.bar(x - 0.2, fold_df["v2"], width=0.4, label="v2", color="lightsteelblue")
+ax.bar(x + 0.2, fold_df["v3"], width=0.4, label="v3", color="seagreen")
+ax.set_xticks(x, fold_df.index)
+ax.set_ylim(0.8, 0.92)
+ax.set_ylabel("ROC-AUC")
+ax.set_title("검증 창별 AUC: v3가 세 창 모두 위")
+ax.legend(loc="lower right")
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/fold_auc_v3.png", dpi=150)
+plt.show()
+
+# --- cell 14 ---
+fig, ax = plt.subplots(figsize=(6, 5))
+for prob, y, name in [(prob2, y_v2[~tr_v2], "v2"), (prob3, y_v3[~tr_v3], "v3")]:
+    fpr, tpr, _ = roc_curve(y, prob)
+    ax.plot(fpr, tpr, label=f"{name} (AUC {roc_auc_score(y, prob):.4f})")
+ax.plot([0, 1], [0, 1], "--", color="gray", linewidth=1)
+ax.set_xlabel("False Positive Rate")
+ax.set_ylabel("True Positive Rate")
+ax.set_title("검증 2026 ROC: v2 vs v3")
+ax.legend(loc="lower right")
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/roc_curves_v3.png", dpi=150)
+plt.show()
+
+# --- cell 15 ---
+cum_cols = [f"cum_{lab}" for lab in v3_bundle["cum_labels"][1:]]
+feat_names = v3_num + list(v3_cat.columns) + cum_cols
+imp = pd.Series(m3.feature_importances_, index=feat_names).sort_values(ascending=False)
+
+print("변수 중요도 상위 15:")
+print(imp.head(15).round(4).to_string())
+
+fig, ax = plt.subplots(figsize=(7, 6))
+imp.head(20).sort_values().plot.barh(color="seagreen", ax=ax)
+ax.set_title("랜덤포레스트 v3 변수 중요도 (상위 20)")
+ax.set_xlabel("중요도")
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/rf_v3_importance.png", dpi=150)
+plt.show()
+
+# --- cell 16 ---
+candidate = {
+    "model": m3,
+    "num_cols": v3_num,
+    "dummy_cols": list(v3_cat.columns),
+    "cum_bins": v3_bundle["cum_bins"],
+    "cum_labels": v3_bundle["cum_labels"],
+    "fill_values": fill_values,
+    "train_end": pd.Timestamp("2025-12-28"),
+    "version": "rf_v3_candidate",
+}
+model_path = ROOT / "models/stay_rf_v3.joblib"
+joblib.dump(candidate, model_path)
+print("저장:", model_path.name)
+print("운영 반영 전 후보 모델이다. score_latest.py와 대시보드 계산기는 v2/v1을 유지한다.")
+# 4. 정리
+
+
+====================================================================================================
+PART 2. 재사용 모듈·배치·대시보드·스크립트
+====================================================================================================
+
+====================================================================================================
+## src/__init__.py
+====================================================================================================
+
+
+
+====================================================================================================
+## src/assign.py
+====================================================================================================
+"""경계 후보를 작품×국가 단위로 1:1 무작위 배정한다.
+
+실행:
+    python -m src.assign                         # 최신 promo_targets CSV
+    python -m src.assign --week 2026-12-06
+    python -m src.assign --week 2026-12-06 --seed 42
+
+입력:
+    data/processed/promo_targets_<날짜>.csv
+    data/raw/all-weeks-countries.tsv
+
+산출물:
+    data/processed/promo_assignment_<날짜>.csv
+
+배정은 작품·카테고리·확률 구간으로 층화한다. 주당 경계 후보가 10개 안팎이라
+국가별 정확한 1:1은 불가능하므로, 작품 안에서 국가를 절반씩 나누고 국가는
+분석에서 통제한다. 이 파일은 배정 계획이며, 집행 결과(compliant·cost)는
+`references/promo_log_schema.md`의 로그에 남긴다.
+"""
+from __future__ import annotations
+
+import argparse
+import random
+import re
+from pathlib import Path
+
+import pandas as pd
+
+from src.features import add_canonical_key, normalize_text
+
+ROOT = Path(__file__).resolve().parents[1]
+PROCESSED = ROOT / "data" / "processed"
+RAW = ROOT / "data" / "raw"
+PROB_BINS = [0.3, 0.4, 0.5, 0.6, 0.7]
+PROB_LABELS = ["0.3~0.4", "0.4~0.5", "0.5~0.6", "0.6~0.7"]
+
+
+def latest_targets_path() -> Path:
+    weeks = []
+    for path in PROCESSED.glob("promo_targets_*.csv"):
+        m = re.fullmatch(r"promo_targets_(\d{4}-\d{2}-\d{2})\.csv", path.name)
+        if m:
+            weeks.append(pd.Timestamp(m.group(1)))
+    if not weeks:
+        raise SystemExit("후보 CSV가 없다. 먼저 `python -m src.targets`를 실행한다.")
+    return PROCESSED / f"promo_targets_{max(weeks).date()}.csv"
+
+
+def load_targets(path: Path) -> pd.DataFrame:
+    if not path.exists():
+        m = re.fullmatch(r"promo_targets_(\d{4}-\d{2}-\d{2})\.csv", path.name)
+        hint = f"\n먼저 `python -m src.targets --week {m.group(1)}`를 실행한다." if m else ""
+        raise SystemExit(f"후보 CSV가 없다: {path}{hint}")
+    df = pd.read_csv(path, encoding="utf-8-sig", keep_default_na=False)
+    df["week"] = pd.to_datetime(df["week"])
+    df["season_title"] = df["season_title"].astype(str).replace("N/A", "")
+    df["key"] = df["season_title"].where(df["season_title"].ne(""), df["show_title"])
+    df["key_norm"] = normalize_text(df["key"])
+    df["cat2"] = df["category"].str.split(" ").str[0]
+    df["prob_bin"] = pd.cut(df["prob"], bins=PROB_BINS, labels=PROB_LABELS,
+                            include_lowest=True).astype(str)
+    return df
+
+
+def load_country_pairs(week: pd.Timestamp) -> pd.DataFrame:
+    path = RAW / "all-weeks-countries.tsv"
+    if not path.exists():
+        raise SystemExit(f"국가 원본이 없다: {path}")
+    c = pd.read_csv(path, sep="\t")
+    c["week"] = pd.to_datetime(c["week"])
+    c = c[c["week"] == week].copy()
+    if c.empty:
+        raise SystemExit(f"{week.date()} 주 국가 파일이 없다.")
+    c = add_canonical_key(c)
+    pairs = (c[["week", "cat2", "key_norm", "country_iso2"]]
+             .rename(columns={"country_iso2": "country"})
+             .dropna(subset=["key_norm", "country"])
+             .drop_duplicates(["week", "cat2", "key_norm", "country"]))
+    return pairs
+
+
+def make_assignment(targets: pd.DataFrame, pairs: pd.DataFrame,
+                    seed: int = 42, placement: str = "home_slot") -> pd.DataFrame:
+    """작품·카테고리·확률 구간 층화 1:1 배정.
+
+    경계 후보가 주당 10개 안팎이라 국가별로 정확한 1:1을 맞출 수 없다.
+    작품 안에서 국가를 절반씩 나눠 처치·대조를 비교하고, 국가는 분석에서
+    고정효과로 통제한다.
+    """
+    work = targets[["week", "category", "cat2", "key", "key_norm",
+                    "show_title", "season_title", "prob", "model_version"]]
+    rows = work.merge(pairs, on=["week", "cat2", "key_norm"], how="inner")
+    if rows.empty:
+        raise SystemExit("후보 작품이 국가 Top10 파일과 하나도 연결되지 않았다.")
+    rows["prob_bin"] = pd.cut(rows["prob"], bins=PROB_BINS, labels=PROB_LABELS,
+                              include_lowest=True).astype(str)
+
+    rng = random.Random(seed)
+    arms = []
+    for _, idx in rows.groupby(["category", "key_norm", "prob_bin"], sort=False).groups.items():
+        ids = list(idx)
+        rng.shuffle(ids)
+        if len(ids) == 1:
+            arms.append((ids[0], "treatment" if rng.random() < 0.5 else "control"))
+            continue
+        n_treat = len(ids) // 2
+        if len(ids) % 2 == 1 and rng.random() < 0.5:
+            n_treat += 1
+        arms.extend((i, "treatment") for i in ids[:n_treat])
+        arms.extend((i, "control") for i in ids[n_treat:])
+    arm_map = dict(arms)
+    rows["arm"] = rows.index.map(arm_map)
+    rows["placement"] = placement
+    rows["assigned_at"] = pd.Timestamp.now().floor("s")
+    rows["assignment_id"] = (
+        rows["week"].dt.date.astype(str) + "|" + rows["country"] + "|"
+        + rows["category"] + "|" + rows["key_norm"] + "|" + rows["placement"])
+    rows = rows.sort_values(["country", "category", "prob_bin", "arm", "key_norm"])
+
+    cols = ["assignment_id", "week", "category", "key", "key_norm", "country",
+            "arm", "placement", "assigned_at", "prob", "model_version",
+            "show_title", "season_title"]
+    return rows[cols].reset_index(drop=True)
+
+
+def main(week: str | None = None, targets_path: str | None = None,
+         seed: int = 42, placement: str = "home_slot") -> Path:
+    if targets_path:
+        path = Path(targets_path)
+    elif week:
+        path = PROCESSED / f"promo_targets_{pd.Timestamp(week).date()}.csv"
+    else:
+        path = latest_targets_path()
+
+    targets = load_targets(path)
+    if targets["week"].nunique() != 1:
+        raise SystemExit("후보 CSV에 여러 주가 섞여 있다. 주별 파일을 따로 쓴다.")
+    target_week = pd.Timestamp(targets["week"].iloc[0])
+    pairs = load_country_pairs(target_week)
+    assignment = make_assignment(targets, pairs, seed=seed, placement=placement)
+
+    out = PROCESSED / f"promo_assignment_{target_week.date()}.csv"
+    assignment.to_csv(out, index=False, encoding="utf-8-sig")
+
+    counts = assignment["arm"].value_counts()
+    print(f"{target_week.date()} 배정 {len(assignment)}행 -> {out}")
+    print(f"  treatment {int(counts.get('treatment', 0))} / control {int(counts.get('control', 0))}")
+    print(f"  작품 {assignment['key_norm'].nunique()}개 × 국가 {assignment['country'].nunique()}개")
+    return out
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="경계 후보 작품×국가 1:1 배정")
+    parser.add_argument("--week", default=None, help="YYYY-MM-DD (기본: 최신 후보 CSV)")
+    parser.add_argument("--targets", default=None, help="후보 CSV 경로")
+    parser.add_argument("--seed", type=int, default=42, help="무작위 배정 시드")
+    parser.add_argument("--placement", default="home_slot",
+                        choices=["home_slot", "local_push", "global_sns"])
+    args = parser.parse_args()
+    main(args.week, args.targets, args.seed, args.placement)
+
+
+====================================================================================================
+## src/build_dashboard.py
+====================================================================================================
+"""주간 채점 결과를 정적 HTML 대시보드로 만든다.
+
+실행:
+    python -m src.build_dashboard --week 2026-12-06
+    python -m src.build_dashboard            # data/processed의 최신 주
+
+입력:
+    data/processed/stay_scores_<주>.csv       필수 (채점 결과)
+    data/processed/promo_shap_<주>.csv        선택 (경계 후보 요인 설명)
+    reports/model_calibration.md              선택 (검증 2026 지표)
+
+산출물:
+    reports/dashboard_<주>.html
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import re
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+PROCESSED = ROOT / "data" / "processed"
+REPORTS = ROOT / "reports"
+
+# 마케팅 우선순위: 경계 후보 안에서 순위·조회수·국가 수·불확실성(50%에 가까울수록 높음)의 백분위 가중합.
+WEIGHTS = {"rank": 0.30, "views": 0.30, "countries": 0.25, "uncertainty": 0.15}
+CAT_ORDER = {"Films (English)": 0, "Films (Non-English)": 1,
+             "TV (English)": 2, "TV (Non-English)": 3}
+MODEL_LABELS = {"rf_v3_calibrated": "v3 + 보정", "rf_v3": "v3",
+                "rf_v2": "v2", "logistic": "v1 로지스틱"}
+BAND_ORDER = ["위험", "경계", "안정"]
+BAND_CLASS = {"위험": "risk", "경계": "edge", "안정": "stable"}
+
+CSS = """
+:root{--bg:#0B0B0D;--panel:#121216;--line:#26262B;--fg:#F3F3F4;--mut:#9AA0A6;--dim:#6E7378;--red:#E50914;--amber:#F5C518;--green:#4CC38A}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:"Noto Sans KR","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto;padding:36px 28px 60px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);letter-spacing:.02em}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--fg)}
+.logo{width:26px;height:26px;background:var(--red);border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:15px}
+.top .sep{color:var(--dim)}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;margin-top:34px}
+h1{font-size:40px;line-height:1.25;letter-spacing:-1.2px;font-weight:800;max-width:640px}
+.hero p{margin-top:12px;color:var(--mut);font-size:15px;line-height:1.6}
+.hero-stats{display:flex;gap:36px;text-align:right}
+.hero-stats b{display:block;font-size:36px;font-weight:800;letter-spacing:-1px;color:var(--red)}
+.hero-stats span{display:block;margin-top:2px;font-size:12px;color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:30px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.kpi .label{font-size:12px;color:var(--mut)}
+.kpi b{display:block;margin-top:6px;font-size:38px;font-weight:800;letter-spacing:-1px;line-height:1.1}
+.kpi small{font-size:12px;color:var(--dim);margin-left:4px;font-weight:400}
+.bandsec{margin-top:26px}
+.bandhead{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--mut);margin-bottom:8px}
+.bandbar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--line)}
+.bandbar i{display:block;height:100%}
+.bandbar .risk{background:var(--red)}
+.bandbar .edge{background:var(--amber)}
+.bandbar .stable{background:var(--green)}
+.bandnote{margin-top:8px;font-size:13.5px;color:var(--mut);line-height:1.7}
+.sortnote{margin:6px 0 16px;font-size:15.5px;font-weight:500;color:#D0D2D6;line-height:1.6}
+.guide{display:grid;grid-template-columns:repeat(3,1fr);margin-top:26px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.guide > div{padding:14px 18px;border-left:1px solid var(--line)}
+.guide > div:first-child{border-left:0;padding-left:0}
+.guide span{display:block;font-size:11.5px;color:var(--dim)}
+.guide b{display:block;margin-top:4px;font-size:13.5px;font-weight:600}
+.advice{display:inline-block;padding:4px 8px;border-radius:6px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.advice.a{color:#FF7A7A;background:rgba(229,9,20,.10)}
+.advice.b{color:#F5C518;background:rgba(245,197,24,.10)}
+.advice.c{color:#6FE0AC;background:rgba(76,195,138,.10)}
+section{margin-top:38px}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:12px}
+h2{font-size:22px;font-weight:700;letter-spacing:-.4px}
+.sec-head .note{font-size:12px;color:var(--mut)}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:var(--dim);font-weight:500;text-align:left;padding:0 8px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid #1B1B20;font-size:14px;vertical-align:middle}
+td.num{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
+td.title{font-weight:600;line-height:1.35}
+td.muted{color:var(--mut);font-size:13px}
+.probcell{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.track{width:96px;height:6px;background:#2A2A30;border-radius:3px;overflow:hidden;flex:none}
+.track i{display:block;height:100%;border-radius:3px;background:var(--mut)}
+.track i.risk{background:var(--red)}
+.track i.edge{background:var(--amber)}
+.track i.stable{background:var(--green)}
+.probcell b{font-variant-numeric:tabular-nums;font-size:13px;min-width:48px;text-align:right}
+.chip{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.chip.risk{color:#FF7A7A;background:rgba(229,9,20,.13)}
+.chip.edge{color:#F5C518;background:rgba(245,197,24,.12)}
+.chip.stable{color:#6FE0AC;background:rgba(76,195,138,.12)}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chips{display:flex;gap:6px}
+.chipbtn{background:#17171C;border:1px solid #2A2A30;color:var(--mut);padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit}
+.chipbtn:hover{color:var(--fg)}
+.chipbtn.active{background:var(--fg);color:#0B0B0D;border-color:var(--fg);font-weight:700}
+input,select{background:#121216;border:1px solid #2A2A30;color:var(--fg);padding:7px 11px;border-radius:8px;font-size:12.5px;font-family:inherit;outline:none}
+#cand-sort{min-width:230px;padding-right:28px}
+input{width:160px}
+input:focus,select:focus{border-color:#4A4A52}
+.tblwrap{overflow-x:auto}
+.empty{padding:28px;text-align:center;color:var(--dim);font-size:13px}
+.factors{display:flex;flex-wrap:wrap;gap:5px}
+.factor{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:6px;font-size:11.5px;white-space:nowrap}
+.factor.up{color:#6FE0AC;background:rgba(76,195,138,.10)}
+.factor.down{color:#FF7A7A;background:rgba(229,9,20,.10)}
+.factor b{font-weight:700;font-variant-numeric:tabular-nums}
+.foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);line-height:1.7}
+.foot a{color:var(--mut)}
+@media (max-width:900px){
+ .wrap{padding:24px 18px 48px}
+ .top{flex-direction:column;align-items:flex-start;gap:8px;font-size:11px}
+ .hero{flex-direction:column;align-items:flex-start;gap:18px;margin-top:24px;width:100%;max-width:100%}
+ .hero > div{width:100%;max-width:100%;min-width:0}
+ .hero-stats{text-align:left;gap:24px}
+ .kpis{grid-template-columns:repeat(2,1fr)}
+ h1{font-size:28px;letter-spacing:-0.8px;max-width:100%}
+ .hero p{font-size:14px;max-width:100%}
+ .sec-head{flex-direction:column;align-items:flex-start;gap:10px}
+ .tools{width:100%}
+ input{width:130px}
+ .guide{grid-template-columns:1fr}
+ .guide > div{border-left:0;padding:10px 0}
+ .guide > div + div{border-top:1px solid var(--line)}
+ table{min-width:820px}
+ .track{width:64px}
+}
+"""
+
+JS = """
+const CAT_ORDER = {"Films (English)":0,"Films (Non-English)":1,"TV (English)":2,"TV (Non-English)":3};
+const BAND_CLASS = {"위험":"risk","경계":"edge","안정":"stable"};
+const state = {band:"all", q:"", sort:"default"};
+const tbody = document.getElementById("rows");
+const empty = document.getElementById("empty");
+
+function esc(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function fmtViews(v){
+  return Math.round(v/10000).toLocaleString("ko-KR") + "만";
+}
+function render(){
+  let list = ROWS.filter(r => {
+    if (state.band !== "all" && r.band !== state.band) return false;
+    if (state.q) {
+      const hay = (r.title + " " + r.category).toLowerCase();
+      if (!hay.includes(state.q)) return false;
+    }
+    return true;
+  });
+  if (state.sort === "prob-asc") list.sort((a,b) => a.prob - b.prob);
+  else if (state.sort === "prob-desc") list.sort((a,b) => b.prob - a.prob);
+  else list.sort((a,b) => (CAT_ORDER[a.category]-CAT_ORDER[b.category]) || (a.rank-b.rank));
+
+  tbody.innerHTML = list.map(r => {
+    const cls = BAND_CLASS[r.band];
+    return `<tr>
+      <td><span class="chip ${cls}">${r.band}</span></td>
+      <td class="title">${esc(r.title)}</td>
+      <td class="muted">${esc(r.category)}</td>
+      <td class="num">${r.rank}</td>
+      <td class="num">${r.countries}개국</td>
+      <td class="num">${fmtViews(r.views)}</td>
+      <td><div class="probcell"><div class="track"><i class="${cls}" style="width:${(r.prob*100).toFixed(1)}%"></i></div><b>${(r.prob*100).toFixed(1)}%</b></div></td>
+    </tr>`;
+  }).join("");
+  empty.hidden = list.length > 0;
+}
+document.querySelectorAll(".chipbtn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".chipbtn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.band = btn.dataset.band;
+    render();
+  });
+});
+document.getElementById("q").addEventListener("input", e => {
+  state.q = e.target.value.trim().toLowerCase();
+  render();
+});
+document.getElementById("sort").addEventListener("change", e => {
+  state.sort = e.target.value;
+  render();
+});
+
+const candBody = document.getElementById("cand-rows");
+const candSort = document.getElementById("cand-sort");
+candSort.addEventListener("change", () => {
+  const key = candSort.value;
+  const rows = Array.from(candBody.querySelectorAll("tr"));
+  rows.sort((a, b) => {
+    if (key === "mkt-desc") return Number(b.dataset.mkt) - Number(a.dataset.mkt);
+    if (key === "unc-asc") return Number(a.dataset.unc) - Number(b.dataset.unc);
+    if (key === "prob-desc") return Number(b.dataset.prob) - Number(a.dataset.prob);
+    if (key === "prob-asc") return Number(a.dataset.prob) - Number(b.dataset.prob);
+    if (key === "rank-asc") return Number(a.dataset.rank) - Number(b.dataset.rank);
+    if (key === "views-desc") return Number(b.dataset.views) - Number(a.dataset.views);
+    if (key === "countries-desc") return Number(b.dataset.countries) - Number(a.dataset.countries);
+    return 0;
+  });
+  rows.forEach(r => candBody.appendChild(r));
+});
+
+render();
+"""
+
+
+def latest_week() -> str:
+    """data/processed에서 가장 최근 stay_scores_<날짜>.csv의 날짜를 찾는다."""
+    weeks = [m.group(1) for p in PROCESSED.glob("stay_scores_*.csv")
+             if (m := re.fullmatch(r"stay_scores_(\d{4}-\d{2}-\d{2})\.csv", p.name))]
+    if not weeks:
+        raise SystemExit("stay_scores_<날짜>.csv가 없습니다. 먼저 python -m src.score_latest를 실행하세요.")
+    return max(weeks)
+
+
+def load_scores(week: str) -> pd.DataFrame:
+    path = PROCESSED / f"stay_scores_{week}.csv"
+    if not path.exists():
+        raise SystemExit(f"채점 결과가 없습니다: {path}")
+    df = pd.read_csv(path, encoding="utf-8-sig")
+    required = {"week", "category", "weekly_rank", "show_title", "season_title",
+                "n_countries", "weekly_views", "prob", "band", "model_version"}
+    missing = required - set(df.columns)
+    if missing:
+        raise SystemExit(f"채점 CSV에 필요한 열이 없습니다: {', '.join(sorted(missing))}")
+    weeks = df["week"].astype(str).unique()
+    if len(weeks) != 1 or weeks[0] != week:
+        raise SystemExit(f"채점 CSV의 주가 맞지 않습니다: {weeks.tolist()}")
+    return df
+
+
+def load_shap(week: str) -> pd.DataFrame | None:
+    path = PROCESSED / f"promo_shap_{week}.csv"
+    if not path.exists():
+        return None
+    return pd.read_csv(path, encoding="utf-8-sig")
+
+
+def calibration_stats() -> dict[str, float]:
+    """model_calibration.md에서 검증 2026 지표를 읽는다. 없으면 빈 dict."""
+    path = REPORTS / "model_calibration.md"
+    if not path.exists():
+        return {}
+    text = path.read_text(encoding="utf-8")
+    stats: dict[str, float] = {}
+
+    if m := re.search(r"\| v3 \+ Platt \| (0\.\d+) \|", text):
+        stats["auc"] = float(m.group(1))
+    if m := re.search(r"\| 경계\(0\.3~0\.7\) \| \d+ \| [\d.]+% \| ([\d.]+)% \|", text):
+        stats["edge_stay"] = float(m.group(1)) / 100
+
+    # 3번 절 신뢰도 표에서 0.5 임계값 적중률을 계산한다.
+    rows = re.findall(r"\| (0\.\d)~(0\.\d|1\.0) \| (\d+) \| ([\d.]+) \| ([\d.]+) \|", text)
+    if rows:
+        total = correct = 0.0
+        for _, _, count, pred_mean, stay_rate in rows:
+            n = float(count)
+            rate = float(stay_rate)
+            total += n
+            correct += n * (rate if float(pred_mean) >= 0.5 else 1 - rate)
+        if total:
+            stats["accuracy"] = correct / total
+    return stats
+
+
+def marketing_priority(edge: pd.DataFrame) -> pd.Series:
+    """경계 후보 안 백분위 가중합. 값이 클수록 먼저 본다."""
+    if len(edge) <= 1:
+        return pd.Series(1.0, index=edge.index)
+    rank_score = edge["weekly_rank"].rank(ascending=False, pct=True)
+    views_score = edge["weekly_views"].rank(pct=True)
+    countries_score = edge["n_countries"].rank(pct=True)
+    uncertainty_score = edge["prob"].sub(0.5).abs().rank(ascending=False, pct=True)
+    return (WEIGHTS["rank"] * rank_score
+            + WEIGHTS["views"] * views_score
+            + WEIGHTS["countries"] * countries_score
+            + WEIGHTS["uncertainty"] * uncertainty_score)
+
+
+def advice_for(prob: float) -> tuple[str, str]:
+    if prob < 0.4:
+        return "a", "A · SNS 클립으로 밀기"
+    if prob < 0.6:
+        return "b", "B · 홈 노출 + 리마인드"
+    return "c", "C · 작은 넛지로 유지"
+
+
+def fmt_man(views: float) -> str:
+    if pd.isna(views):
+        return "-"
+    return f"{round(views / 10_000):,}만"
+
+
+def fmt_prob(prob: float) -> str:
+    return f"{prob * 100:.1f}%"
+
+
+def factor_cells(shap_row: pd.Series | None) -> tuple[str, str]:
+    """SHAP 상위 2개 상승·하락 요인을 배지 HTML로 만든다."""
+    if shap_row is None:
+        return "<span class=\"muted\">-</span>", "<span class=\"muted\">-</span>"
+    meta = {"priority", "title", "category", "rank", "cal", "raw"}
+    values = shap_row.drop(labels=[c for c in shap_row.index if c in meta])
+    values = pd.to_numeric(values, errors="coerce").dropna()
+    ups = values[values > 0].nlargest(2)
+    downs = values[values < 0].nsmallest(2)
+
+    def chips(series: pd.Series, cls: str) -> str:
+        if series.empty:
+            return "<span class=\"muted\">-</span>"
+        return "".join(
+            f"<span class=\"factor {cls}\">{html.escape(str(name))}<b>{value * 100:+.1f}</b></span>"
+            for name, value in series.items())
+
+    return chips(ups, "up"), chips(downs, "down")
+
+
+def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None) -> str:
+    if edge.empty:
+        return ""
+    shap_lookup: dict[tuple[str, str], pd.Series] = {}
+    if shap is not None:
+        for _, row in shap.iterrows():
+            shap_lookup[(str(row["title"]), str(row["category"]))] = row
+
+    ordered = edge.sort_values("mkt", ascending=False)
+    rows = []
+    for rank_no, (_, r) in enumerate(ordered.iterrows(), start=1):
+        shap_row = shap_lookup.get((str(r["show_title"]), str(r["category"])))
+        ups, downs = factor_cells(shap_row)
+        adv_cls, adv_text = advice_for(float(r["prob"]))
+        unc = abs(float(r["prob"]) - 0.5)
+        rows.append(
+            f'<tr data-mkt="{r["mkt"]:.4f}" data-unc="{unc:.4f}" data-prob="{r["prob"]:.4f}" '
+            f'data-rank="{int(r["weekly_rank"])}" data-views="{float(r["weekly_views"]):.0f}" '
+            f'data-countries="{int(r["n_countries"])}">'
+            f'<td class="num">{rank_no:02d}</td>'
+            f'<td><div class="title">{html.escape(str(r["show_title"]))}</div>'
+            f'<div class="muted">{html.escape(str(r["category"]))} · {int(r["weekly_rank"])}위 · '
+            f'{int(r["n_countries"])}개국 · {fmt_man(float(r["weekly_views"]))}</div></td>'
+            f'<td><div class="probcell"><div class="track"><i class="edge" '
+            f'style="width:{r["prob"] * 100:.1f}%"></i></div><b>{fmt_prob(float(r["prob"]))}</b></div></td>'
+            f'<td><div class="factors">{ups}</div></td>'
+            f'<td><div class="factors">{downs}</div></td>'
+            f'<td><span class="advice {adv_cls}">{adv_text}</span></td></tr>\n')
+    return "".join(rows)
+
+
+def rows_json(df: pd.DataFrame) -> str:
+    rows = [{"title": str(r["show_title"]), "category": str(r["category"]),
+             "rank": int(r["weekly_rank"]), "countries": int(r["n_countries"]),
+             "views": float(r["weekly_views"]), "prob": float(r["prob"]),
+             "band": str(r["band"])} for _, r in df.iterrows()]
+    return json.dumps(rows, ensure_ascii=False).replace("</", "<\\/")
+
+
+def width_share(count: int, total: int) -> str:
+    pct = count / total * 100 if total else 0
+    return f"{pct:.1f}".rstrip("0").rstrip(".")
+
+
+def build(week: str, out: Path | None = None) -> Path:
+    scores = load_scores(week)
+    shap = load_shap(week)
+    stats = calibration_stats()
+
+    total = len(scores)
+    counts = scores["band"].value_counts().reindex(BAND_ORDER).fillna(0).astype(int)
+    edge = scores[scores["band"] == "경계"].copy()
+    if not edge.empty:
+        edge["mkt"] = marketing_priority(edge)
+    edge_count = len(edge)
+    model_version = str(scores["model_version"].iloc[0])
+    model_label = MODEL_LABELS.get(model_version, model_version)
+
+    hero_stats = ""
+    if "accuracy" in stats:
+        hero_stats += f'<div><b>{stats["accuracy"]:.0%}</b><span>2026 적중률</span></div>'
+    if "auc" in stats:
+        hero_stats += f'<div><b>{stats["auc"]:.4f}</b><span>구분 점수 (AUC)</span></div>'
+    hero_stats = f'<div class="hero-stats">{hero_stats}</div>' if hero_stats else ""
+
+    if "edge_stay" in stats:
+        edge_note = (f'검증 2026 기준 경계 구간의 실제 유지율은 {stats["edge_stay"]:.1%}로, '
+                     "남을지 빠질지 갈리는 구간입니다. 확률은 프로모션을 하지 않았을 때의 자연 유지 확률입니다.")
+    else:
+        edge_note = "경계 구간은 남을지 빠질지 갈리는 구간입니다. 확률은 프로모션을 하지 않았을 때의 자연 유지 확률입니다."
+
+    if shap is None:
+        factor_note = "<div class=\"bandnote\">이번 주는 SHAP 파일(promo_shap_&lt;주&gt;.csv)이 없어 요인 설명을 생략했습니다.</div>"
+    else:
+        factor_note = "<div class=\"bandnote\">점수 근거는 보정 전 모델 점수 기준(SHAP 상위 2개)입니다.</div>"
+
+    if edge_count:
+        candidate_section = f"""
+    <div class="sortnote">기본 정렬은 마케팅 우선순위입니다.<br>경계 {edge_count}개 안에서 순위 30%, 조회수 30%, 국가 수 25%, 불확실성 15%로 점수를 냅니다.<br>효과 크기 순은 아닙니다.<br>50%에 가까운 순(불확실성)은 정렬에서 따로 볼 수 있습니다.</div>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>우선</th><th>작품</th><th style="text-align:right">최종 확률</th><th>점수를 준 요인</th><th>점수를 깎은 요인</th><th>제안</th></tr></thead>
+        <tbody id="cand-rows">
+{candidate_rows(edge, shap)}        </tbody>
+      </table>
+    </div>
+    {factor_note}
+    <div class="bandnote">제안(가설): A(30~40%)는 더 큰 상승이 필요해 SNS 클립으로 밀기, B(40~60%)는 홈 노출 + SNS 리마인드, C(60~70%)는 작은 넛지로 유지.</div>
+    <div class="bandnote">국가 50개 이상은 홈 노출, 20개 미만은 현지 SNS 중심. TV는 에피소드, 영화는 예고편, 비영어는 현지어 채널.</div>
+    <div class="bandnote">효과와 유지 1건당 비용은 12주 파일럿으로 검증합니다.</div>"""
+    else:
+        candidate_section = """
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>우선</th><th>작품</th><th style="text-align:right">최종 확률</th><th>점수를 준 요인</th><th>점수를 깎은 요인</th><th>제안</th></tr></thead>
+        <tbody id="cand-rows"></tbody>
+      </table>
+    </div>
+    <div class="empty">이번 주는 경계 구간 작품이 없습니다.</div>"""
+
+    doc = (
+        "<!DOCTYPE html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+        f"<title>넷플릭스 Top 10 잔류 예측 · {week} 주간 대시보드</title>\n"
+        "<style>" + CSS + "</style>\n</head>\n<body>\n<div class=\"wrap\">\n"
+        f"""  <div class="top">
+    <div class="brand"><span class="logo">N</span> NETFLIX TOP 10 <span class="sep">·</span> 주간 대시보드</div>
+    <div>{week} 주 · 모델 {model_label} · {total}작품</div>
+  </div>
+
+  <div class="hero">
+    <div>
+      <h1>이번 주, 프로모션은 어디에 먼저 쓸까</h1>
+      <p>다음 주에도 Top 10에 남을 확률을 계산했습니다. 경계 구간 {edge_count}개를 프로모션 후보로 먼저 봅니다.</p>
+    </div>
+    {hero_stats}
+  </div>
+
+  <div class="guide">
+    <div><span>무엇에 쓰나</span><b>월요일 프로모션 후보 확인</b></div>
+    <div><span>언제 갱신되나</span><b>매주 새 Top 10 · 이 화면은 {week}</b></div>
+    <div><span>후보란</span><b>경계 30~70% 작품 {edge_count}개</b></div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="label">이번 주 작품</div><b>{total}<small>개</small></b></div>
+    <div class="kpi"><div class="label">안정 · 70% 이상</div><b style="color:var(--green)">{counts["안정"]}<small>개</small></b></div>
+    <div class="kpi"><div class="label">경계 · 30~70%</div><b style="color:var(--amber)">{counts["경계"]}<small>개</small></b></div>
+    <div class="kpi"><div class="label">위험 · 30% 미만</div><b style="color:var(--red)">{counts["위험"]}<small>개</small></b></div>
+  </div>
+
+  <div class="bandsec">
+    <div class="bandhead"><span>이번 주 구간 분포</span><span>{total}작품 기준</span></div>
+    <div class="bandbar">
+      <i class="risk" style="width:{width_share(counts["위험"], total)}%"></i>
+      <i class="edge" style="width:{width_share(counts["경계"], total)}%"></i>
+      <i class="stable" style="width:{width_share(counts["안정"], total)}%"></i>
+    </div>
+    <div class="bandnote">위험 {counts["위험"]} · 경계 {counts["경계"]} · 안정 {counts["안정"]} &nbsp;|&nbsp; {edge_note}</div>
+  </div>
+
+  <section>
+    <div class="sec-head">
+      <h2>프로모션 후보 {edge_count}개, 점수 근거</h2>
+      <div class="tools">
+        <select id="cand-sort">
+          <option value="mkt-desc">마케팅 우선순위</option>
+          <option value="unc-asc">불확실성 순 (50% 가까운 순)</option>
+          <option value="prob-desc">확률 높은 순</option>
+          <option value="prob-asc">확률 낮은 순</option>
+          <option value="rank-asc">순위 높은 순</option>
+          <option value="views-desc">조회수 많은 순</option>
+          <option value="countries-desc">국가 수 많은 순</option>
+        </select>
+      </div>
+    </div>{candidate_section}
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>전체 {total}작품</h2>
+      <div class="tools">
+        <div class="chips">
+          <button class="chipbtn active" data-band="all">전체 {total}</button>
+          <button class="chipbtn" data-band="경계">경계 {counts["경계"]}</button>
+          <button class="chipbtn" data-band="위험">위험 {counts["위험"]}</button>
+          <button class="chipbtn" data-band="안정">안정 {counts["안정"]}</button>
+        </div>
+        <input id="q" type="search" placeholder="작품 검색">
+        <select id="sort">
+          <option value="default">카테고리·순위</option>
+          <option value="prob-asc">확률 낮은 순</option>
+          <option value="prob-desc">확률 높은 순</option>
+        </select>
+      </div>
+    </div>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>구간</th><th>작품</th><th>카테고리</th><th>순위</th><th>국가</th><th>주간 조회수</th><th style="text-align:right">유지 확률</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty" hidden>조건에 맞는 작품이 없습니다.</div>
+  </section>
+
+  <div class="foot">
+    데이터: Netflix Tudum Top 10 · {week} 주 {total}작품 · 모델 {model_version}<br>
+    확률은 프로모션을 하지 않았을 때의 자연 유지 확률이며, 프로모션 인과 효과가 아닙니다. 후보 기본 정렬은 마케팅 우선순위(순위 30%·조회수 30%·국가 수 25%·불확실성 15%)입니다.
+  </div>
+</div>
+"""
+        "<script>\nconst ROWS = " + rows_json(scores) + ";\n" + JS + "</script>\n</body>\n</html>\n"
+    )
+
+    out = out or (REPORTS / f"dashboard_{week}.html")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(doc, encoding="utf-8")
+    print(f"저장: {out}")
+    return out
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="주간 채점 결과 HTML 대시보드")
+    parser.add_argument("--week", default=None, help="주 (예: 2026-12-06). 생략하면 최신 주")
+    parser.add_argument("--out", type=Path, default=None, help="출력 경로 (기본: reports/dashboard_<주>.html)")
+    args = parser.parse_args()
+    week = args.week or latest_week()
+    build(week, args.out)
+
+
+if __name__ == "__main__":
+    main()
+
+
+====================================================================================================
+## src/build_report_html.py
+====================================================================================================
+"""마크다운 리포트를 그림 내장 HTML로 바꾼다.
+
+실행:
+    python -m src.build_report_html
+
+산출물:
+    reports/report.html
+    reports/eda_report.html
+"""
+from __future__ import annotations
+
+import base64
+import re
+from pathlib import Path
+
+import mistune
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORTS = ROOT / "reports"
+
+CSS = """
+  body { font-family: "Malgun Gothic", "Segoe UI", sans-serif; line-height: 1.65;
+         max-width: 880px; margin: 40px auto; padding: 0 20px; color: #1f2328; }
+  h1, h2, h3 { line-height: 1.3; margin-top: 1.6em; }
+  h1 { border-bottom: 2px solid #d0d7de; padding-bottom: 8px; }
+  h2 { border-bottom: 1px solid #d8dee4; padding-bottom: 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 0.94em; }
+  th, td { border: 1px solid #d0d7de; padding: 6px 9px; text-align: left; }
+  th { background: #f6f8fa; }
+  tr:nth-child(even) td { background: #fbfcfd; }
+  img { max-width: 100%; height: auto; border: 1px solid #eaeef2; border-radius: 6px; }
+  code { background: #f6f8fa; padding: 1px 5px; border-radius: 4px; }
+  pre { background: #f6f8fa; padding: 12px; border-radius: 6px; overflow-x: auto; }
+  blockquote { border-left: 4px solid #d0d7de; margin: 0; padding-left: 14px; color: #57606a; }
+  hr { border: 0; border-top: 1px solid #d8dee4; margin: 28px 0; }
+"""
+
+
+def embed_images(html: str, base_dir: Path) -> str:
+    """<img src="figures/x.png">를 base64 data URI로 바꾼다."""
+    def repl(match: re.Match) -> str:
+        src = match.group(1)
+        path = base_dir / src
+        if not path.exists():
+            return match.group(0)
+        data = base64.b64encode(path.read_bytes()).decode("ascii")
+        return f'src="data:image/png;base64,{data}"'
+    return re.sub(r'src="(figures/[^"]+)"', repl, html)
+
+
+def build(src: Path, dst: Path) -> None:
+    text = src.read_text(encoding="utf-8")
+    title = next((line[2:].strip() for line in text.splitlines()
+                  if line.startswith("# ")), src.stem)
+    body = mistune.create_markdown(escape=False,
+                                   plugins=["table", "strikethrough"])(text)
+    body = embed_images(body, src.parent)
+    html = f"""<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<style>{CSS}</style>
+</head>
+<body>
+{body}
+</body>
+</html>
+"""
+    dst.write_text(html, encoding="utf-8")
+    print(f"저장: {dst}")
+
+
+if __name__ == "__main__":
+    build(REPORTS / "report.md", REPORTS / "report.html")
+    build(REPORTS / "eda_report.md", REPORTS / "eda_report.html")
+
+
+====================================================================================================
+## src/calibrate.py
+====================================================================================================
+"""v3 모델의 확률 보정과 임계값을 검증하고 운영 bundle을 만든다.
+
+실행:
+    python -m src.calibrate
+
+산출물:
+    models/stay_rf_v3_calibrated.joblib
+    reports/model_calibration.md
+    reports/figures/calibration_v3.png
+    reports/figures/threshold_cost_v3.png
+    reports/figures/probability_bands_v3.png
+
+방법:
+- 학습 2023-06-18~2025-12-28, 검증 2026-01-04~2026-11-29 (시간 순서)
+- 학습 구간 안에서 TimeSeriesSplit(5) OOF 예측으로 Platt 보정기를 적합
+- 검증 2026에서 보정 전후 Brier·LogLoss·ECE와 구간별 실제 잔류율을 비교
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import joblib
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (brier_score_loss, f1_score, log_loss,
+                             precision_score, recall_score, roc_auc_score)
+from sklearn.model_selection import TimeSeriesSplit
+
+from src.features import build_enriched_data, build_matrix, load_raw_data
+
+ROOT = Path(__file__).resolve().parents[1]
+TRAIN_END = pd.Timestamp("2025-12-28")
+RF_PARAMS = dict(n_estimators=500, min_samples_leaf=3, max_features="sqrt",
+                 random_state=42, n_jobs=-1)
+BAND_EDGES = [0.0, 0.3, 0.7, 1.01]
+BAND_NAMES = ["위험(<0.3)", "경계(0.3~0.7)", "안정(>0.7)"]
+SOURCE_MODEL = ROOT / "models" / "stay_rf_v3.joblib"
+OUT_MODEL = ROOT / "models" / "stay_rf_v3_calibrated.joblib"
+REPORT = ROOT / "reports" / "model_calibration.md"
+
+
+def load_data() -> pd.DataFrame:
+    """원본에서 v3 고도화 데이터를 다시 만들어 검증 재현성을 보장한다."""
+    g_raw, c_raw = load_raw_data(ROOT / "data" / "raw")
+    df = build_enriched_data(g_raw, c_raw, drop_last_week=True)
+    df = df.sort_values(["week", "category", "weekly_rank"]).reset_index(drop=True)
+    assert len(df) == 7240, f"분석 행 수가 다르다: {len(df)}"
+    assert abs(df["stay"].mean() - 0.5617) < 1e-4
+    return df
+
+
+def ece(prob: np.ndarray, y: np.ndarray, bins: int = 10) -> float:
+    """Expected Calibration Error. 구간별 |예측평균-실제비율|의 가중합."""
+    edges = np.linspace(0, 1, bins + 1)
+    idx = np.clip(np.digitize(prob, edges[1:-1]), 0, bins - 1)
+    total = 0.0
+    for b in range(bins):
+        m = idx == b
+        if m.any():
+            total += m.mean() * abs(prob[m].mean() - y[m].mean())
+    return float(total)
+
+
+def metric_row(name: str, y: np.ndarray, prob: np.ndarray) -> dict:
+    pred = (prob >= 0.5).astype(int)
+    return {
+        "모델": name,
+        "ROC-AUC": roc_auc_score(y, prob),
+        "Brier": brier_score_loss(y, prob),
+        "LogLoss": log_loss(y, prob),
+        "ECE": ece(prob, y),
+        "정밀도": precision_score(y, pred, zero_division=0),
+        "재현율": recall_score(y, pred, zero_division=0),
+        "F1": f1_score(y, pred, zero_division=0),
+    }
+
+
+def reliability(prob: np.ndarray, y: np.ndarray) -> pd.DataFrame:
+    edges = np.arange(0, 1.01, 0.1)
+    idx = np.clip(np.digitize(prob, edges[1:-1]), 0, len(edges) - 2)
+    rows = []
+    for b in range(len(edges) - 1):
+        m = idx == b
+        rows.append({
+            "확률 구간": f"{edges[b]:.1f}~{edges[b + 1]:.1f}",
+            "행 수": int(m.sum()),
+            "예측 평균": prob[m].mean() if m.any() else np.nan,
+            "실제 잔류율": y[m].mean() if m.any() else np.nan,
+        })
+    return pd.DataFrame(rows)
+
+
+def band_table(prob: np.ndarray, y: np.ndarray) -> pd.DataFrame:
+    rows = []
+    for lo, hi, name in zip(BAND_EDGES[:-1], BAND_EDGES[1:], BAND_NAMES):
+        m = (prob >= lo) & (prob < hi)
+        rows.append({
+            "구간": name,
+            "행 수": int(m.sum()),
+            "비중": m.mean(),
+            "실제 잔류율": y[m].mean() if m.any() else np.nan,
+        })
+    return pd.DataFrame(rows)
+
+
+def best_thresholds(prob: np.ndarray, y: np.ndarray,
+                    weights: tuple[int, ...] = (1, 2, 3)) -> pd.DataFrame:
+    """비용 = FP + w × FN 일 때 비용 최소 임계값. w = 기회손실/낭비."""
+    grid = np.round(np.arange(0.05, 0.951, 0.01), 2)
+    rows = []
+    for w in weights:
+        best = None
+        for t in grid:
+            pred = (prob >= t).astype(int)
+            fp = int(((pred == 1) & (y == 0)).sum())
+            fn = int(((pred == 0) & (y == 1)).sum())
+            cost = fp + w * fn
+            if best is None or cost < best["비용"]:
+                best = {"임계값": float(t), "FP": fp, "FN": fn, "비용": cost}
+        pred = (prob >= best["임계값"]).astype(int)
+        best.update({
+            "비용비(FP:FN)": f"1:{w}",
+            "정밀도": precision_score(y, pred, zero_division=0),
+            "재현율": recall_score(y, pred, zero_division=0),
+            "F1": f1_score(y, pred, zero_division=0),
+        })
+        rows.append(best)
+    return pd.DataFrame(rows)[["비용비(FP:FN)", "임계값", "FP", "FN", "비용",
+                               "정밀도", "재현율", "F1"]]
+
+
+def fit_platt_oof(df: pd.DataFrame, X: np.ndarray, y: np.ndarray,
+                  train_mask: np.ndarray) -> tuple[LogisticRegression, np.ndarray]:
+    """학습 구간 안에서 시간 순서 OOF 예측을 만들고 Platt 보정기를 적합한다."""
+    X_train, y_train = X[train_mask], y[train_mask]
+    weeks = df.loc[train_mask, "week"].reset_index(drop=True)
+    order = np.argsort(weeks.to_numpy(), kind="stable")
+    X_train, y_train = X_train[order], y_train[order]
+
+    oof = np.full(len(y_train), np.nan)
+    for train_idx, valid_idx in TimeSeriesSplit(n_splits=5).split(X_train):
+        m = RandomForestClassifier(**RF_PARAMS).fit(X_train[train_idx], y_train[train_idx])
+        oof[valid_idx] = m.predict_proba(X_train[valid_idx])[:, 1]
+
+    mask = ~np.isnan(oof)
+    calibrator = LogisticRegression(max_iter=1000)
+    calibrator.fit(oof[mask].reshape(-1, 1), y_train[mask])
+    return calibrator, oof
+
+
+def figure_calibration(raw: np.ndarray, calibrated: np.ndarray, y: np.ndarray) -> None:
+    edges = np.arange(0, 1.01, 0.1)
+    fig, ax = plt.subplots(figsize=(6, 5))
+    for prob, name, color in [(raw, "보정 전", "lightsteelblue"),
+                              (calibrated, "Platt 보정", "seagreen")]:
+        idx = np.clip(np.digitize(prob, edges[1:-1]), 0, len(edges) - 2)
+        xs, ys = [], []
+        for b in range(len(edges) - 1):
+            m = idx == b
+            if m.any():
+                xs.append(prob[m].mean())
+                ys.append(y[m].mean())
+        ax.plot(xs, ys, marker="o", label=name, color=color)
+    ax.plot([0, 1], [0, 1], "--", color="gray", linewidth=1, label="완벽 보정")
+    ax.set_xlabel("예측 잔류 확률")
+    ax.set_ylabel("실제 잔류율")
+    ax.set_title("v3 검증 2026: 확률 보정 곡선")
+    ax.legend(loc="upper left")
+    plt.tight_layout()
+    fig.savefig(ROOT / "reports" / "figures" / "calibration_v3.png", dpi=150)
+    plt.close(fig)
+
+
+def figure_threshold(prob: np.ndarray, y: np.ndarray) -> None:
+    grid = np.round(np.arange(0.05, 0.951, 0.01), 2)
+    fig, ax = plt.subplots(figsize=(6, 5))
+    for w, color in [(1, "steelblue"), (2, "goldenrod"), (3, "indianred")]:
+        costs = []
+        for t in grid:
+            pred = (prob >= t).astype(int)
+            fp = ((pred == 1) & (y == 0)).sum()
+            fn = ((pred == 0) & (y == 1)).sum()
+            costs.append((fp + w * fn) / len(y))
+        ax.plot(grid, costs, label=f"FN 비용 {w}배", color=color)
+    ax.set_xlabel("잔류 판정 임계값")
+    ax.set_ylabel("행당 기대 비용 (FP=1)")
+    ax.set_title("v3 보정 확률: 임계값별 기대 비용")
+    ax.legend()
+    plt.tight_layout()
+    fig.savefig(ROOT / "reports" / "figures" / "threshold_cost_v3.png", dpi=150)
+    plt.close(fig)
+
+
+def figure_bands(bands: pd.DataFrame) -> None:
+    fig, ax = plt.subplots(figsize=(7, 4))
+    x = np.arange(len(bands))
+    ax.bar(x - 0.2, bands["비중"], width=0.4, label="비중", color="lightsteelblue")
+    ax.bar(x + 0.2, bands["실제 잔류율"], width=0.4, label="실제 잔류율", color="seagreen")
+    ax.set_xticks(x, bands["구간"])
+    ax.set_ylim(0, 1)
+    ax.set_title("v3 보정 확률 구간별 비중과 실제 잔류율 (검증 2026)")
+    ax.legend()
+    plt.tight_layout()
+    fig.savefig(ROOT / "reports" / "figures" / "probability_bands_v3.png", dpi=150)
+    plt.close(fig)
+
+
+def figure_kpop(df: pd.DataFrame, prob: np.ndarray) -> None:
+    """대표 사례를 운영 모델(v3+Platt) 확률로 다시 그린다."""
+    m = df["show_title"].eq("KPop Demon Hunters")
+    k = df.loc[m, ["week", "stay"]].copy()
+    k["prob"] = prob[m.to_numpy()]
+    k = k.sort_values("week")
+
+    fig, ax = plt.subplots(figsize=(10, 4))
+    ax.plot(k["week"], k["prob"], color="steelblue", linewidth=1.5, label="잔류 확률")
+    stay = k["stay"].eq(1)
+    ax.scatter(k.loc[stay, "week"], k.loc[stay, "prob"], color="seagreen", s=18,
+               zorder=3, label="실제 잔류(1)")
+    ax.scatter(k.loc[~stay, "week"], k.loc[~stay, "prob"], color="indianred", s=32,
+               zorder=4, label="실제 이탈(0)")
+    ax.axhline(0.5, color="gray", linestyle="--", linewidth=1)
+    ax.set_ylim(0, 1.05)
+    ax.set_ylabel("잔류 확률")
+    ax.set_title("KPop Demon Hunters: v3 보정 잔류 확률과 실제 결과")
+    ax.legend(loc="upper right")
+    plt.tight_layout()
+    fig.savefig(ROOT / "reports" / "figures" / "kpop_case_v3.png", dpi=150)
+    plt.close(fig)
+
+
+def md_table(df: pd.DataFrame, formatters: dict | None = None) -> str:
+    """의존성 없는 마크다운 표. formatters는 열별 format 문자열."""
+    formatters = formatters or {}
+    cols = list(df.columns)
+    lines = ["| " + " | ".join(cols) + " |",
+             "|" + "|".join("---" for _ in cols) + "|"]
+    for _, row in df.iterrows():
+        cells = []
+        for c in cols:
+            v = row[c]
+            if c in formatters:
+                cells.append(format(v, formatters[c]))
+            elif isinstance(v, (float, np.floating)):
+                cells.append(f"{v:.4f}")
+            else:
+                cells.append(str(v))
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def write_report(raw_metrics: pd.DataFrame, cal_metrics: pd.DataFrame,
+                 rel: pd.DataFrame, bands: pd.DataFrame,
+                 thresholds: pd.DataFrame, oof_auc: float) -> None:
+    risk = bands.iloc[0]
+    edge = bands.iloc[1]
+    stable = bands.iloc[2]
+    best = thresholds.set_index("비용비(FP:FN)")
+    lines = [
+        "# v3 모델 확률 보정·임계값 리포트",
+        "",
+        "- 데이터: Netflix Top 10 공식 TSV, 분석 기간 2023-06-18~2026-11-29 (7,240행)",
+        "- 검증: 시간 순서 분할 — 학습 ≤2025-12-28, 검증 2026-01-04~2026-11-29 (1,920행)",
+        "- 운영 모델: `rf_v3_calibrated` = v3 랜덤포레스트 + Platt 보정",
+        "- 재현: `python -m src.calibrate`",
+        "",
+        "## 1. 결론",
+        "",
+        f"- v3 원확률은 ECE {raw_metrics.loc[0, 'ECE']:.4f}로 낮은 편이지만, Platt 보정 후 "
+        f"ECE {cal_metrics.loc[0, 'ECE']:.4f}, Brier {cal_metrics.loc[0, 'Brier']:.4f}로 개선됐다. "
+        f"ROC-AUC는 {cal_metrics.loc[0, 'ROC-AUC']:.4f}로 유지된다(단조 변환이므로 순위 불변).",
+        f"- 보정 후 구간: 위험 {int(risk['행 수'])}행({risk['비중']:.1%}, 실제 잔류 {risk['실제 잔류율']:.1%}) / "
+        f"경계 {int(edge['행 수'])}행({edge['비중']:.1%}, 실제 잔류 {edge['실제 잔류율']:.1%}) / "
+        f"안정 {int(stable['행 수'])}행({stable['비중']:.1%}, 실제 잔류 {stable['실제 잔류율']:.1%}).",
+        f"- 비용 최소 임계값: FP:FN=1:1 → {best.loc['1:1', '임계값']:.2f}(≈0.5), "
+        f"1:2 → {best.loc['1:2', '임계값']:.2f}, 1:3 → {best.loc['1:3', '임계값']:.2f}. "
+        "기본 0.5를 유지하고, 놓침이 더 비싼 캠페인은 0.35~0.4, 아주 비싼 경우 0.3을 쓴다.",
+        "- 배치와 모니터링은 이 보정 모델을 쓴다. 대시보드 계산기(v1)는 전주 정보가 없어 그대로 둔다.",
+        "",
+        "## 2. 보정 전후 성능 (검증 2026)",
+        "",
+        md_table(pd.concat([raw_metrics, cal_metrics], ignore_index=True),
+                 {"ROC-AUC": ".4f", "Brier": ".4f", "LogLoss": ".4f", "ECE": ".4f",
+                  "정밀도": ".4f", "재현율": ".4f", "F1": ".4f"}),
+        "",
+        f"- 학습 구간 OOF AUC 평균: {oof_auc:.4f} (TimeSeriesSplit 5폴드, Platt 적합용)",
+        "- 보정기는 학습 구간 안에서만 적합해 검증 2026 정보를 쓰지 않는다.",
+        "",
+        "![확률 보정 곡선](figures/calibration_v3.png)",
+        "",
+        "## 3. 보정 확률의 신뢰도",
+        "",
+        md_table(rel, {"행 수": ".0f", "예측 평균": ".3f", "실제 잔류율": ".3f"}),
+        "",
+        "## 4. 확률 구간별 실제 잔류율",
+        "",
+        md_table(bands, {"행 수": ".0f", "비중": ".1%", "실제 잔류율": ".1%"}),
+        "",
+        "![구간별 실제 잔류율](figures/probability_bands_v3.png)",
+        "",
+        "## 5. 임계값과 비용",
+        "",
+        "- 비용 = FP + w × FN. FP는 프로모션 낭비, FN은 놓친 잔류 기회다. w는 기회손실/낭비 비율.",
+        "- `잔류 판정`은 p ≥ 임계값이면 잔류로 본다는 뜻이다. 프로모션 대상 선정은 별도로 경계 구간을 쓴다.",
+        "",
+        md_table(thresholds, {"임계값": ".2f", "FP": ".0f", "FN": ".0f", "비용": ".0f",
+                              "정밀도": ".3f", "재현율": ".3f", "F1": ".3f"}),
+        "",
+        "![임계값별 기대 비용](figures/threshold_cost_v3.png)",
+        "",
+        "## 6. 운영 반영",
+        "",
+        "- `models/stay_rf_v3_calibrated.joblib`에 모델·보정기·변수 구성을 함께 저장한다.",
+        "- `python -m src.score_latest`가 이 bundle을 읽어 보정 확률과 구간을 CSV·Supabase에 쓴다.",
+        "- 확률 구간 경계(0.3/0.7)는 유지한다. 보정 후에도 경계 구간의 실제 잔류율이 가장 불확실하다.",
+        "- 주간 모니터링: `python -m src.monitor`가 데이터 품질, 전주 대비 급락, 구간 악화를 점검한다.",
+        "",
+        "## 7. 한계",
+        "",
+        "- 보정기는 학습 구간 OOF 예측으로 적합했고, 최종 모델은 같은 구간 전체로 학습했다. "
+        "분포 차이가 작아 검증 2026에서 개선이 확인됐지만, 시장이 크게 바뀌면 재보정이 필요하다.",
+        "- 이 확률은 개입 없는 자연 잔류 확률이다. 프로모션의 인과 효과가 아니다.",
+        "- 검증 2026 한 창에서만 평가했다. 다음 사이클에서 2027 상반기 창을 추가해 재확인한다.",
+    ]
+    REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def main() -> None:
+    plt.rcParams["font.family"] = "Malgun Gothic"
+    plt.rcParams["axes.unicode_minus"] = False
+
+    df = load_data()
+    bundle = joblib.load(SOURCE_MODEL)
+    X = build_matrix(df, bundle)
+    y = df["stay"].to_numpy()
+    train_mask = (df["week"] <= TRAIN_END).to_numpy()
+    valid_mask = ~train_mask
+
+    raw_prob = bundle["model"].predict_proba(X[valid_mask])[:, 1]
+    calibrator, oof = fit_platt_oof(df, X, y, train_mask)
+    cal_prob = calibrator.predict_proba(raw_prob.reshape(-1, 1))[:, 1]
+    y_valid = y[valid_mask]
+
+    raw_metrics = pd.DataFrame([metric_row("v3 원확률", y_valid, raw_prob)])
+    cal_metrics = pd.DataFrame([metric_row("v3 + Platt", y_valid, cal_prob)])
+    rel = reliability(cal_prob, y_valid)
+    bands = band_table(cal_prob, y_valid)
+    thresholds = best_thresholds(cal_prob, y_valid)
+
+    oof_mask = ~np.isnan(oof)
+    oof_auc = roc_auc_score(y[train_mask][oof_mask], oof[oof_mask])
+
+    figure_calibration(raw_prob, cal_prob, y_valid)
+    figure_threshold(cal_prob, y_valid)
+    figure_bands(bands)
+    full_prob = calibrator.predict_proba(
+        bundle["model"].predict_proba(X)[:, 1].reshape(-1, 1))[:, 1]
+    figure_kpop(df, full_prob)
+
+    out_bundle = dict(bundle)
+    out_bundle.update({
+        "calibrator": calibrator,
+        "calibration": {
+            "method": "platt",
+            "fit": "TimeSeriesSplit(5) OOF on training",
+            "n": int(oof_mask.sum()),
+            "oof_auc": float(oof_auc),
+        },
+        "version": "rf_v3_calibrated",
+        "train_end": TRAIN_END,
+    })
+    joblib.dump(out_bundle, OUT_MODEL)
+
+    write_report(raw_metrics, cal_metrics, rel, bands, thresholds, oof_auc)
+
+    print(f"저장: {OUT_MODEL}")
+    print(f"저장: {REPORT}")
+    print("\n검증 2026 보정 전후:")
+    print(pd.concat([raw_metrics, cal_metrics], ignore_index=True)
+          .set_index("모델")[["ROC-AUC", "Brier", "LogLoss", "ECE"]].round(4).to_string())
+    print("\n보정 후 구간:")
+    print(bands.round(3).to_string(index=False))
+    print("\n비용 최소 임계값:")
+    print(thresholds.round(3).to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()
+
+
+====================================================================================================
+## src/features.py
+====================================================================================================
+"""변수 만들기 함수 모음: 노트북과 배치 채점이 같은 코드를 쓴다."""
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+
+def add_key(df: pd.DataFrame) -> pd.DataFrame:
+    """작품 키(key)와 영화/TV 구분(cat2)을 만든다. 1.0과 같은 규칙."""
+    s = df["season_title"]
+    df = df.copy()
+    df["key"] = s.mask(s == "N/A").fillna(df["show_title"])
+    df["cat2"] = df["category"].str.split(" ").str[0]
+    return df
+
+
+def normalize_text(s: pd.Series) -> pd.Series:
+    """대소문자·앞뒤 공백·중복 공백·곱은따옴표 차이를 맞춘 비교용 문자열."""
+    out = s.fillna("").astype(str).str.strip()
+    out = out.str.replace("[\u2018\u2019\u201c\u201d\u00b4]", "'", regex=True)
+    out = out.str.replace(r"\s+", " ", regex=True)
+    return out.str.casefold()
+
+
+def add_canonical_key(df: pd.DataFrame) -> pd.DataFrame:
+    """key(표시용 원문)는 두고, 표기 차이를 맞춘 key_norm을 더한다."""
+    df = add_key(df)
+    df["key_norm"] = normalize_text(df["key"])
+    return df
+
+
+def add_stay_label(df: pd.DataFrame, key_col: str = "key") -> pd.DataFrame:
+    """다음 주 같은 category·key가 있으면 stay=1, 없으면 0.
+
+    마지막 주는 다음 주가 없어 0이 되므로, 호출부에서 학습·분석 전에 제외한다.
+    """
+    df = df.copy()
+    nxt = df[["week", "category", key_col]].drop_duplicates().copy()
+    nxt["week"] = nxt["week"] - pd.Timedelta(days=7)
+    nxt["stay"] = 1
+    out = df.merge(nxt, on=["week", "category", key_col], how="left")
+    out["stay"] = out["stay"].fillna(0).astype(int)
+    return out
+
+
+def add_history_features(df: pd.DataFrame, key_col: str = "key") -> pd.DataFrame:
+    """전주 순위·조회수 변화율·연속 주수 등 이력 변수를 만든다.
+
+    (category, key_col)별로 week 정렬 후 shift하므로 미래 값이 섞이지 않는다.
+    전주가 바로 전 주(7일 전)가 아니면 전주 정보는 결측으로 둔다.
+    key_col="key_norm"을 주면 표기 차이를 합친 작품 단위로 계산한다.
+    """
+    df = df.sort_values(["category", key_col, "week"]).reset_index(drop=True).copy()
+
+    g = df.groupby(["category", key_col], sort=False)
+    week_prev = g["week"].shift(1)
+    gap_ok = (df["week"] - week_prev).dt.days.eq(7)
+    df["rank_prev"] = g["weekly_rank"].shift(1).where(gap_ok)
+    df["views_prev"] = g["weekly_views"].shift(1).where(gap_ok)
+
+    gap_arr = (~gap_ok.fillna(False)).to_numpy()
+    grp_id = df["category"].astype(str) + "|" + df[key_col].astype(str)
+    new_group = grp_id.ne(grp_id.shift()).to_numpy()
+    streak = np.ones(len(df), dtype=int)
+    s = 1
+    for i in range(len(df)):
+        if new_group[i] or gap_arr[i]:
+            s = 1
+        else:
+            s += 1
+        streak[i] = s
+    df["streak"] = streak
+
+    df["rank_prev_fill"] = df["rank_prev"].fillna(11)
+    df["is_new"] = df["rank_prev"].isna().astype(int)
+    df["rank_delta"] = (df["rank_prev"] - df["weekly_rank"]).fillna(0)
+    df["log_views_ratio"] = (np.log1p(df["weekly_views"]) - np.log1p(df["views_prev"])).fillna(0)
+    df["log_streak"] = np.log1p(df["streak"])
+    return df
+
+
+def add_history_features_v3(df: pd.DataFrame, key_col: str = "key_norm") -> pd.DataFrame:
+    """v3용 이력 변수. 전체 타임라인(2021~)에서 계산한 뒤 분석 기간을 자른다.
+
+    - true_cum_weeks: 이번 주 전까지 Top 10에 든 주 수(재진입해도 누적)
+    - entry_no: 몇 번째 진입 구간인지(1이면 첫 진입)
+    - weeks_since_prev: 직전 등장과의 간격(주). 첫 등장이면 결측
+    - best_rank_before / prior_stay_rate: 이번 주 전까지 최고 순위·잔류율
+    stay가 있어야 prior_stay_rate를 만들 수 있다.
+    """
+    df = add_history_features(df, key_col=key_col)
+    df = df.sort_values(["category", key_col, "week"]).reset_index(drop=True)
+    g = df.groupby(["category", key_col], sort=False)
+    gap_days = (df["week"] - g["week"].shift(1)).dt.days
+    df["weeks_since_prev"] = gap_days.div(7)
+    df["true_cum_weeks"] = g.cumcount()
+    df["_new_entry"] = gap_days.ne(7)
+    df["entry_no"] = (df.groupby(["category", key_col], sort=False)["_new_entry"]
+                      .cumsum().astype(int))
+    df["best_rank_before"] = g["weekly_rank"].transform(
+        lambda s: s.shift(1).expanding().min())
+    if "stay" in df.columns:
+        df["prior_stay_rate"] = g["stay"].transform(
+            lambda s: s.shift(1).expanding().mean())
+    return df.drop(columns="_new_entry")
+
+
+def add_country_features(countries: pd.DataFrame, key_col: str = "key_norm") -> pd.DataFrame:
+    """국가별 Top 10에서 같은 주의 국가 분포와 전주 대비 변화를 만든다.
+
+    반환은 (week, cat2, key_col) 1행씩. 전주가 정확히 7일 전이 아니면
+    전주 값은 결측으로 둔다. 국가 파일에는 조회수가 없어 순위만 쓴다.
+    """
+    c = countries.copy()
+    cur = (c.groupby(["week", "cat2", key_col])
+             .agg(n_countries=("country_name", "nunique"),
+                  best_country_rank=("weekly_rank", "min"),
+                  median_country_rank=("weekly_rank", "median"),
+                  std_country_rank=("weekly_rank", "std"),
+                  n_countries_top3=("weekly_rank", lambda x: int((x <= 3).sum())),
+                  n_countries_top5=("weekly_rank", lambda x: int((x <= 5).sum())),
+                  n_countries_rank1=("weekly_rank", lambda x: int((x == 1).sum())))
+             .reset_index())
+    cur["share_top3"] = cur["n_countries_top3"] / cur["n_countries"]
+    cur["share_top5"] = cur["n_countries_top5"] / cur["n_countries"]
+    cur["std_country_rank"] = cur["std_country_rank"].fillna(0)
+
+    cur = cur.sort_values(["cat2", key_col, "week"]).reset_index(drop=True)
+    g = cur.groupby(["cat2", key_col], sort=False)
+    week_prev = g["week"].shift(1)
+    gap_ok = (cur["week"] - week_prev).dt.days.eq(7)
+    cur["n_countries_prev"] = g["n_countries"].shift(1).where(gap_ok)
+    cur["best_country_rank_prev"] = g["best_country_rank"].shift(1).where(gap_ok)
+    cur["median_country_rank_prev"] = g["median_country_rank"].shift(1).where(gap_ok)
+    cur["n_countries_delta"] = cur["n_countries"] - cur["n_countries_prev"]
+    return cur
+
+
+def add_title_features(df: pd.DataFrame) -> pd.DataFrame:
+    """시즌·파트 표기와 보정 런타임을 만든다.
+
+    runtime 0·결측은 weekly_hours_viewed / weekly_views로 보정한다.
+    이 실효 런타임은 원본 runtime과 상관 0.897로, TV의 0값을 메우는 용도다.
+    """
+    df = df.copy()
+    st = df["season_title"].fillna("")
+    season_word = st.str.extract(r"(?i)season\s*(\d+)")[0]
+    season_s = st.str.extract(r"(?i)(?:^|[\s:])s(\d{1,2})\b")[0]
+    df["season_no"] = pd.to_numeric(season_word.fillna(season_s), errors="coerce")
+    df["part_no"] = pd.to_numeric(st.str.extract(r"(?i)part\s*(\d+)")[0], errors="coerce")
+    df["is_limited"] = st.str.contains("(?i)limited series").astype(int)
+    df["is_multi_part"] = df["part_no"].notna().astype(int)
+    df["is_raw"] = (df["show_title"].str.match(r"(?i)^raw")
+                    | st.str.match(r"(?i)^raw")).astype(int)
+
+    implied_runtime = df["weekly_hours_viewed"] / df["weekly_views"]
+    df["runtime_clean"] = df["runtime"].where(df["runtime"] > 0, implied_runtime)
+    return df
+
+
+def add_calendar_features(df: pd.DataFrame) -> pd.DataFrame:
+    """주차의 월·연중 주 번호를 더한다. 연말 시즌 효과를 트리에 맡긴다."""
+    df = df.copy()
+    df["month"] = df["week"].dt.month
+    df["week_of_year"] = df["week"].dt.isocalendar().week.astype(int)
+    return df
+
+
+def build_title_attributes(df: pd.DataFrame, runtime_col: str = "runtime") -> pd.DataFrame:
+    """작품-카테고리 쌍 1개 = 1행인 작품 속성표를 만든다.
+
+    주 단위 행(주×작품)을 작품 단위로 모아, 어떤 속성을 가진 작품이
+    다음 주에도 남는지 비교할 때 쓴다. 원본 df는 바꾸지 않는다.
+    runtime 0은 상영 시간으로 볼 수 없어 결측으로 두고 중앙값을 낸다.
+    runtime_clean을 넘기면 hours/views로 보정한 런타임을 쓴다.
+    시즌 수는 season_title이 주간 방송 회차를 담는 경우가 있어(Raw 91개)
+    속성으로 쓰지 않는다.
+    """
+    d = df.sort_values(["category", "key", "week"]).copy()
+    rows = []
+    for (category, key), g in d.groupby(["category", "key"], sort=False):
+        weeks = g["week"].reset_index(drop=True)
+        gaps = weeks.diff().dt.days
+        n_entries = 1 + int((gaps.iloc[1:] != 7).sum())
+        streak = best = 1
+        for gap in gaps.iloc[1:]:
+            streak = streak + 1 if gap == 7 else 1
+            best = max(best, streak)
+        rows.append({
+            "category": category,
+            "cat2": g["cat2"].iloc[0],
+            "key": key,
+            "show_title": g["show_title"].iloc[0],
+            "runtime_h": g[runtime_col].replace(0, np.nan).median(),
+            "n_weeks": len(g),
+            "first_week": weeks.iloc[0],
+            "last_week": weeks.iloc[-1],
+            "max_streak": best,
+            "n_entries": n_entries,
+            "stay_rate": g["stay"].mean(),
+        })
+
+    out = pd.DataFrame(rows)
+    out["lang"] = np.where(out["category"].str.contains("Non-English"), "Non-English", "English")
+    out["multi_week"] = (out["n_weeks"] >= 2).astype(int)
+    cols = ["category", "cat2", "lang", "key", "show_title", "runtime_h", "n_weeks",
+            "first_week", "last_week", "max_streak", "n_entries", "stay_rate", "multi_week"]
+    return out[cols]
+
+
+def build_quality_checks(global_df: pd.DataFrame, countries_df: pd.DataFrame,
+                         start: str = "2023-06-18") -> pd.DataFrame:
+    """원본 구조와 알려진 이슈를 한 표로 점검한다. 통과/확인만 표시한다."""
+    start = pd.Timestamp(start)
+    g = add_canonical_key(global_df) if "key_norm" not in global_df.columns else global_df.copy()
+    c = add_canonical_key(countries_df) if "key_norm" not in countries_df.columns else countries_df.copy()
+
+    checks = []
+
+    def add(name: str, value, rule: str, ok: bool) -> None:
+        checks.append({"점검": name, "결과": value, "기준": rule,
+                       "판정": "통과" if ok else "확인"})
+
+    weeks = pd.Series(sorted(g["week"].unique()))
+    gaps = int((weeks.diff().dt.days.iloc[1:] != 7).sum())
+    add("주차 간격", f"{g['week'].min().date()} ~ {g['week'].max().date()} ({len(weeks)}주)",
+        "7일 간격, 빠진 주 없음", gaps == 0 and len(weeks) == 284)
+
+    per_cat = g.groupby(["week", "category"]).size()
+    add("주×카테고리 행 수", sorted(per_cat.unique().tolist()), "10행", per_cat.eq(10).all())
+    add("중복(주·카테고리·작품·시즌)",
+        int(g.duplicated(["week", "category", "show_title", "season_title"]).sum()), "0건",
+        g.duplicated(["week", "category", "show_title", "season_title"]).sum() == 0)
+    add("순위 범위", f"{int(g['weekly_rank'].min())}~{int(g['weekly_rank'].max())}", "1~10",
+        g["weekly_rank"].between(1, 10).all())
+    add("분석 기간 조회수 결측", int(g.loc[g["week"] >= start, "weekly_views"].isna().sum()),
+        "0건", g.loc[g["week"] >= start, "weekly_views"].isna().sum() == 0)
+
+    cweeks = c[c["week"] >= start].groupby("week")["country_name"].nunique()
+    add("분석 기간 주당 국가 수", f"{cweeks.min()}~{cweeks.max()}개", "변동 없음", cweeks.nunique() == 1)
+    add("국가 파일 중복(주·국가·카테고리·순위)",
+        int(c.duplicated(["week", "country_name", "category", "weekly_rank"]).sum()), "0건",
+        c.duplicated(["week", "country_name", "category", "weekly_rank"]).sum() == 0)
+
+    variants = g.groupby(["category", "key_norm"])["key"].nunique()
+    add("제목 표기 변형(전체)", int((variants > 1).sum()), "0건", variants.max() <= 1)
+
+    gg = g.sort_values(["category", "key_norm", "week"]).copy()
+    calc_cum = gg.groupby(["category", "key_norm"]).cumcount() + 1
+    add("누적 주수 리셋 의심(전체)", int((gg["cumulative_weeks_in_top_10"] != calc_cum).sum()),
+        "0건", (gg["cumulative_weeks_in_top_10"] == calc_cum).all())
+    add("분석 기간 런타임 0", int(g.loc[g["week"] >= start, "runtime"].eq(0).sum()),
+        "0건", g.loc[g["week"] >= start, "runtime"].eq(0).sum() == 0)
+    return pd.DataFrame(checks)
+
+
+def load_raw_data(raw_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """원본 TSV 두 개를 읽어 week를 날짜로 바꾼다. 원본은 수정하지 않는다."""
+    g = pd.read_csv(raw_dir / "all-weeks-global.tsv", sep="\t")
+    c = pd.read_csv(raw_dir / "all-weeks-countries.tsv", sep="\t")
+    g["week"] = pd.to_datetime(g["week"])
+    c["week"] = pd.to_datetime(c["week"])
+    return g, c
+
+
+def build_enriched_data(global_df: pd.DataFrame, countries_df: pd.DataFrame,
+                        start: str = "2023-06-18",
+                        drop_last_week: bool = True) -> pd.DataFrame:
+    """v3 학습·채점용 고도화 데이터를 원본에서 다시 만든다.
+
+    6.0 노트북과 같은 순서로 전체 타임라인의 이력·국가 분포를 계산한 뒤
+    분석 기간을 자른다. drop_last_week=True면 정답이 없는 마지막 주를 뺀다.
+    batch 채점은 False로 두어 마지막 주(2026-12-06)까지 예측한다.
+    """
+    g = add_canonical_key(global_df)
+    c = add_canonical_key(countries_df)
+
+    g = add_stay_label(g, key_col="key_norm")
+    country = add_country_features(c)
+    g = add_history_features_v3(g, key_col="key_norm")
+    g = add_title_features(g)
+    g = add_calendar_features(g)
+
+    last_week = g["week"].max()
+    keep = g["week"] >= pd.Timestamp(start)
+    if drop_last_week:
+        keep &= g["week"] < last_week
+    g = g[keep].copy()
+    g = g.merge(country, on=["week", "cat2", "key_norm"], how="left")
+    g["n_countries"] = g["n_countries"].fillna(0).astype(int)
+    g["log_views"] = np.log1p(g["weekly_views"])
+    return g
+
+
+def build_matrix(df: pd.DataFrame, bundle: dict) -> np.ndarray:
+    """저장된 모델 bundle 기준으로 모델 입력 행렬을 만든다.
+
+    v3 bundle처럼 fill_values가 있으면 결측을 먼저 채운다. 학습 때와 같은
+    규칙(첫 등장 이력 0/11/-1, 시즌 없음 0)을 배치에도 적용하기 위해서다.
+    """
+    d = df
+    fills = bundle.get("fill_values") or {}
+    if fills:
+        d = df.copy()
+        for col, value in fills.items():
+            if col in d.columns:
+                d[col] = d[col].fillna(value)
+        for col in bundle["num_cols"]:
+            if col in d.columns:
+                d[col] = d[col].fillna(-1)
+
+    num = d[bundle["num_cols"]].to_numpy()
+    dum = pd.get_dummies(d["category"], drop_first=True).reindex(
+        columns=bundle["dummy_cols"], fill_value=0)
+    cum_bin = pd.cut(d["cumulative_weeks_in_top_10"], bins=bundle["cum_bins"],
+                     labels=bundle["cum_labels"])
+    cum_cols = [f"cum_{lab}" for lab in bundle["cum_labels"][1:]]
+    cum_dum = pd.get_dummies(cum_bin, prefix="cum", drop_first=True).reindex(
+        columns=cum_cols, fill_value=0)
+    return np.hstack([num, dum.to_numpy(), cum_dum.to_numpy()])
+
+
+====================================================================================================
+## src/fetch_raw.py
+====================================================================================================
+"""Netflix Tudum Top 10 원본 TSV를 내려받아 data/raw/에 저장한다.
+
+실행:
+    python -m src.fetch_raw                    # 기본 raw 폴더
+    python -m src.fetch_raw --raw-dir data/raw # 폴더 지정
+
+결과: data/raw/all-weeks-global.tsv, data/raw/all-weeks-countries.tsv
+원본은 수정하지 않고 내려받은 바이트를 그대로 덮어쓴다.
+두 파일을 모두 받아 검증한 뒤에 저장하므로, 실패하면 기존 파일이 유지된다.
+"""
+from __future__ import annotations
+
+import argparse
+import io
+import os
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE_URL = "https://www.netflix.com/tudum/top10/data"
+TIMEOUT = 120
+HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+
+# 파일별 필수 열 (원본 헤더가 바뀌면 조기에 실패하도록 확인한다)
+REQUIRED_COLUMNS = {
+    "all-weeks-global.tsv": [
+        "week", "category", "weekly_rank", "show_title", "season_title",
+        "weekly_hours_viewed", "weekly_views", "cumulative_weeks_in_top_10",
+    ],
+    "all-weeks-countries.tsv": [
+        "country_name", "country_iso2", "week", "category", "weekly_rank",
+        "show_title", "season_title", "cumulative_weeks_in_top_10",
+    ],
+}
+
+
+def fetch_bytes(name: str) -> bytes:
+    """URL에서 TSV 바이트를 받아 온다."""
+    url = f"{BASE_URL}/{name}"
+    try:
+        resp = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+        resp.raise_for_status()
+    except requests.RequestException as exc:
+        raise SystemExit(f"{name} 다운로드 실패: {exc}") from exc
+    return resp.content
+
+
+def validate(name: str, content: bytes) -> pd.DataFrame:
+    """바이트를 읽어 필수 열과 행이 있는지 확인한다."""
+    try:
+        frame = pd.read_csv(io.BytesIO(content), sep="\t")
+    except (pd.errors.ParserError, UnicodeDecodeError) as exc:
+        raise SystemExit(f"{name} 파싱 실패: {exc}") from exc
+    if frame.empty:
+        raise SystemExit(f"{name}가 비어 있다.")
+    missing = [c for c in REQUIRED_COLUMNS[name] if c not in frame.columns]
+    if missing:
+        raise SystemExit(f"{name} 필수 열 누락: {missing}")
+    return frame
+
+
+def main(raw_dir: Path | None = None) -> None:
+    raw_dir = raw_dir or ROOT / "data" / "raw"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+
+    downloaded: dict[str, bytes] = {}
+    for name in REQUIRED_COLUMNS:
+        content = fetch_bytes(name)
+        frame = validate(name, content)
+        downloaded[name] = content
+        last_week = pd.to_datetime(frame["week"], format="mixed").max().date()
+        print(f"{name}: {len(frame):,}행, 마지막 주 {last_week}")
+
+    for name, content in downloaded.items():
+        path = raw_dir / name
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_bytes(content)
+        os.replace(tmp, path)
+        print(f"저장: {path}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Netflix Tudum Top 10 원본 TSV 다운로드")
+    parser.add_argument("--raw-dir", default=None, help="저장 폴더 (기본: data/raw)")
+    args = parser.parse_args()
+    main(Path(args.raw_dir) if args.raw_dir else None)
+
+
+====================================================================================================
+## src/log_promo.py
+====================================================================================================
+"""배정 CSV에서 모의 리허설용 프로모션 로그를 만든다.
+
+실행:
+    python -m src.log_promo --week 2026-11-29
+    python -m src.log_promo --week 2026-11-29 --note "모의 리허설"
+
+입력: data/processed/promo_assignment_<날짜>.csv
+결과: data/processed/promo_log_<날짜>.csv
+
+실제 집행 전에는 cost=0, compliant=False로 두고 notes에 모의 리허설임을 남긴다.
+실제 파일럿에서는 집행 후 compliant·cost를 갱신하고 Supabase promo_log에 올린다.
+"""
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+PROCESSED = ROOT / "data" / "processed"
+
+LOG_COLS = ["assignment_id", "week", "category", "key", "country", "arm",
+            "placement", "assigned_at", "cost", "compliant", "model_version",
+            "prob", "notes"]
+REQUIRED = ["assignment_id", "week", "category", "key", "country", "arm",
+            "placement", "assigned_at", "model_version", "prob"]
+
+
+def build_log(assignment: pd.DataFrame, note: str) -> pd.DataFrame:
+    """배정 계획을 로그 스키마 모양으로 바꾼다."""
+    missing = [c for c in REQUIRED if c not in assignment.columns]
+    if missing:
+        raise SystemExit(f"배정 CSV에 필요한 열이 없다: {missing}")
+
+    log = assignment.copy()
+    log["cost"] = 0.0
+    log["compliant"] = False
+    log["notes"] = note
+
+    key = ["week", "category", "key", "country", "placement"]
+    dup = int(log.duplicated(key).sum())
+    if dup:
+        raise SystemExit(f"로그 유일키 중복이 {dup}건 있다: {key}")
+
+    return log[LOG_COLS].sort_values(["week", "country", "category", "key"]).reset_index(drop=True)
+
+
+def main(week: str, note: str) -> Path:
+    target = pd.Timestamp(week)
+    assignment_path = PROCESSED / f"promo_assignment_{target.date()}.csv"
+    if not assignment_path.exists():
+        raise SystemExit(
+            f"배정 CSV가 없다: {assignment_path}\n"
+            f"먼저 `python -m src.assign --week {target.date()} --seed 42`를 실행한다.")
+
+    assignment = pd.read_csv(assignment_path, encoding="utf-8-sig")
+    log = build_log(assignment, note=note)
+
+    out = PROCESSED / f"promo_log_{target.date()}.csv"
+    log.to_csv(out, index=False, encoding="utf-8-sig")
+
+    counts = log["arm"].value_counts()
+    print(f"{target.date()} 로그 {len(log)}행 -> {out}")
+    print(f"  treatment {int(counts.get('treatment', 0))} / control {int(counts.get('control', 0))}")
+    print(f"  집행 전제: cost=0, compliant=False, notes='{note}'")
+    return out
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="배정 CSV에서 모의 프로모션 로그 생성")
+    parser.add_argument("--week", required=True, help="배정 주 YYYY-MM-DD")
+    parser.add_argument("--note", default="모의 리허설(집행 없음)",
+                        help="로그 비고 (기본: 모의 리허설)")
+    args = parser.parse_args()
+    main(args.week, args.note)
+
+
+====================================================================================================
+## src/modeling.py
+====================================================================================================
+"""모델 확률 계산과 구간 판정을 한 곳에서 처리한다."""
+from __future__ import annotations
+
+import numpy as np
+
+BAND_LABELS = ("위험", "경계", "안정")
+
+
+def band_of(prob: float) -> str:
+    """< 0.3 위험, 0.3~0.7 경계, >= 0.7 안정."""
+    if prob < 0.3:
+        return "위험"
+    if prob < 0.7:
+        return "경계"
+    return "안정"
+
+
+def predict_prob(bundle: dict, matrix: np.ndarray) -> np.ndarray:
+    """bundle의 모델과 보정기(Platt)를 차례로 적용해 잔류 확률을 낸다."""
+    prob = bundle["model"].predict_proba(matrix)[:, 1]
+    calibrator = bundle.get("calibrator")
+    if calibrator is not None:
+        prob = calibrator.predict_proba(prob.reshape(-1, 1))[:, 1]
+    return prob
+
+
+def model_version(bundle: dict) -> str:
+    """저장된 bundle의 버전 문자열. 없으면 unknown."""
+    return str(bundle.get("version", "unknown"))
+
+
+====================================================================================================
+## src/monitor.py
+====================================================================================================
+"""주간 채점 결과를 점검하고 전주 대비 경보 리포트를 만든다.
+
+실행:
+    python -m src.monitor                    # 최신 주 채점 후 점검
+    python -m src.monitor --week 2026-12-06  # 특정 주
+    python -m src.monitor --no-score         # 이미 만든 CSV만 점검
+
+산출물:
+    reports/monitoring_<날짜>.md
+    data/processed/stay_alerts_<날짜>.csv  (경보·신규·이탈이 있을 때)
+
+종료 코드:
+    0 정상, 1 --strict에서 악화 경보 또는 신규 위험, 2 데이터 품질 실패
+"""
+from __future__ import annotations
+
+import argparse
+import re
+from pathlib import Path
+
+import pandas as pd
+
+from src.modeling import BAND_LABELS
+from src.score_latest import ROOT, main as score_main
+from src.store import StoreError, fetch_scores
+from src.targets import write_targets
+
+REPORTS = ROOT / "reports"
+PROCESSED = ROOT / "data" / "processed"
+BAND_RANK = {label: i for i, label in enumerate(BAND_LABELS)}  # 위험 0, 경계 1, 안정 2
+REQUIRED = {"week", "category", "weekly_rank", "show_title", "season_title",
+            "n_countries", "weekly_views", "prob", "band"}
+CHANGE_COLS = ["week", "category", "show_title", "season_title", "prob", "band",
+               "prev_prob", "prob_delta", "alert", "전주 신규"]
+
+
+def score_path(week: pd.Timestamp) -> Path:
+    return PROCESSED / f"stay_scores_{week.date()}.csv"
+
+
+def available_weeks() -> list[pd.Timestamp]:
+    weeks = []
+    for path in PROCESSED.glob("stay_scores_*.csv"):
+        m = re.fullmatch(r"stay_scores_(\d{4}-\d{2}-\d{2})\.csv", path.name)
+        if m:
+            weeks.append(pd.Timestamp(m.group(1)))
+    return sorted(weeks)
+
+
+def clean_text(df: pd.DataFrame) -> pd.DataFrame:
+    """표시·병합용으로 시즌 표기의 N/A와 결측을 빈 문자열로 맞춘다."""
+    df = df.copy()
+    df["season_title"] = df["season_title"].fillna("").astype(str).replace("N/A", "")
+    df["_key"] = df["category"] + "|" + df["show_title"] + "|" + df["season_title"]
+    return df
+
+
+def load_csv(path: Path) -> pd.DataFrame:
+    df = pd.read_csv(path, encoding="utf-8-sig")
+    df["week"] = pd.to_datetime(df["week"])
+    return clean_text(df)
+
+
+def load_previous(target: pd.Timestamp) -> tuple[pd.DataFrame | None, str]:
+    """로컬 CSV를 먼저 찾고, 없으면 Supabase의 직전 주를 쓴다."""
+    weeks = [w for w in available_weeks() if w < target]
+    if weeks:
+        week = weeks[-1]
+        return load_csv(score_path(week)), str(week.date())
+    try:
+        hist = fetch_scores()
+    except StoreError:
+        return None, ""
+    if hist.empty:
+        return None, ""
+    hist = hist[hist["week"] < target]
+    if hist.empty:
+        return None, ""
+    week = hist["week"].max()
+    return clean_text(hist[hist["week"] == week].copy()), str(week.date())
+
+
+def quality_checks(cur: pd.DataFrame, target: pd.Timestamp) -> pd.DataFrame:
+    rows = []
+    missing = REQUIRED - set(cur.columns)
+    rows.append({"점검": "필수 열", "결과": "누락 없음" if not missing else ", ".join(sorted(missing)),
+                 "기준": "필수 9개 열", "판정": "통과" if not missing else "실패"})
+
+    rows.append({"점검": "행 수", "결과": f"{len(cur)}행", "기준": "40행",
+                 "판정": "통과" if len(cur) == 40 else "실패"})
+
+    per_cat = cur.groupby("category").size()
+    cat_ok = len(per_cat) == 4 and per_cat.eq(10).all()
+    rows.append({"점검": "카테고리별 행 수", "결과": ", ".join(f"{k} {v}" for k, v in per_cat.items()),
+                 "기준": "4개 카테고리 × 10행", "판정": "통과" if cat_ok else "실패"})
+
+    dup = int(cur["_key"].duplicated().sum())
+    rows.append({"점검": "중복 키", "결과": f"{dup}건", "기준": "0건",
+                 "판정": "통과" if dup == 0 else "실패"})
+
+    prob_ok = cur["prob"].between(0, 1).all() and cur["prob"].notna().all()
+    rows.append({"점검": "확률 범위", "결과": f"{cur['prob'].min():.3f}~{cur['prob'].max():.3f}",
+                 "기준": "0~1, 결측 없음", "판정": "통과" if prob_ok else "실패"})
+
+    band_ok = cur["band"].isin(BAND_LABELS).all()
+    rows.append({"점검": "구간 값", "결과": ", ".join(sorted(cur["band"].unique())),
+                 "기준": "위험/경계/안정", "판정": "통과" if band_ok else "실패"})
+
+    week_ok = cur["week"].nunique() == 1 and cur["week"].iloc[0] == target
+    rows.append({"점검": "주차 일치", "결과": str(cur["week"].iloc[0].date()),
+                 "기준": str(target.date()), "판정": "통과" if week_ok else "실패"})
+    return pd.DataFrame(rows)
+
+
+def build_changes(cur: pd.DataFrame, prev: pd.DataFrame | None,
+                  min_drop: float, prev2: pd.DataFrame | None = None
+                  ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """전주 대비 (악화 경보, 신규 진입, Top10 이탈)을 만든다.
+
+    신규 진입과 이탈은 Top10 변동이라 정상이다. 악화 경보는 두 주 모두
+    있던 작품이 구간 하락하거나 확률이 min_drop 이상 빠진 경우만 잡는다.
+    prev2(2주 전)가 정확히 7일 전이면, 그 주에 없던 작품에 「전주 신규」를
+    붙여 신규 진입 첫 주의 과신이 정정된 급락을 실제 이탈 위험과 구분한다.
+    """
+    empty = pd.DataFrame(columns=CHANGE_COLS)
+    if prev is None or prev.empty:
+        return empty, empty, empty
+
+    prev2_keys: set[str] | None = None
+    if prev2 is not None and not prev2.empty and {"week", "_key"} <= set(prev2.columns):
+        gap = (pd.Timestamp(prev["week"].iloc[0]) - pd.Timestamp(prev2["week"].iloc[0])).days
+        if gap == 7:
+            prev2_keys = set(prev2["_key"])
+
+    merged = cur.merge(
+        prev[["_key", "prob", "band"]].rename(columns={"prob": "prev_prob", "band": "prev_band"}),
+        on="_key", how="left", validate="one_to_one")
+    merged["prob_delta"] = merged["prob"] - merged["prev_prob"]
+    merged["_rank_cur"] = merged["band"].map(BAND_RANK)
+    merged["_rank_prev"] = merged["prev_band"].map(BAND_RANK)
+
+    alerts, entries = [], []
+    for _, r in merged.iterrows():
+        base = {
+            "week": r["week"], "category": r["category"], "show_title": r["show_title"],
+            "season_title": r["season_title"], "prob": r["prob"], "band": r["band"],
+            "prev_prob": r["prev_prob"], "prob_delta": r["prob_delta"],
+        }
+        if pd.isna(r["prev_prob"]):
+            entries.append({**base, "alert": "신규 위험" if r["band"] == "위험" else "신규 진입",
+                            "전주 신규": ""})
+            continue
+        reasons = []
+        if r["_rank_cur"] < r["_rank_prev"]:
+            reasons.append(f"구간 악화 {r['prev_band']}→{r['band']}")
+        if r["prob_delta"] <= -min_drop:
+            reasons.append(f"확률 급락 {r['prob_delta']:+.1%}p")
+        if reasons:
+            prev_new = "예" if prev2_keys is not None and r["_key"] not in prev2_keys else ""
+            alerts.append({**base, "alert": " / ".join(reasons), "전주 신규": prev_new})
+
+    current_keys = set(cur["_key"])
+    exits = []
+    for _, r in prev[~prev["_key"].isin(current_keys)].iterrows():
+        exits.append({
+            "week": cur["week"].iloc[0], "category": r["category"],
+            "show_title": r["show_title"], "season_title": r["season_title"],
+            "prob": None, "band": "이탈", "prev_prob": r["prob"],
+            "prob_delta": None, "alert": "Top10 이탈", "전주 신규": "",
+        })
+    return (pd.DataFrame(alerts, columns=CHANGE_COLS),
+            pd.DataFrame(entries, columns=CHANGE_COLS),
+            pd.DataFrame(exits, columns=CHANGE_COLS))
+
+
+def md_table(df: pd.DataFrame, formatters: dict | None = None) -> str:
+    if df.empty:
+        return "_없음_"
+    formatters = formatters or {}
+    cols = list(df.columns)
+    lines = ["| " + " | ".join(cols) + " |",
+             "|" + "|".join("---" for _ in cols) + "|"]
+    for _, row in df.iterrows():
+        cells = []
+        for c in cols:
+            v = row[c]
+            if pd.isna(v):
+                cells.append("")
+            elif c in formatters:
+                cells.append(format(v, formatters[c]))
+            else:
+                cells.append(str(v))
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def write_report(target: pd.Timestamp, checks: pd.DataFrame, cur: pd.DataFrame,
+                 prev_label: str, prev_version: str, alerts: pd.DataFrame,
+                 entries: pd.DataFrame, exits: pd.DataFrame, top: int,
+                 model_version: str, target_path: Path | None) -> Path:
+    counts = cur["band"].value_counts().reindex(BAND_LABELS).fillna(0).astype(int)
+    risk = cur[cur["band"] == "위험"].nsmallest(top, "prob")[
+        ["category", "season_title", "weekly_rank", "show_title", "prob", "band"]]
+    edge = cur[cur["band"] == "경계"].assign(
+        _dist=lambda d: (d["prob"] - 0.5).abs()).nsmallest(top, "_dist")[
+        ["category", "season_title", "weekly_rank", "show_title", "prob", "band"]]
+
+    failed = checks[checks["판정"] != "통과"]
+    if prev_label:
+        prev_text = f"{prev_label} ({prev_version or 'unknown'})"
+    else:
+        prev_text = "이전 주 CSV 없음"
+    target_text = (
+        f"- 전체 프로모션 후보: `data/processed/promo_targets_{target.date()}.csv`"
+        if target_path else "- 품질 실패로 프로모션 후보 목록을 만들지 않았다."
+    )
+    lines = [
+        f"# 주간 모니터링: {target.date()}",
+        "",
+        f"- 모델: `{model_version}`",
+        f"- 비교 주: {prev_text}",
+        f"- 채점 파일: `data/processed/stay_scores_{target.date()}.csv`",
+        "",
+        "## 1. 데이터 품질",
+        "",
+        md_table(checks),
+        "",
+    ]
+    if prev_label and prev_version and prev_version not in ("unknown", model_version):
+        lines += [
+            f"> 모델 버전이 `{prev_version}` → `{model_version}`로 바뀌었다. "
+            "전주 대비 확률 차이를 모델 변경 효과와 섞지 않는다.",
+            "",
+        ]
+    if not failed.empty:
+        lines += [f"> 품질 실패 {len(failed)}건. 채점 결과를 배포하기 전에 원본과 모델 입력을 확인한다.", ""]
+
+    change_cols = ["category", "season_title", "show_title", "prob", "prev_prob",
+                   "prob_delta", "band", "alert", "전주 신규"]
+    lines += [
+        "## 2. 구간 요약",
+        "",
+        f"- 안정 {counts['안정']} / 경계 {counts['경계']} / 위험 {counts['위험']}",
+        f"- 위험 비중: {counts['위험'] / len(cur):.1%}",
+        "",
+        "## 3. 전주 대비 악화 경보",
+        "",
+        md_table(alerts[change_cols] if not alerts.empty else alerts,
+                 {"prob": ".1%", "prev_prob": ".1%", "prob_delta": "+.1%"}),
+        "",
+        "## 4. 신규 진입",
+        "",
+        md_table(entries[["category", "season_title", "show_title", "prob", "band", "alert"]]
+                 if not entries.empty else entries, {"prob": ".1%"}),
+        "",
+        "## 5. Top10 이탈",
+        "",
+        md_table(exits[["category", "season_title", "show_title", "prev_prob", "alert"]]
+                 if not exits.empty else exits, {"prev_prob": ".1%"}),
+        "",
+        f"## 6. 위험 상위 {top}",
+        "",
+        md_table(risk, {"prob": ".1%"}),
+        "",
+        f"## 7. 경계 상위 {top} (0.5에 가까운 순)",
+        "",
+        md_table(edge, {"prob": ".1%"}),
+        "",
+        target_text,
+        "",
+        "## 8. 다음 행동",
+        "",
+        "- 품질 실패가 있으면 배포를 멈추고 원본·모델 입력을 확인한다.",
+        "- 악화 경보 작품은 홈 노출·SNS 프로모션 후보에서 우선 제외한다.",
+        "- 「전주 신규」가 붙은 급락은 목표 주가 다른 전주 확률과의 비교에서 생기는 정상 갱신일 수 있으니 실제 이탈 위험과 구분한다.",
+        "- 신규 위험 작품은 진입 첫 주라 이력이 없으니 저비용 모니터링만 한다.",
+        "- 경계 상위는 프로모션 1순위 후보로 검토하되, 인과 효과는 A/B 테스트로만 확인한다.",
+    ]
+    path = REPORTS / f"monitoring_{target.date()}.md"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def main(week: str | None = None, run_score: bool = True, strict: bool = False,
+         min_drop: float = 0.20, top: int = 5) -> Path:
+    if run_score:
+        path = score_main(week, upload=False)
+    else:
+        if week:
+            target = pd.Timestamp(week)
+        else:
+            weeks = available_weeks()
+            if not weeks:
+                raise SystemExit("채점 CSV가 없다. 먼저 `python -m src.score_latest`를 실행한다.")
+            target = weeks[-1]
+        path = score_path(target)
+
+    if not path.exists():
+        raise SystemExit(f"채점 CSV가 없다: {path}\n먼저 `python -m src.score_latest --week {target.date()}`를 실행한다.")
+    cur = load_csv(path)
+    target = cur["week"].iloc[0]
+    checks = quality_checks(cur, target)
+    failed = checks[checks["판정"] != "통과"]
+    target_path = write_targets(cur) if failed.empty else None
+    prev, prev_label = load_previous(target)
+    prev2 = None
+    if prev is not None and not prev.empty:
+        prev2, _ = load_previous(pd.Timestamp(prev["week"].iloc[0]))
+    alerts, entries, exits = build_changes(cur, prev, min_drop, prev2=prev2)
+    version = str(cur["model_version"].iloc[0]) if "model_version" in cur.columns else "unknown"
+    prev_version = ""
+    if prev is not None and not prev.empty and "model_version" in prev.columns:
+        prev_version = str(prev["model_version"].iloc[0])
+
+    report = write_report(target, checks, cur, prev_label, prev_version,
+                          alerts, entries, exits, top, version, target_path)
+    alert_path = None
+    if not alerts.empty or not entries.empty or not exits.empty:
+        alert_path = PROCESSED / f"stay_alerts_{target.date()}.csv"
+        pd.concat([alerts, entries, exits], ignore_index=True).to_csv(
+            alert_path, index=False, encoding="utf-8-sig")
+
+    counts = cur["band"].value_counts().reindex(BAND_LABELS).fillna(0).astype(int)
+    risk_entries = int((entries["band"] == "위험").sum()) if not entries.empty else 0
+    print(f"{target.date()} 모니터링 ({version})")
+    print(f"  안정 {counts['안정']} / 경계 {counts['경계']} / 위험 {counts['위험']}")
+    print(f"  악화 경보 {len(alerts)}건, 신규 {len(entries)}건(위험 {risk_entries}), 이탈 {len(exits)}건")
+    print(f"  리포트: {report}")
+    if target_path:
+        print(f"  프로모션 후보: {target_path}")
+    if alert_path:
+        print(f"  경보 CSV: {alert_path}")
+
+    if not failed.empty:
+        print("데이터 품질 실패:")
+        print(failed.to_string(index=False))
+        raise SystemExit(2)
+    if strict and (not alerts.empty or risk_entries):
+        raise SystemExit(1)
+    return report
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="주간 채점 모니터링")
+    parser.add_argument("--week", default=None, help="YYYY-MM-DD (기본: 최신 주)")
+    parser.add_argument("--no-score", action="store_true", help="배치 채점을 다시 하지 않고 CSV만 점검")
+    parser.add_argument("--strict", action="store_true", help="악화 경보·신규 위험이 있으면 종료 코드 1")
+    parser.add_argument("--min-drop", type=float, default=0.20, help="확률 급락 기준(%p/100)")
+    parser.add_argument("--top", type=int, default=5, help="위험·경계 상위 개수")
+    args = parser.parse_args()
+    main(args.week, run_score=not args.no_score, strict=args.strict,
+         min_drop=args.min_drop, top=args.top)
+
+
+====================================================================================================
+## src/pilot_futility.py
+====================================================================================================
+"""4·8주 futility 판정용 국가 단위 잔류 분석.
+
+실행:
+    python -m src.pilot_futility --start 2026-11-08 --end 2026-11-29
+    python -m src.pilot_futility --week 2026-11-29 --label "모의 리허설"
+
+모형:
+    stay_country ~ arm + C(work_week) + C(country)  (선형확률모형)
+    작품×국가 클러스터 로버스트 SE, 95% 양측 CI.
+
+결과:
+    reports/pilot_futility_<마지막 주>.md
+    reports/pilot_futility_<마지막 주>.json
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from scipy import stats
+
+ROOT = Path(__file__).resolve().parents[1]
+PROCESSED = ROOT / "data" / "processed"
+REPORTS = ROOT / "reports"
+
+
+def load_outcomes(start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
+    weeks = pd.date_range(start, end, freq="7D")
+    frames = []
+    for week in weeks:
+        path = PROCESSED / f"pilot_outcomes_{week.date()}.csv"
+        if not path.exists():
+            raise SystemExit(
+                f"국가별 결과가 없다: {path}\n"
+                f"먼저 `python -m src.pilot_outcome --week {week.date()}`를 실행한다.")
+        frames.append(pd.read_csv(path, encoding="utf-8-sig"))
+    df = pd.concat(frames, ignore_index=True)
+    df["week"] = pd.to_datetime(df["week"])
+    df["outcome_week"] = pd.to_datetime(df["outcome_week"])
+    df["stay_country"] = pd.to_numeric(df["stay_country"], errors="coerce")
+    return df
+
+
+def fit_lpm(df: pd.DataFrame) -> dict:
+    """LPM + 작품×주·국가 고정효과, 작품×국가 클러스터 SE."""
+    d = df.copy()
+    d["is_treat"] = (d["arm"] == "treatment").astype(float)
+    d["work_week"] = (d["category"].astype(str) + "|" + d["key_norm"].astype(str)
+                      + "|" + d["week"].dt.strftime("%Y-%m-%d"))
+    d["cluster"] = d["work_week"] + "|" + d["country"].astype(str)
+
+    parts = [np.ones((len(d), 1)), d["is_treat"].to_numpy(dtype=float)[:, None]]
+    for col in ["work_week", "country"]:
+        dummies = pd.get_dummies(d[col], drop_first=True, dtype=float)
+        parts.append(dummies.to_numpy(dtype=float))
+    X = np.hstack(parts)
+    y = d["stay_country"].to_numpy(dtype=float)
+
+    beta, _, rank, _ = np.linalg.lstsq(X, y, rcond=None)
+    if rank < X.shape[1]:
+        print(f"경고: 설계행렬 rank {rank} < 열 {X.shape[1]}. pseudoinverse를 쓴다.")
+    XtX_inv = np.linalg.pinv(X.T @ X)
+    resid = y - X @ beta
+
+    meat = np.zeros((X.shape[1], X.shape[1]))
+    for idx in d.groupby("cluster", sort=False).indices.values():
+        score = X[idx].T @ resid[idx]
+        meat += np.outer(score, score)
+
+    n, k = X.shape
+    n_clusters = int(d["cluster"].nunique())
+    correction = 1.0
+    if n_clusters > 1 and n > k:
+        correction = (n_clusters / (n_clusters - 1)) * ((n - 1) / (n - k))
+    cov = correction * (XtX_inv @ meat @ XtX_inv)
+
+    arm = 1
+    se = float(np.sqrt(max(cov[arm, arm], 0.0)))
+    if se > 0 and n_clusters > 1:
+        tcrit = float(stats.t.ppf(0.975, n_clusters - 1))
+        p_value = float(2 * stats.t.sf(abs(beta[arm] / se), n_clusters - 1))
+    else:
+        tcrit = 1.96
+        p_value = float("nan")
+
+    lift = float(beta[arm]) * 100
+    ci_low = (float(beta[arm]) - tcrit * se) * 100
+    ci_high = (float(beta[arm]) + tcrit * se) * 100
+
+    treat = d[d["is_treat"] == 1]["stay_country"]
+    control = d[d["is_treat"] == 0]["stay_country"]
+    raw_diff = (float(treat.mean()) - float(control.mean())) * 100
+
+    return {
+        "n": int(n),
+        "n_clusters": n_clusters,
+        "n_work_weeks": int(d["work_week"].nunique()),
+        "n_countries": int(d["country"].nunique()),
+        "n_treat": int(len(treat)),
+        "n_control": int(len(control)),
+        "treat_rate": float(treat.mean()),
+        "control_rate": float(control.mean()),
+        "raw_diff_pp": raw_diff,
+        "lift_pp": lift,
+        "se_pp": se * 100,
+        "ci_low_pp": ci_low,
+        "ci_high_pp": ci_high,
+        "p_value": p_value,
+        "rank": int(rank),
+        "n_params": int(k),
+    }
+
+
+def decide(result: dict) -> tuple[str, str]:
+    lift = result["lift_pp"]
+    high = result["ci_high_pp"]
+    if not np.isfinite(lift) or not np.isfinite(high):
+        return "수동 검토", "추정값이 유한하지 않다."
+    if lift < 2.0 and high < 5.0:
+        return "중단", "조정 lift < 2pp이고 95% CI 상한 < 5pp다."
+    if lift < 2.0:
+        return "계속", "lift < 2pp이지만 95% CI가 5pp를 포함한다."
+    return "계속", "조정 lift ≥ 2pp다."
+
+
+def write_report(result: dict, start: pd.Timestamp, end: pd.Timestamp,
+                 label: str, out: Path) -> Path:
+    decision, reason = decide(result)
+    cluster_note = ""
+    if result["n_clusters"] == result["n"]:
+        cluster_note = ("- 이 표본에서는 작품×국가 조합이 모두 1회씩만 등장해 "
+                        "클러스터 SE가 행 단위 HC와 동일하다.")
+    report = f"""# 4·8주 futility 분석: {start.date()} ~ {end.date()}
+
+- 실행 모드: **{label}**
+- 모형: `stay_country ~ arm + C(work_week) + C(country)` 선형확률모형(OLS)
+- 표준오차: 작품×국가 클러스터 로버스트, 95% 양측 CI
+- 결과 파일: `{out.name}`, `{out.with_suffix('.json').name}`
+{cluster_note}
+
+> **해석 주의**: 모의 리허설은 실제 프로모션 집행 없이 배정과 분석 파이프라인만 검증한 것이다. 여기의 lift를 인과 효과로 해석하지 않는다.
+
+## 1. 데이터
+
+| 항목 | 값 |
+|---|---|
+| 배정 주 | {start.date()} ~ {end.date()} ({len(pd.date_range(start, end, freq='7D'))}주) |
+| 분석 행 | {result['n']:,} |
+| 작품×주 | {result['n_work_weeks']} |
+| 국가 | {result['n_countries']} |
+| 클러스터(작품×국가) | {result['n_clusters']:,} |
+| treatment / control | {result['n_treat']:,} / {result['n_control']:,} |
+| treatment 비율 | {result['n_treat'] / result['n']:.1%} |
+
+## 2. 결과
+
+| 지표 | 값 |
+|---|---|
+| 처치 잔류율 | {result['treat_rate']:.1%} |
+| 대조 잔류율 | {result['control_rate']:.1%} |
+| 원시 차이 | {result['raw_diff_pp']:+.2f}pp |
+| **조정 lift** | **{result['lift_pp']:+.2f}pp** |
+| 95% CI | [{result['ci_low_pp']:+.2f}, {result['ci_high_pp']:+.2f}]pp |
+| p값(양측) | {result['p_value']:.4f} |
+
+## 3. Futility 판정
+
+| 항목 | 값 |
+|---|---|
+| 판정 | **{decision}** |
+| 근거 | {reason} |
+
+- 판정 규칙: 조정 lift < 2.0pp **그리고** 95% CI 상한 < 5.0pp일 때 중단.
+- 이 결과는 `{label}` 기준이다. 실제 파일럿 판정에는 실제 집행 로그와 동결된 분석계획이 필요하다.
+
+## 4. 결정 로그
+
+| 날짜 | 시점 | lift | 95% CI | 판정 | 근거·비고 | 결정자 |
+|---|---|---|---|---|---|---|
+| {pd.Timestamp.today().date()} | {label} | {result['lift_pp']:+.2f}pp | [{result['ci_low_pp']:+.2f}, {result['ci_high_pp']:+.2f}] | {decision} | {reason} | 본인 |
+"""
+    out.write_text(report, encoding="utf-8")
+    payload = {
+        "start": str(start.date()),
+        "end": str(end.date()),
+        "label": label,
+        "model": "LPM: stay_country ~ arm + C(work_week) + C(country), cluster-robust SE",
+        "decision": decision,
+        "reason": reason,
+        **{k: (None if isinstance(v, float) and not np.isfinite(v) else v)
+           for k, v in result.items()},
+    }
+    out.with_suffix(".json").write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return out
+
+
+def main(start: str, end: str | None, label: str, out: Path | None) -> Path:
+    start_ts = pd.Timestamp(start)
+    end_ts = pd.Timestamp(end) if end else start_ts
+    if end_ts < start_ts:
+        raise SystemExit("--end가 --start보다 빠르다.")
+
+    df = load_outcomes(start_ts, end_ts)
+    observed = df[df["status"] == "ok"].copy()
+    if observed.empty:
+        raise SystemExit("관측된 결과가 없다. outcome 주의 국가 데이터를 확인한다.")
+    if set(observed["arm"].unique()) != {"treatment", "control"}:
+        raise SystemExit(f"arm 값이 이상하다: {observed['arm'].unique().tolist()}")
+
+    result = fit_lpm(observed)
+    out_path = out or REPORTS / f"pilot_futility_{end_ts.date()}.md"
+    write_report(result, start_ts, end_ts, label, out_path)
+
+    print(f"분석 {len(observed)}행, 클러스터 {result['n_clusters']}")
+    print(f"조정 lift {result['lift_pp']:+.2f}pp "
+          f"[{result['ci_low_pp']:+.2f}, {result['ci_high_pp']:+.2f}]")
+    print(f"판정: {decide(result)[0]} -> {out_path}")
+    return out_path
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="4·8주 futility 분석 (국가 단위 LPM)")
+    parser.add_argument("--start", required=True, help="첫 배정 주 YYYY-MM-DD")
+    parser.add_argument("--end", default=None, help="마지막 배정 주 YYYY-MM-DD")
+    parser.add_argument("--label", default="모의 리허설", help="실행 모드 표시")
+    parser.add_argument("--out", default=None, help="리포트 경로")
+    args = parser.parse_args()
+    main(args.start, args.end, args.label, Path(args.out) if args.out else None)
+
+
+====================================================================================================
+## src/pilot_outcome.py
+====================================================================================================
+"""배정별 국가 단위 잔류 결과(stay_country)를 계산한다.
+
+실행:
+    python -m src.pilot_outcome --week 2026-11-29
+
+입력:
+    data/processed/promo_assignment_<날짜>.csv
+    data/raw/all-weeks-countries.tsv
+
+결과:
+    data/processed/pilot_outcomes_<날짜>.csv
+
+결과 정의:
+    배정 주 W의 작품이 W+7일 같은 국가 Top 10에 같은 cat2·key_norm으로
+    있으면 1, 없으면 0. 다음 주 국가 파일 자체가 없으면 결측으로 둔다.
+"""
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from src.features import add_canonical_key, normalize_text
+
+ROOT = Path(__file__).resolve().parents[1]
+PROCESSED = ROOT / "data" / "processed"
+RAW = ROOT / "data" / "raw"
+
+
+def load_country_rows() -> pd.DataFrame:
+    """국가 Top 10에서 (주, 국가, cat2, key_norm) 유일 조합을 만든다."""
+    path = RAW / "all-weeks-countries.tsv"
+    if not path.exists():
+        raise SystemExit(f"국가 원본이 없다: {path}")
+
+    c = pd.read_csv(path, sep="\t")
+    c["week"] = pd.to_datetime(c["week"])
+    c = add_canonical_key(c)
+    c = (c[["week", "country_iso2", "cat2", "key_norm"]]
+         .dropna(subset=["country_iso2", "cat2", "key_norm"])
+         .drop_duplicates())
+    return c
+
+
+def compute_outcomes(assignments: pd.DataFrame, countries: pd.DataFrame) -> pd.DataFrame:
+    """배정 행마다 다음 주 같은 국가의 잔류 여부를 붙인다."""
+    a = assignments.copy()
+    a["week"] = pd.to_datetime(a["week"])
+    a["cat2"] = a["category"].str.split(" ").str[0]
+    a["outcome_week"] = a["week"] + pd.Timedelta(days=7)
+    if "key_norm" not in a.columns:
+        a["key_norm"] = normalize_text(a["key"])
+
+    nxt = countries.rename(columns={"week": "outcome_week"})
+    nxt["stay_country"] = 1
+    merged = a.merge(
+        nxt[["outcome_week", "country_iso2", "cat2", "key_norm", "stay_country"]],
+        left_on=["outcome_week", "country", "cat2", "key_norm"],
+        right_on=["outcome_week", "country_iso2", "cat2", "key_norm"],
+        how="left",
+    ).drop(columns=["country_iso2"])
+
+    country_weeks = (countries[["week", "country_iso2"]]
+                     .drop_duplicates()
+                     .rename(columns={"week": "outcome_week",
+                                      "country_iso2": "country"}))
+    country_weeks["country_week_present"] = True
+    merged = merged.merge(country_weeks, on=["outcome_week", "country"], how="left")
+
+    merged["status"] = np.where(
+        merged["country_week_present"].fillna(False), "ok", "missing_country_week")
+    merged["stay_country"] = merged["stay_country"].fillna(0).astype(int)
+    merged.loc[merged["status"] != "ok", "stay_country"] = pd.NA
+    merged["stay_country"] = merged["stay_country"].astype("Int64")
+
+    cols = ["assignment_id", "week", "outcome_week", "category", "key", "key_norm",
+            "country", "arm", "placement", "prob", "model_version",
+            "stay_country", "status"]
+    out = merged[cols].sort_values(["week", "country", "category", "key"]).reset_index(drop=True)
+
+    if out["assignment_id"].duplicated().any():
+        raise SystemExit("결과에 assignment_id 중복이 생겼다. 조인 키를 확인한다.")
+    if len(out) != len(assignments):
+        raise SystemExit(f"행 수가 배정({len(assignments)})과 결과({len(out)})가 다르다.")
+    return out
+
+
+def main(week: str, assignment_path: Path | None = None) -> Path:
+    target = pd.Timestamp(week)
+    path = assignment_path or PROCESSED / f"promo_assignment_{target.date()}.csv"
+    if not path.exists():
+        raise SystemExit(
+            f"배정 CSV가 없다: {path}\n"
+            f"먼저 `python -m src.assign --week {target.date()} --seed 42`를 실행한다.")
+
+    assignments = pd.read_csv(path, encoding="utf-8-sig")
+    if pd.to_datetime(assignments["week"]).nunique() != 1:
+        raise SystemExit("배정 CSV에 여러 주가 섞여 있다. 주별 파일을 따로 쓴다.")
+
+    countries = load_country_rows()
+    out = compute_outcomes(assignments, countries)
+
+    out_path = PROCESSED / f"pilot_outcomes_{target.date()}.csv"
+    out.to_csv(out_path, index=False, encoding="utf-8-sig")
+
+    status = out["status"].value_counts()
+    ok = out[out["status"] == "ok"]
+    print(f"{target.date()} 국가별 결과 {len(out)}행 -> {out_path}")
+    print(f"  결측 {int(status.get('missing_country_week', 0))}행 / "
+          f"관측 {len(ok)}행, 잔류율 {ok['stay_country'].mean():.1%}")
+    print(f"  outcome week 최대 {out['outcome_week'].max().date()}")
+    return out_path
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="배정별 국가 단위 잔류 결과 계산")
+    parser.add_argument("--week", required=True, help="배정 주 YYYY-MM-DD")
+    parser.add_argument("--assignment", default=None, help="배정 CSV 경로 (기본: 주별 파일)")
+    args = parser.parse_args()
+    main(args.week, Path(args.assignment) if args.assignment else None)
+
+
+====================================================================================================
+## src/score_latest.py
+====================================================================================================
+"""최신 주 Top 10 작품의 다음 주 잔류 확률을 배치로 계산한다.
+
+실행:
+    python -m src.score_latest                    # 가장 최근 주
+    python -m src.score_latest --week 2026-12-06  # 특정 주
+    python -m src.score_latest --no-upload        # Supabase 업로드 생략
+
+결과: data/processed/stay_scores_<날짜>.csv, Supabase netflix_weekly_scores
+운영 모델: v3 랜덤포레스트 + Platt 확률 보정 (models/stay_rf_v3_calibrated.joblib)
+"""
+import argparse
+from pathlib import Path
+
+import joblib
+import pandas as pd
+
+from src.features import build_enriched_data, build_matrix, load_raw_data
+from src.modeling import band_of, model_version, predict_prob
+from src.store import StoreError, StoreNotConfigured, upload_run, upload_scores
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_MODEL = ROOT / "models" / "stay_rf_v3_calibrated.joblib"
+
+
+def load_scoring_data(raw_dir: Path) -> pd.DataFrame:
+    """원본에서 고도화 데이터를 만들고 마지막 주까지 남긴다."""
+    g_raw, c_raw = load_raw_data(raw_dir)
+    return build_enriched_data(g_raw, c_raw, drop_last_week=False)
+
+
+def main(week: str | None = None, upload: bool = True,
+         model_path: Path = DEFAULT_MODEL) -> Path:
+    if not model_path.exists():
+        raise SystemExit(
+            f"모델 파일이 없다: {model_path}\n"
+            "먼저 `python -m src.calibrate`로 v3 보정 모델을 만든다.")
+    bundle = joblib.load(model_path)
+    version = model_version(bundle)
+    if version == "unknown":
+        version = model_path.stem.removeprefix("stay_")
+    g = load_scoring_data(ROOT / "data" / "raw")
+
+    target = pd.Timestamp(week) if week else g["week"].max()
+    cur = g[g["week"] == target].copy()
+    if cur.empty:
+        raise SystemExit(
+            f"{target.date()} 주 데이터가 없다. 사용 가능한 마지막 주: {g['week'].max().date()}")
+
+    cur["prob"] = predict_prob(bundle, build_matrix(cur, bundle))
+    cur["band"] = cur["prob"].map(band_of)
+    cur["model_version"] = version
+
+    cols = ["week", "category", "weekly_rank", "show_title", "season_title",
+            "n_countries", "weekly_views", "prob", "band", "model_version"]
+    out = cur[cols].sort_values(["category", "weekly_rank"]).reset_index(drop=True)
+
+    out_path = ROOT / "data" / "processed" / f"stay_scores_{target.date()}.csv"
+    out.to_csv(out_path, index=False, encoding="utf-8-sig")
+
+    print(f"{target.date()} 주 {len(out)}개 작품 채점 ({version}) -> {out_path}")
+    print(out["band"].value_counts().reindex(["안정", "경계", "위험"]).to_string())
+
+    if upload:
+        try:
+            upload_scores(out, target, version)
+            upload_run(out, target, version)
+            print(f"Supabase 업로드 완료 ({version})")
+        except StoreNotConfigured as exc:
+            print(f"Supabase 업로드 생략: {exc}")
+        except StoreError as exc:
+            print(f"Supabase 업로드 실패(CSV는 저장됨): {exc}")
+    print("\n위험 상위 5 (프로모션 제외 후보):")
+    for _, r in out.nsmallest(5, "prob").iterrows():
+        print(f"  {r['category']} {int(r['weekly_rank'])}위 {r['show_title']} "
+              f"({r['prob']:.1%}, {r['band']})")
+    return out_path
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="최신 주 잔류 확률 배치 채점")
+    parser.add_argument("--week", default=None, help="YYYY-MM-DD (기본: 최신 주)")
+    parser.add_argument("--no-upload", action="store_true", help="Supabase 업로드 생략")
+    parser.add_argument("--model", default=str(DEFAULT_MODEL),
+                        help="모델 bundle 경로 (기본: v3 보정 모델)")
+    args = parser.parse_args()
+    main(args.week, upload=not args.no_upload, model_path=Path(args.model))
+
+
+====================================================================================================
+## src/store.py
+====================================================================================================
+"""주간 채점 결과를 Supabase(PostgREST)에 저장하고 조회한다.
+
+설정은 환경 변수 또는 `.streamlit/secrets.toml`에서 읽는다.
+    SUPABASE_URL          (기본값: 프로젝트 URL)
+    SUPABASE_ANON_KEY     읽기 전용 키 (대시보드)
+    SUPABASE_SERVICE_KEY  쓰기 키 (배치). RLS를 우회하므로 배포 서버에 두지 않는다.
+"""
+from __future__ import annotations
+
+import os
+import tomllib
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_URL = "https://cqnscrbnetcxbzktyliv.supabase.co"
+SCORES_TABLE = "netflix_weekly_scores"
+RUNS_TABLE = "netflix_scoring_runs"
+PAGE_SIZE = 1000
+TIMEOUT = 20
+
+SCORE_COLUMNS = ["week", "category", "weekly_rank", "show_title", "season_title",
+                 "n_countries", "weekly_views", "prob", "band", "model_version"]
+
+
+class StoreError(RuntimeError):
+    """Supabase 요청이 실패했을 때."""
+
+
+class StoreNotConfigured(StoreError):
+    """필요한 키가 없을 때."""
+
+
+def _secrets() -> dict:
+    path = ROOT / ".streamlit" / "secrets.toml"
+    if not path.exists():
+        return {}
+    try:
+        with path.open("rb") as f:
+            return tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+
+
+def _get(name: str, secrets: dict) -> str | None:
+    return os.environ.get(name) or secrets.get(name)
+
+
+def _url(secrets: dict) -> str:
+    return (_get("SUPABASE_URL", secrets) or DEFAULT_URL).rstrip("/")
+
+
+def _headers(key: str) -> dict:
+    return {"apikey": key, "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json"}
+
+
+def read_config() -> tuple[str, str]:
+    secrets = _secrets()
+    key = _get("SUPABASE_ANON_KEY", secrets) or _get("SUPABASE_SERVICE_KEY", secrets)
+    if not key:
+        raise StoreNotConfigured(
+            "SUPABASE_ANON_KEY가 없다. .streamlit/secrets.toml 또는 환경 변수에 넣어라.")
+    return _url(secrets), key
+
+
+def write_config() -> tuple[str, str]:
+    secrets = _secrets()
+    key = _get("SUPABASE_SERVICE_KEY", secrets)
+    if not key:
+        raise StoreNotConfigured(
+            "SUPABASE_SERVICE_KEY가 없다. .streamlit/secrets.toml 또는 환경 변수에 넣어라.")
+    return _url(secrets), key
+
+
+def _post(table: str, params: dict, payload: list[dict]) -> None:
+    url, key = write_config()
+    try:
+        resp = requests.post(
+            f"{url}/rest/v1/{table}",
+            params=params,
+            json=payload,
+            headers={**_headers(key), "Prefer": "resolution=merge-duplicates,return=minimal"},
+            timeout=TIMEOUT,
+        )
+        resp.raise_for_status()
+    except requests.RequestException as exc:
+        detail = getattr(exc.response, "text", "") or str(exc)
+        raise StoreError(f"{table} 업로드 실패: {detail[:300]}") from exc
+
+
+def upload_scores(scores: pd.DataFrame, week, model_version: str) -> None:
+    """한 주 채점 결과를 주차·작품 기준으로 덮어쓴다."""
+    records = []
+    for row in scores.to_dict("records"):
+        views = row.get("weekly_views")
+        season = row.get("season_title")
+        records.append({
+            "week": str(pd.Timestamp(row["week"]).date()),
+            "category": row["category"],
+            "weekly_rank": int(row["weekly_rank"]),
+            "show_title": row["show_title"],
+            "season_title": "" if pd.isna(season) else str(season),
+            "n_countries": int(row["n_countries"]),
+            "weekly_views": None if pd.isna(views) else int(views),
+            "prob": float(row["prob"]),
+            "band": row["band"],
+            "model_version": model_version,
+        })
+    _post(SCORES_TABLE,
+          {"on_conflict": "week,category,show_title,season_title"},
+          records)
+
+
+def upload_run(scores: pd.DataFrame, week, model_version: str) -> None:
+    """채점 실행 요약을 주차당 1행으로 덮어쓴다."""
+    counts = scores["band"].value_counts()
+    payload = [{
+        "week": str(pd.Timestamp(week).date()),
+        "row_count": int(len(scores)),
+        "n_risk": int(counts.get("위험", 0)),
+        "n_edge": int(counts.get("경계", 0)),
+        "n_stable": int(counts.get("안정", 0)),
+        "model_version": model_version,
+    }]
+    _post(RUNS_TABLE, {"on_conflict": "week"}, payload)
+
+
+def fetch_scores(url: str | None = None, key: str | None = None) -> pd.DataFrame:
+    """전체 주간 채점 결과를 최신 주부터 가져온다. 키가 없으면 StoreNotConfigured.
+
+    url·key를 넘기면 그 값을 쓴다(Streamlit `st.secrets` 연동용). 없으면 환경 변수/파일에서 읽는다.
+    """
+    if not url or not key:
+        cfg_url, cfg_key = read_config()
+        url = url or cfg_url
+        key = key or cfg_key
+    rows: list[dict] = []
+    offset = 0
+    try:
+        while offset < 50000:
+            resp = requests.get(
+                f"{url}/rest/v1/{SCORES_TABLE}",
+                params={
+                    "select": ",".join(SCORE_COLUMNS),
+                    "order": "week.desc,category.asc,weekly_rank.asc",
+                    "limit": PAGE_SIZE,
+                    "offset": offset,
+                },
+                headers=_headers(key),
+                timeout=TIMEOUT,
+            )
+            resp.raise_for_status()
+            batch = resp.json()
+            rows.extend(batch)
+            if len(batch) < PAGE_SIZE:
+                break
+            offset += PAGE_SIZE
+    except requests.RequestException as exc:
+        detail = getattr(exc.response, "text", "") or str(exc)
+        raise StoreError(f"채점 결과 조회 실패: {detail[:300]}") from exc
+
+    df = pd.DataFrame(rows, columns=SCORE_COLUMNS)
+    if df.empty:
+        return df
+    df["week"] = pd.to_datetime(df["week"])
+    df["weekly_rank"] = df["weekly_rank"].astype(int)
+    df["n_countries"] = df["n_countries"].astype(int)
+    df["weekly_views"] = pd.to_numeric(df["weekly_views"], errors="coerce")
+    df["prob"] = df["prob"].astype(float)
+    df["season_title"] = df["season_title"].fillna("")
+    return df
+
+
+====================================================================================================
+## src/targets.py
+====================================================================================================
+"""경계(0.3~0.7) 작품에서 프로모션 후보 목록을 만든다.
+
+실행:
+    python -m src.targets                    # 최신 채점 CSV
+    python -m src.targets --week 2026-12-06  # 특정 주
+    python -m src.targets --top 5            # 콘솔에 상위 5개만 표시
+
+산출물:
+    data/processed/promo_targets_<날짜>.csv
+
+정렬 기준은 0.5에 가까운 순(가장 불확실한 작품)이다. 잔류 확률이
+낮을수록 개입 여지가 크다는 뜻은 아니므로, 확률 자체는 참고값으로 둔다.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+PROCESSED = ROOT / "data" / "processed"
+LOW, HIGH = 0.3, 0.7
+
+
+def select_targets(scores: pd.DataFrame, low: float = LOW, high: float = HIGH,
+                   top: int | None = None) -> pd.DataFrame:
+    """경계 구간 작품을 0.5에 가까운 순으로 고른다."""
+    df = scores[(scores["prob"] >= low) & (scores["prob"] < high)].copy()
+    df["season_title"] = df["season_title"].fillna("").astype(str).replace("N/A", "")
+    df["distance_to_0_5"] = (df["prob"] - 0.5).abs()
+    df = df.sort_values(["distance_to_0_5", "prob", "category", "weekly_rank"],
+                        ascending=[True, True, True, True]).reset_index(drop=True)
+    df["priority"] = range(1, len(df) + 1)
+    if top is not None:
+        df = df.head(top).copy()
+
+    cols = ["week", "priority", "category", "weekly_rank", "show_title", "season_title",
+            "prob", "band", "n_countries", "weekly_views", "distance_to_0_5"]
+    if "model_version" in df.columns:
+        cols.append("model_version")
+    return df[cols]
+
+
+def score_path(week: pd.Timestamp) -> Path:
+    return PROCESSED / f"stay_scores_{week.date()}.csv"
+
+
+def latest_score_path() -> Path:
+    weeks = []
+    for path in PROCESSED.glob("stay_scores_*.csv"):
+        m = re.fullmatch(r"stay_scores_(\d{4}-\d{2}-\d{2})\.csv", path.name)
+        if m:
+            weeks.append(pd.Timestamp(m.group(1)))
+    if not weeks:
+        raise SystemExit("채점 CSV가 없다. 먼저 `python -m src.score_latest`를 실행한다.")
+    return score_path(max(weeks))
+
+
+def write_targets(scores: pd.DataFrame, top: int | None = None) -> Path:
+    """후보 목록을 CSV로 저장하고 경로를 돌려준다. 경계가 없으면 헤더만 저장한다."""
+    targets = select_targets(scores, top=top)
+    week = pd.Timestamp(scores["week"].iloc[0]).date()
+    path = PROCESSED / f"promo_targets_{week}.csv"
+    targets.to_csv(path, index=False, encoding="utf-8-sig")
+    return path
+
+
+def load_scores(path: Path) -> pd.DataFrame:
+    if not path.exists():
+        m = re.fullmatch(r"stay_scores_(\d{4}-\d{2}-\d{2})\.csv", path.name)
+        hint = f"\n먼저 `python -m src.score_latest --week {m.group(1)}`를 실행한다." if m else ""
+        raise SystemExit(f"채점 CSV가 없다: {path}{hint}")
+    df = pd.read_csv(path, encoding="utf-8-sig")
+    df["week"] = pd.to_datetime(df["week"])
+    return df
+
+
+def main(week: str | None = None, scores_path: str | None = None,
+         top: int | None = None) -> Path:
+    if scores_path:
+        path = Path(scores_path)
+    elif week:
+        path = score_path(pd.Timestamp(week))
+    else:
+        path = latest_score_path()
+
+    scores = load_scores(path)
+    all_targets = select_targets(scores)
+    targets = all_targets.head(top) if top else all_targets
+    out = write_targets(scores)
+    week_label = pd.Timestamp(scores["week"].iloc[0]).date()
+
+    print(f"{week_label} 프로모션 후보 {len(all_targets)}개 -> {out}")
+    if targets.empty:
+        print("  경계(0.3~0.7) 작품 없음")
+    else:
+        if top:
+            print(f"  콘솔 표시: 상위 {len(targets)}개")
+        for _, r in targets.iterrows():
+            print(f"  {r['priority']}순위 {r['category']} {int(r['weekly_rank'])}위 "
+                  f"{r['show_title']} ({r['prob']:.1%})")
+    return out
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="경계 구간 프로모션 후보 목록")
+    parser.add_argument("--week", default=None, help="YYYY-MM-DD (기본: 최신 CSV)")
+    parser.add_argument("--scores", default=None, help="채점 CSV 경로")
+    parser.add_argument("--top", type=int, default=None, help="콘솔에 표시할 상위 N개 (저장 파일은 전체)")
+    args = parser.parse_args()
+    main(args.week, args.scores, args.top)
+
+
+====================================================================================================
+## app/app.py
+====================================================================================================
+"""넷플릭스 Top 10 잔류 예측 대시보드.
+
+실행: streamlit run app/app.py
+"""
+import sys
+from pathlib import Path
+
+import joblib
+import matplotlib.font_manager as fm
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.store import StoreError, StoreNotConfigured, fetch_scores  # noqa: E402
+
+st.set_page_config(
+    page_title="넷플릭스 Top 10 잔류 예측",
+    page_icon=":material/movie:",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
+
+# 로컬(Windows)은 맑은 고딕, 배포 서버(Linux)는 packages.txt로 설치한 나눔고딕을 쓴다.
+_available = {f.name for f in fm.fontManager.ttflist}
+for _font in ("Malgun Gothic", "NanumGothic", "AppleGothic"):
+    if _font in _available:
+        plt.rcParams["font.family"] = _font
+        break
+plt.rcParams.update({
+    "axes.unicode_minus": False,
+    "figure.facecolor": "#181818",
+    "axes.facecolor": "#181818",
+    "savefig.facecolor": "#181818",
+    "text.color": "#FFFFFF",
+    "axes.labelcolor": "#B3B3B3",
+    "xtick.color": "#B3B3B3",
+    "ytick.color": "#B3B3B3",
+})
+
+CATEGORIES = ["Films (English)", "Films (Non-English)", "TV (English)", "TV (Non-English)"]
+CATEGORY_LABELS = {
+    "Films (English)": "Films · EN",
+    "Films (Non-English)": "Films · Non-EN",
+    "TV (English)": "TV · EN",
+    "TV (Non-English)": "TV · Non-EN",
+}
+
+BANDS = {
+    "위험": (":material/error:", "red", "이탈 예상 — 프로모션 효율이 낮습니다. 자원을 신작·경계 구간으로 옮기세요."),
+    "경계": (":material/warning:", "orange", "프로모션 집중 구간 — 홈 노출·SNS 프로모션 1순위 후보입니다."),
+    "안정": (":material/check_circle:", "green", "개입 불필요 — 자연 유지가 기대됩니다. 자원을 다른 작품에 쓰세요."),
+}
+BAND_COLORS = {"위험(<0.3)": "#E50914", "경계(0.3~0.7)": "#E87C03", "안정(>0.7)": "#46D369"}
+
+
+def style_axes(fig, ax):
+    """차트를 Netflix 다크 캔버스(#181818)에 맞춘다."""
+    fig.patch.set_facecolor("#181818")
+    ax.set_facecolor("#181818")
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    for name in ("left", "bottom"):
+        ax.spines[name].set_color("#404040")
+    ax.tick_params(colors="#B3B3B3", labelsize=9)
+    ax.xaxis.label.set_color("#B3B3B3")
+    ax.yaxis.label.set_color("#B3B3B3")
+    ax.grid(axis="y", color="#2F2F2F", linewidth=0.8)
+    ax.set_axisbelow(True)
+
+
+def band_of(prob):
+    if prob < 0.3:
+        return "위험"
+    if prob < 0.7:
+        return "경계"
+    return "안정"
+
+
+@st.cache_resource
+def load_bundle():
+    return joblib.load(ROOT / "models" / "stay_logistic.joblib")
+
+
+@st.cache_data(ttl="5m")
+def load_weekly_scores():
+    try:
+        url = st.secrets.get("SUPABASE_URL")
+        key = st.secrets.get("SUPABASE_ANON_KEY")
+    except Exception:
+        url, key = None, None
+    return fetch_scores(url, key)
+
+
+@st.cache_data
+def load_data():
+    df = pd.read_csv(ROOT / "data" / "processed" / "top10_global_labeled.csv")
+    df["week"] = pd.to_datetime(df["week"])
+    df["log_views"] = np.log1p(df["weekly_views"])
+    return df
+
+
+@st.cache_data
+def validation_with_prob():
+    bundle = load_bundle()
+    model, scaler = bundle["model"], bundle["scaler"]
+    num_cols, dummy_cols = bundle["num_cols"], bundle["dummy_cols"]
+
+    df = load_data()
+    Xn = scaler.transform(df[num_cols])
+    dum = pd.get_dummies(df["category"], drop_first=True).reindex(
+        columns=dummy_cols, fill_value=0)
+    df["prob"] = model.predict_proba(np.hstack([Xn, dum.to_numpy()]))[:, 1]
+
+    valid = df[df["week"] > bundle["train_end"]].copy()
+    bands = pd.cut(valid["prob"], bins=[0, 0.3, 0.7, 1.0],
+                   labels=["위험(<0.3)", "경계(0.3~0.7)", "안정(>0.7)"])
+    table = valid.groupby(bands, observed=True)["stay"].agg(["count", "mean"])
+    table["share"] = table["count"] / len(valid)
+    return df, table
+
+
+def predict_prob(rank, views, n_countries, category):
+    bundle = load_bundle()
+    model, scaler = bundle["model"], bundle["scaler"]
+    num_cols, dummy_cols = bundle["num_cols"], bundle["dummy_cols"]
+
+    row = pd.DataFrame([{"weekly_rank": rank, "log_views": np.log1p(views),
+                         "n_countries": n_countries, "category": category}])
+    Xn = scaler.transform(row[num_cols])
+    dum = pd.get_dummies(row["category"], drop_first=True).reindex(
+        columns=dummy_cols, fill_value=0)
+    return float(model.predict_proba(np.hstack([Xn, dum.to_numpy()]))[:, 1][0])
+
+
+def render_prediction_tab():
+    input_col, result_col = st.columns([1.05, 1], gap="large")
+
+    with input_col:
+        with st.container(border=True, height="stretch"):
+            st.subheader("작품 조건", icon=":material/tune:")
+            st.caption("카테고리와 이번 주 성과를 입력하면 다음 주 잔류 확률을 계산합니다.")
+            category = st.segmented_control(
+                "카테고리",
+                CATEGORIES,
+                default=CATEGORIES[0],
+                required=True,
+                format_func=lambda value: CATEGORY_LABELS[value],
+                help="영화/시리즈와 영어/비영어 조합입니다.",
+                width="stretch",
+                wrap=True,
+                key="category",
+            ) or CATEGORIES[0]
+
+            rank_col, country_col = st.columns(2)
+            with rank_col:
+                rank = st.slider("이번 주 순위", 1, 10, 5)
+            with country_col:
+                n_countries = st.slider("Top 10 국가 수", 0, 94, 30)
+
+            views = st.number_input(
+                "주간 조회수 (회)",
+                min_value=100_000,
+                max_value=100_000_000,
+                value=5_000_000,
+                step=500_000,
+                format="%d",
+            )
+            st.caption(f"약 {views / 10_000:.0f}만 회")
+
+    prob = predict_prob(rank, views, n_countries, category)
+    band = band_of(prob)
+    icon, color, action = BANDS[band]
+
+    with result_col:
+        with st.container(border=True, height="stretch"):
+            st.subheader("예측 결과", icon=":material/insights:")
+            result_col1, result_col2 = st.columns(2)
+            result_col1.metric("잔류 확률", f"{prob:.1%}")
+            result_col2.metric("구간", band)
+            st.badge(f"{band} 구간", icon=icon, color=color)
+            st.markdown(action)
+            st.caption("이 확률은 개입 없는 자연 잔류 확률입니다.")
+
+    st.space("medium")
+    with st.container(border=True):
+        st.subheader("검증 2026: 확률 구간별 실제 잔류율", icon=":material/bar_chart:")
+        st.caption("계산기 모델(v1 로지스틱) 기준 검증 1,920행의 구간별 실제 잔류율입니다.")
+        df, table = validation_with_prob()
+        fig, ax = plt.subplots(figsize=(10, 3.4))
+        ax.bar(table.index, table["mean"], color=[BAND_COLORS[i] for i in table.index], width=0.6)
+        for i, (v, n) in enumerate(zip(table["mean"], table["count"])):
+            ax.text(i, v + 0.02, f"{v:.1%}\n({n:,}행)", ha="center", va="bottom",
+                    fontsize=9, color="#FFFFFF")
+        ax.set_ylim(0, 1.08)
+        ax.set_ylabel("실제 잔류율")
+        style_axes(fig, ax)
+        fig.tight_layout()
+        st.pyplot(fig, alt="검증 2026에서 위험 구간은 23%, 경계 41%, 안정 89%가 실제로 잔류했다")
+        plt.close(fig)
+
+    with st.expander("순위별 잔류율 보기", icon=":material/show_chart:"):
+        rate = df.groupby("weekly_rank")["stay"].mean()
+        fig2, ax2 = plt.subplots(figsize=(10, 3.2))
+        ax2.plot(rate.index, rate.values, marker="o", color="#E50914",
+                 linewidth=2, markersize=4)
+        ax2.set_xticks(range(1, 11))
+        ax2.set_xlabel("이번 주 순위")
+        ax2.set_ylabel("잔류율")
+        ax2.set_ylim(0, 1.05)
+        for x, y in zip(rate.index, rate.values):
+            ax2.text(x, y + 0.03, f"{y:.0%}", ha="center", fontsize=8, color="#B3B3B3")
+        style_axes(fig2, ax2)
+        fig2.tight_layout()
+        st.pyplot(fig2, alt="1위 잔류율은 약 98%이고 10위로 갈수록 20%까지 내려간다")
+        plt.close(fig2)
+
+    st.caption("데이터: Netflix Top 10 (2026-12-14 다운로드) · 모델: `models/stay_logistic.joblib` · "
+               "예측은 카테고리 평균 패턴 기준이라 팬덤형 작품은 과소평가될 수 있습니다(4.0 KPop 사례).")
+
+
+def render_weekly_tab():
+    st.subheader("주간 배치 채점 결과", icon=":material/table_chart:")
+    st.caption("`python -m src.score_latest`가 Supabase에 올린 주차별 채점 결과입니다.")
+
+    try:
+        df = load_weekly_scores()
+    except StoreNotConfigured:
+        st.info("`.streamlit/secrets.toml`에 `SUPABASE_ANON_KEY`를 넣으면 이 탭에 주간 결과가 표시됩니다.",
+                title="Supabase 읽기 키가 없습니다", icon=":material/key_off:")
+        return
+    except StoreError as exc:
+        st.error(f"Supabase 조회에 실패했습니다: {exc}",
+                 title="조회 실패", icon=":material/cloud_off:")
+        return
+
+    if df.empty:
+        st.info("`python -m src.score_latest`를 실행해 첫 주를 올려 보세요.",
+                title="업로드된 결과가 없습니다", icon=":material/inbox:")
+        return
+
+    weeks = sorted(df["week"].dt.date.unique(), reverse=True)
+    picked = st.selectbox("주차", weeks, format_func=lambda d: d.strftime("%Y-%m-%d"),
+                          key="weekly_week")
+    cur = df[df["week"].dt.date == picked].copy()
+    counts = cur["band"].value_counts()
+
+    with st.grid(4):
+        st.metric("작품 수", f"{len(cur)}개", border=True)
+        st.metric("위험", f"{counts.get('위험', 0)}개", border=True)
+        st.metric("경계", f"{counts.get('경계', 0)}개", border=True)
+        st.metric("안정", f"{counts.get('안정', 0)}개", border=True)
+
+    with st.container(horizontal=True):
+        st.badge(f"모델 {cur['model_version'].iloc[0]}", color="gray")
+        st.badge("자연 잔류 확률", color="gray")
+
+    table = cur[["category", "weekly_rank", "show_title", "season_title",
+                 "n_countries", "weekly_views", "prob", "band"]].copy()
+    table["season_title"] = table["season_title"].replace("", "-")
+    st.dataframe(
+        table,
+        hide_index=True,
+        column_config={
+            "category": st.column_config.TextColumn("카테고리"),
+            "weekly_rank": st.column_config.NumberColumn("순위", format="%d"),
+            "show_title": st.column_config.TextColumn("작품"),
+            "season_title": st.column_config.TextColumn("시즌"),
+            "n_countries": st.column_config.NumberColumn("국가 수", format="%d"),
+            "weekly_views": st.column_config.NumberColumn("주간 조회수", format="localized"),
+            "prob": st.column_config.ProgressColumn(
+                "잔류 확률", min_value=0.0, max_value=1.0, format="percent"),
+            "band": st.column_config.TextColumn("구간"),
+        },
+        alt=f"{picked} 주 작품별 잔류 확률과 위험·경계·안정 구간",
+    )
+
+    csv = cur.drop(columns=["model_version"]).to_csv(index=False)
+    st.download_button(
+        "CSV 내려받기",
+        data=csv.encode("utf-8-sig"),
+        file_name=f"stay_scores_{picked}.csv",
+        mime="text/csv",
+        icon=":material/download:",
+    )
+
+
+st.badge("NETFLIX", color="red", icon=":material/play_circle:")
+st.title("Top 10 잔류 예측")
+st.caption("이번 주 글로벌 Top 10 작품이 다음 주에도 같은 카테고리 Top 10에 남을 확률을 예측합니다.")
+
+with st.container(horizontal=True):
+    st.badge("로지스틱 회귀 v1", color="gray")
+    st.badge("검증 AUC 0.834", color="gray")
+    st.badge("관측 기반", color="gray")
+
+st.space("small")
+tab_pred, tab_weekly = st.tabs(
+    [":material/movie: 잔류 예측", ":material/bar_chart: 주간 채점"],
+    key="main_tabs",
+    on_change="rerun",
+)
+if tab_pred.open:
+    render_prediction_tab()
+if tab_weekly.open:
+    render_weekly_tab()
+
+
+====================================================================================================
+## scripts/register_weekly_task.ps1
+====================================================================================================
+# 주간 실행 작업을 Windows 작업 스케줄러에 등록한다.
+#
+# 미리보기만 하려면:
+#   powershell -ExecutionPolicy Bypass -File scripts\register_weekly_task.ps1
+# 실제 등록(관리자 PowerShell):
+#   powershell -ExecutionPolicy Bypass -File scripts\register_weekly_task.ps1 -Execute
+param(
+    [ValidateSet("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")]
+    [string]$Day = "Wednesday",
+    [string]$Time = "09:00",
+    [string]$TaskName = "NetflixTop10Weekly",
+    [switch]$Execute
+)
+
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+$runner = Join-Path $root "scripts\run_weekly.ps1"
+
+if (-not (Test-Path -LiteralPath $runner)) {
+    throw "실행 스크립트가 없다: $runner"
+}
+
+$action = New-ScheduledTaskAction `
+    -Execute "powershell.exe" `
+    -Argument "-ExecutionPolicy Bypass -File `"$runner`"" `
+    -WorkingDirectory $root
+$trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek $Day -At $Time
+
+Write-Host "작업 이름: $TaskName"
+Write-Host "실행: powershell.exe -ExecutionPolicy Bypass -File `"$runner`""
+Write-Host "일정: 매주 $Day $Time"
+
+if (-not $Execute) {
+    Write-Host "미리보기만 했다. 등록하려면 -Execute를 붙여 관리자 PowerShell에서 실행한다."
+    exit 0
+}
+
+Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger `
+    -Description "넷플릭스 Top10 원본 다운로드·잔류 배치 채점·모니터링" -Force | Out-Null
+Write-Host "등록 완료. 확인: Get-ScheduledTask -TaskName $TaskName"
+
+
+====================================================================================================
+## scripts/run_weekly.ps1
+====================================================================================================
+# 주간 원본 다운로드 + 배치 채점(업로드 포함) + 모니터링 + 정적 대시보드. Windows 작업 스케줄러에서 호출한다.
+# 사용: powershell -ExecutionPolicy Bypass -File scripts\run_weekly.ps1
+#       powershell -ExecutionPolicy Bypass -File scripts\run_weekly.ps1 -Week 2026-12-06
+#       powershell -ExecutionPolicy Bypass -File scripts\run_weekly.ps1 -NoFetch  # 원본 다운로드 생략
+# 새 주가 없으면 예전 주를 다시 채점하지 않고 종료 코드 3으로 끝난다. 재채점은 -Week로 명시한다.
+param(
+    [string]$Week = "",
+    [switch]$NoFetch
+)
+
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+$python = Join-Path $root ".venv\Scripts\python.exe"
+$logDir = Join-Path $root "reports"
+$log = Join-Path $logDir "monitoring.log"
+
+if (-not (Test-Path -LiteralPath $python)) {
+    throw "가상환경 파이썬이 없다: $python"
+}
+if (-not (Test-Path -LiteralPath $logDir)) {
+    New-Item -ItemType Directory -Path $logDir | Out-Null
+}
+
+$weekArgs = @()
+if ($Week) { $weekArgs += @("--week", $Week) }
+
+Push-Location $root
+try {
+    # 0) 원본 TSV 새로 내려받기 (실패하면 기존 파일 유지, 배치 중단)
+    if (-not $NoFetch) {
+        & $python -m src.fetch_raw 2>&1 | Tee-Object -FilePath $log -Append
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
+
+    # 0-1) 최신 원본 주가 이미 채점돼 있으면 다시 채점·업로드하지 않는다.
+    if (-not $Week) {
+        $latestRaw = (Import-Csv -LiteralPath (Join-Path $root "data\raw\all-weeks-global.tsv") `
+            -Delimiter "`t" | ForEach-Object { $_.week } | Sort-Object -Unique | Select-Object -Last 1)
+        $latestScore = (Get-ChildItem -LiteralPath (Join-Path $root "data\processed") `
+            -Filter "stay_scores_*.csv" | ForEach-Object { $_.BaseName.Substring("stay_scores_".Length) } |
+            Sort-Object | Select-Object -Last 1)
+        if ($latestScore -and $latestRaw -eq $latestScore) {
+            Write-Host "새 주 없음: 최신 원본 $latestRaw, 이미 채점됨. 재채점하려면 -Week $latestRaw 지정."
+            exit 3
+        }
+    }
+
+    # 1) 채점 + Supabase 업로드 (키가 없으면 CSV만 저장)
+    & $python -m src.score_latest @weekArgs 2>&1 | Tee-Object -FilePath $log -Append
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    # 2) 이미 저장된 CSV를 점검 (다시 채점하지 않음)
+    & $python -m src.monitor --no-score @weekArgs 2>&1 | Tee-Object -FilePath $log -Append
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    # 3) 주간 정적 대시보드 생성
+    & $python -m src.build_dashboard @weekArgs 2>&1 | Tee-Object -FilePath $log -Append
+    exit $LASTEXITCODE
+}
+finally {
+    Pop-Location
+}

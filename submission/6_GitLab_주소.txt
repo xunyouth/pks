@@ -1,0 +1,7 @@
+﻿GitLab 저장소
+https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks
+
+브랜치: main
+최신 커밋: be12516 [reports] 발표 대본 삭제 (2026-12-16)
+
+클론: git clone https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks.git
