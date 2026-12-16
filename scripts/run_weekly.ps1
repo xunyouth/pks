@@ -1,4 +1,4 @@
-# 주간 원본 다운로드 + 배치 채점(업로드 포함) + 모니터링 + 정적 대시보드 + Vercel production 배포 + 자동 커밋.
+# 주간 원본 다운로드 + 배치 채점(업로드 포함) + 모니터링 + 드리프트 점검 + 정적 대시보드 + Vercel production 배포 + 자동 커밋.
 # Windows 작업 스케줄러에서 호출한다.
 # 사용: powershell -ExecutionPolicy Bypass -File scripts\run_weekly.ps1
 #       powershell -ExecutionPolicy Bypass -File scripts\run_weekly.ps1 -Week 2026-12-06
@@ -58,6 +58,17 @@ try {
     # 2) 이미 저장된 CSV를 점검 (다시 채점하지 않음)
     & $python -m src.monitor --no-score @weekArgs 2>&1 | Tee-Object -FilePath $log -Append
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    # 2-1) 정답이 확정된 주로 모델 성능 드리프트를 점검한다.
+    #      기준 위반(1)·평가 주 없음(2)은 배포를 막지 않고 로그만 남긴다.
+    & $python -m src.drift @weekArgs 2>&1 | Tee-Object -FilePath $log -Append
+    if ($LASTEXITCODE -eq 1) {
+        Write-Host "모델 성능 기준 위반: reports\drift_<주>.md를 확인하고 재보정을 검토한다."
+    } elseif ($LASTEXITCODE -eq 2) {
+        Write-Host "드리프트 평가 주 없음: 정답이 확정된 다음 주에 다시 점검한다."
+    } elseif ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+    }
 
     # 3) 주간 정적 대시보드 생성
     & $python -m src.build_dashboard @weekArgs 2>&1 | Tee-Object -FilePath $log -Append

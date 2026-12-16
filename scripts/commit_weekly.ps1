@@ -7,7 +7,7 @@
 # 특정 주:
 #   powershell -ExecutionPolicy Bypass -File scripts\commit_weekly.ps1 -Week 2026-12-13
 #
-# 대상: 그 주의 채점 CSV, 경보, 후보, SHAP(있으면), 대시보드, 모니터링 리포트, deploy index.
+# 대상: 그 주의 채점 CSV, 경보, 후보, SHAP(있으면), 대시보드, 모니터링·드리프트 리포트, deploy index.
 # 이미 staged된 변경이 있으면 안전을 위해 중단한다.
 param(
     [string]$Week = "",
@@ -49,6 +49,8 @@ $candidates = @(
     "data\processed\promo_shap_$Week.csv",
     "reports\dashboard_$Week.html",
     "reports\monitoring_$Week.md",
+    "reports\drift_$Week.md",
+    "data\processed\drift_metrics_$Week.csv",
     "deploy\vercel\index.html"
 )
 $files = @($candidates | Where-Object { Test-Path -LiteralPath (Join-Path $root $_) })
