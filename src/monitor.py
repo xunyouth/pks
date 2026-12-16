@@ -31,7 +31,7 @@ BAND_RANK = {label: i for i, label in enumerate(BAND_LABELS)}  # 위험 0, 경�
 REQUIRED = {"week", "category", "weekly_rank", "show_title", "season_title",
             "n_countries", "weekly_views", "prob", "band"}
 CHANGE_COLS = ["week", "category", "show_title", "season_title", "prob", "band",
-               "prev_prob", "prob_delta", "alert"]
+               "prev_prob", "prob_delta", "alert", "전주 신규"]
 
 
 def score_path(week: pd.Timestamp) -> Path:
@@ -113,15 +113,24 @@ def quality_checks(cur: pd.DataFrame, target: pd.Timestamp) -> pd.DataFrame:
 
 
 def build_changes(cur: pd.DataFrame, prev: pd.DataFrame | None,
-                  min_drop: float) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+                  min_drop: float, prev2: pd.DataFrame | None = None
+                  ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """전주 대비 (악화 경보, 신규 진입, Top10 이탈)을 만든다.
 
     신규 진입과 이탈은 Top10 변동이라 정상이다. 악화 경보는 두 주 모두
     있던 작품이 구간 하락하거나 확률이 min_drop 이상 빠진 경우만 잡는다.
+    prev2(2주 전)가 정확히 7일 전이면, 그 주에 없던 작품에 「전주 신규」를
+    붙여 신규 진입 첫 주의 과신이 정정된 급락을 실제 이탈 위험과 구분한다.
     """
     empty = pd.DataFrame(columns=CHANGE_COLS)
     if prev is None or prev.empty:
         return empty, empty, empty
+
+    prev2_keys: set[str] | None = None
+    if prev2 is not None and not prev2.empty and {"week", "_key"} <= set(prev2.columns):
+        gap = (pd.Timestamp(prev["week"].iloc[0]) - pd.Timestamp(prev2["week"].iloc[0])).days
+        if gap == 7:
+            prev2_keys = set(prev2["_key"])
 
     merged = cur.merge(
         prev[["_key", "prob", "band"]].rename(columns={"prob": "prev_prob", "band": "prev_band"}),
@@ -138,7 +147,8 @@ def build_changes(cur: pd.DataFrame, prev: pd.DataFrame | None,
             "prev_prob": r["prev_prob"], "prob_delta": r["prob_delta"],
         }
         if pd.isna(r["prev_prob"]):
-            entries.append({**base, "alert": "신규 위험" if r["band"] == "위험" else "신규 진입"})
+            entries.append({**base, "alert": "신규 위험" if r["band"] == "위험" else "신규 진입",
+                            "전주 신규": ""})
             continue
         reasons = []
         if r["_rank_cur"] < r["_rank_prev"]:
@@ -146,7 +156,8 @@ def build_changes(cur: pd.DataFrame, prev: pd.DataFrame | None,
         if r["prob_delta"] <= -min_drop:
             reasons.append(f"확률 급락 {r['prob_delta']:+.1%}p")
         if reasons:
-            alerts.append({**base, "alert": " / ".join(reasons)})
+            prev_new = "예" if prev2_keys is not None and r["_key"] not in prev2_keys else ""
+            alerts.append({**base, "alert": " / ".join(reasons), "전주 신규": prev_new})
 
     current_keys = set(cur["_key"])
     exits = []
@@ -155,7 +166,7 @@ def build_changes(cur: pd.DataFrame, prev: pd.DataFrame | None,
             "week": cur["week"].iloc[0], "category": r["category"],
             "show_title": r["show_title"], "season_title": r["season_title"],
             "prob": None, "band": "이탈", "prev_prob": r["prob"],
-            "prob_delta": None, "alert": "Top10 이탈",
+            "prob_delta": None, "alert": "Top10 이탈", "전주 신규": "",
         })
     return (pd.DataFrame(alerts, columns=CHANGE_COLS),
             pd.DataFrame(entries, columns=CHANGE_COLS),
@@ -225,7 +236,7 @@ def write_report(target: pd.Timestamp, checks: pd.DataFrame, cur: pd.DataFrame,
         lines += [f"> 품질 실패 {len(failed)}건. 채점 결과를 배포하기 전에 원본과 모델 입력을 확인한다.", ""]
 
     change_cols = ["category", "season_title", "show_title", "prob", "prev_prob",
-                   "prob_delta", "band", "alert"]
+                   "prob_delta", "band", "alert", "전주 신규"]
     lines += [
         "## 2. 구간 요약",
         "",
@@ -261,6 +272,7 @@ def write_report(target: pd.Timestamp, checks: pd.DataFrame, cur: pd.DataFrame,
         "",
         "- 품질 실패가 있으면 배포를 멈추고 원본·모델 입력을 확인한다.",
         "- 악화 경보 작품은 홈 노출·SNS 프로모션 후보에서 우선 제외한다.",
+        "- 「전주 신규」가 붙은 급락은 신규 진입 첫 주 확률이 정정된 경우일 수 있으니 실제 이탈 위험과 구분한다.",
         "- 신규 위험 작품은 진입 첫 주라 이력이 없으니 저비용 모니터링만 한다.",
         "- 경계 상위는 프로모션 1순위 후보로 검토하되, 인과 효과는 A/B 테스트로만 확인한다.",
     ]
@@ -291,7 +303,10 @@ def main(week: str | None = None, run_score: bool = True, strict: bool = False,
     failed = checks[checks["판정"] != "통과"]
     target_path = write_targets(cur) if failed.empty else None
     prev, prev_label = load_previous(target)
-    alerts, entries, exits = build_changes(cur, prev, min_drop)
+    prev2 = None
+    if prev is not None and not prev.empty:
+        prev2, _ = load_previous(pd.Timestamp(prev["week"].iloc[0]))
+    alerts, entries, exits = build_changes(cur, prev, min_drop, prev2=prev2)
     version = str(cur["model_version"].iloc[0]) if "model_version" in cur.columns else "unknown"
     prev_version = ""
     if prev is not None and not prev.empty and "model_version" in prev.columns:

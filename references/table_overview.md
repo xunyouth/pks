@@ -50,7 +50,7 @@ Supabase (public)
 | `data/processed/top10_global_labeled.csv` | 7,240 × 13 | 2023-06-18 ~ 2026-11-29 (181주) | 주 × 카테고리 × 작품 | 정답 칸 `stay` 포함. 잔류 4,067(56.17%) |
 | `data/processed/title_attributes.csv` | 2,864 × 13 | 2023-06-18 ~ 2026-11-29 | 카테고리 × 작품 | labeled를 작품 단위로 집계. 1주만 등장 1,075개(37.5%) |
 | `data/processed/stay_scores_2026-12-06.csv` | 40 × 10 | 2026-12-06 (1주) | 주 × 카테고리 × 작품 | v3+Platt 예측 `prob`, 구간 `band`, `model_version` |
-| `data/processed/stay_alerts_2026-12-06.csv` | 47 × 9 | 2026-12-06 (1주) | 주 × 카테고리 × 작품 | 악화 경보 15 + 신규 16 + 이탈 16. `alert` 열 참고 |
+| `data/processed/stay_alerts_2026-12-06.csv` | 47 × 9 | 2026-12-06 (1주) | 주 × 카테고리 × 작품 | 악화 경보 15 + 신규 16 + 이탈 16. `alert` 열 참고. 2026-12-13부터 「전주 신규」 열이 붙어 10열 |
 | `data/processed/promo_targets_2026-12-06.csv` | 11 × 12 | 2026-12-06 (1주) | 주 × 카테고리 × 작품 | 경계(0.3~0.7) 프로모션 후보. 0.5에 가까운 순 |
 | `data/processed/promo_assignment_2026-12-06.csv` | 386 × 13 | 2026-12-06 (1주) | 주 × 카테고리 × 작품 × 국가 | 1:1 A/B 배정. treatment 192 / control 194 |
 

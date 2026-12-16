@@ -1,51 +1,51 @@
-﻿week,category,show_title,season_title,prob,band,prev_prob,prob_delta,alert
-2026-12-13,Films (English),Guarding Stars,,0.2650202181866652,위험,0.3059757306656716,-0.04095551247900636,구간 악화 경계→위험
-2026-12-13,Films (English),The Super Mario Galaxy Movie,,0.10154819475630929,위험,0.8158122022455017,-0.7142640074891924,구간 악화 안정→위험 / 확률 급락 -71.4%p
-2026-12-13,Films (Non-English),"The Hunchback, Soul of Paris",,0.5830115279218007,경계,0.9566040015439612,-0.3735924736221605,구간 악화 안정→경계 / 확률 급락 -37.4%p
-2026-12-13,Films (Non-English),Secrets,,0.14319337140763505,위험,0.8720922242737492,-0.7288988528661142,구간 악화 안정→위험 / 확률 급락 -72.9%p
-2026-12-13,Films (Non-English),Drishyam: The Conclusion,,0.07163951021171326,위험,0.7850387223522725,-0.7133992121405592,구간 악화 안정→위험 / 확률 급락 -71.3%p
-2026-12-13,TV (English),The Hunting Wives,The Hunting Wives: Season 1,0.4276550347305789,경계,0.7474649043916443,-0.31980986966106534,구간 악화 안정→경계 / 확률 급락 -32.0%p
-2026-12-13,TV (English),From,From: Season 1,0.29430429327940694,위험,0.33612392693238946,-0.041819633652982524,구간 악화 경계→위험
-2026-12-13,TV (Non-English),HONEY TRAP,HONEY TRAP: Season 1,0.20475111249001124,위험,0.7695323287193679,-0.5647812162293567,구간 악화 안정→위험 / 확률 급락 -56.5%p
-2026-12-13,TV (Non-English),Fool Night,Fool Night: Season 1,0.0880896630729523,위험,0.8190344158742222,-0.7309447528012699,구간 악화 안정→위험 / 확률 급락 -73.1%p
-2026-12-13,TV (Non-English),Toos: The Van der Valk Kidnapping,Toos: The Van der Valk Kidnapping: Limited Series,0.07603568397889547,위험,0.8955165913090956,-0.8194809073302001,구간 악화 안정→위험 / 확률 급락 -81.9%p
-2026-12-13,Films (English),Bad Day,,0.955790569066197,안정,,,신규 진입
-2026-12-13,Films (English),Nobody,,0.3310827408831759,경계,,,신규 진입
-2026-12-13,Films (English),Gifted,,0.5819063533989594,경계,,,신규 진입
-2026-12-13,Films (English),Shrek,,0.2626146822369286,위험,,,신규 위험
-2026-12-13,Films (English),The Peanuts Movie,,0.1493332819725251,위험,,,신규 위험
-2026-12-13,Films (Non-English),Proxies,,0.9423957945118575,안정,,,신규 진입
-2026-12-13,Films (Non-English),Permafrost,,0.9304821747733298,안정,,,신규 진입
-2026-12-13,Films (Non-English),Hope,,0.45180697327313624,경계,,,신규 진입
-2026-12-13,Films (Non-English),Prahaar - The Nikam Story,,0.8011504605311027,안정,,,신규 진입
-2026-12-13,Films (Non-English),John Doe,,0.7465916735810876,안정,,,신규 진입
-2026-12-13,TV (English),The Murder of JonBenét Ramsey,The Murder of JonBenét Ramsey: Limited Series,0.9392831510781073,안정,,,신규 진입
-2026-12-13,TV (English),Selling Sunset,Selling Sunset: Season 10,0.5967986942805334,경계,,,신규 진입
-2026-12-13,TV (English),Gabby’s Dollhouse: Makers and Bakers Holiday,Gabby’s Dollhouse: Makers and Bakers Holiday: Season 1,0.4067854231118841,경계,,,신규 진입
-2026-12-13,TV (English),Raw,"Raw: December 7, 2026",0.1478997483177995,위험,,,신규 위험
-2026-12-13,TV (Non-English),Grifters,Grifters: Season 1,0.951505013764933,안정,,,신규 진입
-2026-12-13,TV (Non-English),The December Breeze,The December Breeze: Season 1,0.8578419720810668,안정,,,신규 진입
-2026-12-13,TV (Non-English),The Riot,The Riot: Season 1,0.9219671037206395,안정,,,신규 진입
-2026-12-13,TV (Non-English),Gift,Gift: Limited Series,0.7791804531572852,안정,,,신규 진입
-2026-12-13,TV (Non-English),O Saathi Re: The Shape of Desire,O Saathi Re: The Shape of Desire: Season 1,0.4667464270298402,경계,,,신규 진입
-2026-12-13,TV (Non-English),Tantara,Tantara: Limited Series,0.9268934832393811,안정,,,신규 진입
-2026-12-13,Films (English),The Mosquito Bowl,,,이탈,0.33165627503503936,,Top10 이탈
-2026-12-13,Films (English),Spider-Man: Brand New Day,,,이탈,0.4198733517945224,,Top10 이탈
-2026-12-13,Films (English),Rio,,,이탈,0.3597364287507631,,Top10 이탈
-2026-12-13,Films (English),Rio 2,,,이탈,0.20508115266451885,,Top10 이탈
-2026-12-13,Films (English),Real Steel,,,이탈,0.2758106148896766,,Top10 이탈
-2026-12-13,Films (Non-English),The Child,,,이탈,0.8507938389686254,,Top10 이탈
-2026-12-13,Films (Non-English),Ādarsha Kutumbam House No: 47-AK47,,,이탈,0.1910409278859802,,Top10 이탈
-2026-12-13,Films (Non-English),Never Surrender,,,이탈,0.12361647510321849,,Top10 이탈
-2026-12-13,Films (Non-English),Vitoria,,,이탈,0.6424896755216174,,Top10 이탈
-2026-12-13,Films (Non-English),Hanuman Ansh,,,이탈,0.12495530340988435,,Top10 이탈
-2026-12-13,TV (English),Salish's 12 Games of Christmas,Salish's 12 Games of Christmas: Season 1,,이탈,0.5385518859585107,,Top10 이탈
-2026-12-13,TV (English),The Trials of Karen Read,The Trials of Karen Read: Season 1,,이탈,0.21209086205210456,,Top10 이탈
-2026-12-13,TV (English),World War II: Behind Enemy Lines,World War II: Behind Enemy Lines: Season 1,,이탈,0.27025583637937417,,Top10 이탈
-2026-12-13,TV (English),From,From: Season 2,,이탈,0.2410092091194216,,Top10 이탈
-2026-12-13,TV (Non-English),Always on Call,Always on Call: Season 1,,이탈,0.31671692593752676,,Top10 이탈
-2026-12-13,TV (Non-English),100 Days of Deception,100 Days of Deception: Limited Series,,이탈,0.6929645311507345,,Top10 이탈
-2026-12-13,TV (Non-English),Stranded with my Mother-in-Law,Stranded with my Mother-in-Law: Season 4,,이탈,0.19514865712237373,,Top10 이탈
-2026-12-13,TV (Non-English),The Empress,The Empress: Season 3,,이탈,0.14818569736432655,,Top10 이탈
-2026-12-13,TV (Non-English),The Blue Road,The Blue Road: Limited Series,,이탈,0.13735130524199432,,Top10 이탈
-2026-12-13,TV (Non-English),Lupin,Lupin: Part 4,,이탈,0.0908640474350301,,Top10 이탈
+﻿week,category,show_title,season_title,prob,band,prev_prob,prob_delta,alert,전주 신규
+2026-12-13,Films (English),Guarding Stars,,0.2650202181866652,위험,0.3059757306656716,-0.04095551247900636,구간 악화 경계→위험,
+2026-12-13,Films (English),The Super Mario Galaxy Movie,,0.10154819475630929,위험,0.8158122022455017,-0.7142640074891924,구간 악화 안정→위험 / 확률 급락 -71.4%p,예
+2026-12-13,Films (Non-English),"The Hunchback, Soul of Paris",,0.5830115279218007,경계,0.9566040015439612,-0.3735924736221605,구간 악화 안정→경계 / 확률 급락 -37.4%p,
+2026-12-13,Films (Non-English),Secrets,,0.14319337140763505,위험,0.8720922242737492,-0.7288988528661142,구간 악화 안정→위험 / 확률 급락 -72.9%p,예
+2026-12-13,Films (Non-English),Drishyam: The Conclusion,,0.07163951021171326,위험,0.7850387223522725,-0.7133992121405592,구간 악화 안정→위험 / 확률 급락 -71.3%p,
+2026-12-13,TV (English),The Hunting Wives,The Hunting Wives: Season 1,0.4276550347305789,경계,0.7474649043916443,-0.31980986966106534,구간 악화 안정→경계 / 확률 급락 -32.0%p,예
+2026-12-13,TV (English),From,From: Season 1,0.29430429327940694,위험,0.33612392693238946,-0.041819633652982524,구간 악화 경계→위험,
+2026-12-13,TV (Non-English),HONEY TRAP,HONEY TRAP: Season 1,0.20475111249001124,위험,0.7695323287193679,-0.5647812162293567,구간 악화 안정→위험 / 확률 급락 -56.5%p,예
+2026-12-13,TV (Non-English),Fool Night,Fool Night: Season 1,0.0880896630729523,위험,0.8190344158742222,-0.7309447528012699,구간 악화 안정→위험 / 확률 급락 -73.1%p,예
+2026-12-13,TV (Non-English),Toos: The Van der Valk Kidnapping,Toos: The Van der Valk Kidnapping: Limited Series,0.07603568397889547,위험,0.8955165913090956,-0.8194809073302001,구간 악화 안정→위험 / 확률 급락 -81.9%p,
+2026-12-13,Films (English),Bad Day,,0.955790569066197,안정,,,신규 진입,
+2026-12-13,Films (English),Nobody,,0.3310827408831759,경계,,,신규 진입,
+2026-12-13,Films (English),Gifted,,0.5819063533989594,경계,,,신규 진입,
+2026-12-13,Films (English),Shrek,,0.2626146822369286,위험,,,신규 위험,
+2026-12-13,Films (English),The Peanuts Movie,,0.1493332819725251,위험,,,신규 위험,
+2026-12-13,Films (Non-English),Proxies,,0.9423957945118575,안정,,,신규 진입,
+2026-12-13,Films (Non-English),Permafrost,,0.9304821747733298,안정,,,신규 진입,
+2026-12-13,Films (Non-English),Hope,,0.45180697327313624,경계,,,신규 진입,
+2026-12-13,Films (Non-English),Prahaar - The Nikam Story,,0.8011504605311027,안정,,,신규 진입,
+2026-12-13,Films (Non-English),John Doe,,0.7465916735810876,안정,,,신규 진입,
+2026-12-13,TV (English),The Murder of JonBenét Ramsey,The Murder of JonBenét Ramsey: Limited Series,0.9392831510781073,안정,,,신규 진입,
+2026-12-13,TV (English),Selling Sunset,Selling Sunset: Season 10,0.5967986942805334,경계,,,신규 진입,
+2026-12-13,TV (English),Gabby’s Dollhouse: Makers and Bakers Holiday,Gabby’s Dollhouse: Makers and Bakers Holiday: Season 1,0.4067854231118841,경계,,,신규 진입,
+2026-12-13,TV (English),Raw,"Raw: December 7, 2026",0.1478997483177995,위험,,,신규 위험,
+2026-12-13,TV (Non-English),Grifters,Grifters: Season 1,0.951505013764933,안정,,,신규 진입,
+2026-12-13,TV (Non-English),The December Breeze,The December Breeze: Season 1,0.8578419720810668,안정,,,신규 진입,
+2026-12-13,TV (Non-English),The Riot,The Riot: Season 1,0.9219671037206395,안정,,,신규 진입,
+2026-12-13,TV (Non-English),Gift,Gift: Limited Series,0.7791804531572852,안정,,,신규 진입,
+2026-12-13,TV (Non-English),O Saathi Re: The Shape of Desire,O Saathi Re: The Shape of Desire: Season 1,0.4667464270298402,경계,,,신규 진입,
+2026-12-13,TV (Non-English),Tantara,Tantara: Limited Series,0.9268934832393811,안정,,,신규 진입,
+2026-12-13,Films (English),The Mosquito Bowl,,,이탈,0.33165627503503936,,Top10 이탈,
+2026-12-13,Films (English),Spider-Man: Brand New Day,,,이탈,0.4198733517945224,,Top10 이탈,
+2026-12-13,Films (English),Rio,,,이탈,0.3597364287507631,,Top10 이탈,
+2026-12-13,Films (English),Rio 2,,,이탈,0.20508115266451885,,Top10 이탈,
+2026-12-13,Films (English),Real Steel,,,이탈,0.2758106148896766,,Top10 이탈,
+2026-12-13,Films (Non-English),The Child,,,이탈,0.8507938389686254,,Top10 이탈,
+2026-12-13,Films (Non-English),Ādarsha Kutumbam House No: 47-AK47,,,이탈,0.1910409278859802,,Top10 이탈,
+2026-12-13,Films (Non-English),Never Surrender,,,이탈,0.12361647510321849,,Top10 이탈,
+2026-12-13,Films (Non-English),Vitoria,,,이탈,0.6424896755216174,,Top10 이탈,
+2026-12-13,Films (Non-English),Hanuman Ansh,,,이탈,0.12495530340988435,,Top10 이탈,
+2026-12-13,TV (English),Salish's 12 Games of Christmas,Salish's 12 Games of Christmas: Season 1,,이탈,0.5385518859585107,,Top10 이탈,
+2026-12-13,TV (English),The Trials of Karen Read,The Trials of Karen Read: Season 1,,이탈,0.21209086205210456,,Top10 이탈,
+2026-12-13,TV (English),World War II: Behind Enemy Lines,World War II: Behind Enemy Lines: Season 1,,이탈,0.27025583637937417,,Top10 이탈,
+2026-12-13,TV (English),From,From: Season 2,,이탈,0.2410092091194216,,Top10 이탈,
+2026-12-13,TV (Non-English),Always on Call,Always on Call: Season 1,,이탈,0.31671692593752676,,Top10 이탈,
+2026-12-13,TV (Non-English),100 Days of Deception,100 Days of Deception: Limited Series,,이탈,0.6929645311507345,,Top10 이탈,
+2026-12-13,TV (Non-English),Stranded with my Mother-in-Law,Stranded with my Mother-in-Law: Season 4,,이탈,0.19514865712237373,,Top10 이탈,
+2026-12-13,TV (Non-English),The Empress,The Empress: Season 3,,이탈,0.14818569736432655,,Top10 이탈,
+2026-12-13,TV (Non-English),The Blue Road,The Blue Road: Limited Series,,이탈,0.13735130524199432,,Top10 이탈,
+2026-12-13,TV (Non-English),Lupin,Lupin: Part 4,,이탈,0.0908640474350301,,Top10 이탈,

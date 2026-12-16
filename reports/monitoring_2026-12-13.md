@@ -23,20 +23,20 @@
 
 ## 3. 전주 대비 악화 경보
 
-| category | season_title | show_title | prob | prev_prob | prob_delta | band | alert |
-|---|---|---|---|---|---|---|---|
-| Films (English) |  | Guarding Stars | 26.5% | 30.6% | -4.1% | 위험 | 구간 악화 경계→위험 |
-| Films (English) |  | The Super Mario Galaxy Movie | 10.2% | 81.6% | -71.4% | 위험 | 구간 악화 안정→위험 / 확률 급락 -71.4%p |
-| Films (Non-English) |  | The Hunchback, Soul of Paris | 58.3% | 95.7% | -37.4% | 경계 | 구간 악화 안정→경계 / 확률 급락 -37.4%p |
-| Films (Non-English) |  | Secrets | 14.3% | 87.2% | -72.9% | 위험 | 구간 악화 안정→위험 / 확률 급락 -72.9%p |
-| Films (Non-English) |  | Drishyam: The Conclusion | 7.2% | 78.5% | -71.3% | 위험 | 구간 악화 안정→위험 / 확률 급락 -71.3%p |
-| TV (English) | The Hunting Wives: Season 1 | The Hunting Wives | 42.8% | 74.7% | -32.0% | 경계 | 구간 악화 안정→경계 / 확률 급락 -32.0%p |
-| TV (English) | From: Season 1 | From | 29.4% | 33.6% | -4.2% | 위험 | 구간 악화 경계→위험 |
-| TV (Non-English) | HONEY TRAP: Season 1 | HONEY TRAP | 20.5% | 77.0% | -56.5% | 위험 | 구간 악화 안정→위험 / 확률 급락 -56.5%p |
-| TV (Non-English) | Fool Night: Season 1 | Fool Night | 8.8% | 81.9% | -73.1% | 위험 | 구간 악화 안정→위험 / 확률 급락 -73.1%p |
-| TV (Non-English) | Toos: The Van der Valk Kidnapping: Limited Series | Toos: The Van der Valk Kidnapping | 7.6% | 89.6% | -81.9% | 위험 | 구간 악화 안정→위험 / 확률 급락 -81.9%p |
+| category | season_title | show_title | prob | prev_prob | prob_delta | band | alert | 전주 신규 |
+|---|---|---|---|---|---|---|---|---|
+| Films (English) |  | Guarding Stars | 26.5% | 30.6% | -4.1% | 위험 | 구간 악화 경계→위험 |  |
+| Films (English) |  | The Super Mario Galaxy Movie | 10.2% | 81.6% | -71.4% | 위험 | 구간 악화 안정→위험 / 확률 급락 -71.4%p | 예 |
+| Films (Non-English) |  | The Hunchback, Soul of Paris | 58.3% | 95.7% | -37.4% | 경계 | 구간 악화 안정→경계 / 확률 급락 -37.4%p |  |
+| Films (Non-English) |  | Secrets | 14.3% | 87.2% | -72.9% | 위험 | 구간 악화 안정→위험 / 확률 급락 -72.9%p | 예 |
+| Films (Non-English) |  | Drishyam: The Conclusion | 7.2% | 78.5% | -71.3% | 위험 | 구간 악화 안정→위험 / 확률 급락 -71.3%p |  |
+| TV (English) | The Hunting Wives: Season 1 | The Hunting Wives | 42.8% | 74.7% | -32.0% | 경계 | 구간 악화 안정→경계 / 확률 급락 -32.0%p | 예 |
+| TV (English) | From: Season 1 | From | 29.4% | 33.6% | -4.2% | 위험 | 구간 악화 경계→위험 |  |
+| TV (Non-English) | HONEY TRAP: Season 1 | HONEY TRAP | 20.5% | 77.0% | -56.5% | 위험 | 구간 악화 안정→위험 / 확률 급락 -56.5%p | 예 |
+| TV (Non-English) | Fool Night: Season 1 | Fool Night | 8.8% | 81.9% | -73.1% | 위험 | 구간 악화 안정→위험 / 확률 급락 -73.1%p | 예 |
+| TV (Non-English) | Toos: The Van der Valk Kidnapping: Limited Series | Toos: The Van der Valk Kidnapping | 7.6% | 89.6% | -81.9% | 위험 | 구간 악화 안정→위험 / 확률 급락 -81.9%p |  |
 
-> 점검 메모(2026-12-16): 악화 경보 10건을 점검한 결과 데이터 오류는 없다. 확률 급락 8건 중 7건은 순위·조회수·국가 수의 실제 하락이고, Secrets는 순위·조회수가 개선됐지만 신규 진입 첫 주의 과신(87.2%)이 정정된 사례다. 상세: `reports/monitoring_2026-12-13_decline_review.md`
+> 점검 메모(2026-12-16): 악화 경보 10건의 원인을 확인했고 데이터 오류는 없다. 「전주 신규」 5건은 전주(12-06)가 첫 진입 주여서 확률이 과신이었고, 이 중 4건은 이번 주 순위·조회수가 실제로 꺾였다. Secrets는 순위·조회수가 개선됐는데 확률만 급락한 예외로, 신규 진입 첫 주 과신(87.2%)이 정정된 사례다. 상세: `reports/monitoring_2026-12-13_decline_review.md`
 
 ## 4. 신규 진입
 
@@ -114,5 +114,6 @@
 
 - 품질 실패가 있으면 배포를 멈추고 원본·모델 입력을 확인한다.
 - 악화 경보 작품은 홈 노출·SNS 프로모션 후보에서 우선 제외한다.
+- 「전주 신규」가 붙은 급락은 신규 진입 첫 주 확률이 정정된 경우일 수 있으니 실제 이탈 위험과 구분한다.
 - 신규 위험 작품은 진입 첫 주라 이력이 없으니 저비용 모니터링만 한다.
 - 경계 상위는 프로모션 1순위 후보로 검토하되, 인과 효과는 A/B 테스트로만 확인한다.
