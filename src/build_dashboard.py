@@ -156,6 +156,17 @@ td.muted{color:var(--mut);font-size:12.5px}
 .chip.edge{color:var(--amber-fg);background:rgba(245,197,24,.12)}
 .chip.stable{color:var(--green-fg);background:rgba(76,195,138,.12)}
 .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.weights{position:relative}
+.weights summary{list-style:none;cursor:pointer;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);padding:7px 11px;border-radius:8px;font-size:12.5px;font-weight:600;white-space:nowrap;user-select:none}
+.weights summary::-webkit-details-marker{display:none}
+.weights summary::after{content:"▾";margin-left:6px;font-size:10px}
+.weights[open] summary{color:var(--fg)}
+.weights[open] summary::after{content:"▴"}
+.weightbox{position:absolute;right:0;top:calc(100% + 6px);z-index:10;background:var(--panel);border:1px solid var(--ctrl-border);border-radius:10px;padding:12px 14px;width:280px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.weightbox .weighthead{margin-bottom:6px;font-size:11.5px;color:var(--dim)}
+.weightbox .wrow{display:flex;justify-content:space-between;gap:16px;padding:3px 0;font-size:12.5px;color:var(--mut)}
+.weightbox .wrow b{color:var(--fg);font-variant-numeric:tabular-nums}
+.weightbox p{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line-soft);font-size:11.5px;color:var(--dim);line-height:1.5}
 .chips{display:flex;gap:6px}
 .chipbtn{background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit}
 .chipbtn:hover{color:var(--fg)}
@@ -198,6 +209,8 @@ input:focus,select:focus{border-color:var(--focus-border)}
  .sec-head{flex-direction:column;align-items:flex-start;gap:8px}
  .tools{width:100%}
  #cand-sort{width:100%;min-width:0}
+ .weights{width:100%}
+ .weightbox{position:static;width:100%;margin-top:6px;box-shadow:none}
  input{flex:1;min-width:120px}
  .guide{grid-template-columns:1fr}
  .guide > div{border-left:0;padding:8px 0}
@@ -612,7 +625,7 @@ def build(week: str, out: Path | None = None) -> Path:
 
     if edge_count:
         candidate_section = f"""
-    <div class="sortnote">후보 {edge_count}개는 실험군/비교군을 나누는 순서(50%에 가까운 순, 동률은 확률·카테고리·Top 10 순위)로 정렬합니다.<br>홍보 검토 순위(순위 30%, 이번 주 조회수 30%, 국가 수 25%, 50%에 가까운 정도 15%)는 드롭다운에서 따로 봅니다.<br>각 항목은 후보 {edge_count}개 안 상대 순위로 매기며, 합계가 높은 작품이 홍보 검토에서 위에 옵니다.</div>
+    <div class="sortnote">기본 정렬은 남을 확률 50%에 가까운 순입니다. “홍보 검토 순위”는 순위·조회수·국가 수·확률 근접도를 가중 합산합니다.</div>
     <div class="tblwrap">
       <table>
         <thead><tr><th>실험 순서</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th>실험 방법</th></tr></thead>
@@ -696,7 +709,7 @@ def build(week: str, out: Path | None = None) -> Path:
       <h2>홍보 후보 {edge_count}개, 확률 근거</h2>
       <div class="tools">
         <select id="cand-sort" aria-label="홍보 후보 정렬">
-          <option value="ab-asc">실험군/비교군 순서</option>
+          <option value="ab-asc">실험 순서(기본)</option>
           <option value="mkt-desc">홍보 검토 순위</option>
           <option value="prob-desc">남을 확률 높은 순</option>
           <option value="prob-asc">남을 확률 낮은 순</option>
@@ -704,6 +717,17 @@ def build(week: str, out: Path | None = None) -> Path:
           <option value="views-desc">이번 주 조회수 많은 순</option>
           <option value="countries-desc">Top 10 국가 많은 순</option>
         </select>
+        <details class="weights">
+          <summary title="홍보 검토 순위 가중치">가중치</summary>
+          <div class="weightbox">
+            <div class="weighthead">홍보 검토 순위 구성</div>
+            <div class="wrow"><span>Top 10 순위</span><b>30%</b></div>
+            <div class="wrow"><span>이번 주 조회수</span><b>30%</b></div>
+            <div class="wrow"><span>Top 10 국가 수</span><b>25%</b></div>
+            <div class="wrow"><span>50% 근접도</span><b>15%</b></div>
+            <p>각 항목은 후보 {edge_count}개 안 상대 순위 기준입니다.</p>
+          </div>
+        </details>
       </div>
     </div>{candidate_section}
   </section>
@@ -738,7 +762,7 @@ def build(week: str, out: Path | None = None) -> Path:
 
   <div class="foot">
     데이터: Netflix Tudum Top 10 · {week} 주 {total}작품 · 모델 {model_label}<br>
-    확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 기본 정렬은 실험군/비교군을 나누는 순서(50%에 가까운 순)이고, 홍보 검토 순위(순위 30%·이번 주 조회수 30%·국가 수 25%·50%에 가까운 정도 15%)는 보조 정렬입니다.
+    확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 기본 정렬은 실험 순서(남을 확률 50%에 가까운 순)이고, “홍보 검토 순위”는 보조 정렬입니다.
   </div>
 </div>
 """
