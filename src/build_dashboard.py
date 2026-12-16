@@ -26,12 +26,54 @@ ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
 REPORTS = ROOT / "reports"
 
-# 마케팅 우선순위: 경계 후보 안에서 순위·조회수·국가 수·불확실성(50%에 가까울수록 높음)의 백분위 가중합.
+# 홍보 검토 순위: 경계 후보 안에서 순위·조회수·국가 수·50% 근접도의 백분위 가중합.
 WEIGHTS = {"rank": 0.30, "views": 0.30, "countries": 0.25, "uncertainty": 0.15}
 CAT_ORDER = {"Films (English)": 0, "Films (Non-English)": 1,
              "TV (English)": 2, "TV (Non-English)": 3}
-MODEL_LABELS = {"rf_v3_calibrated": "v3 + 보정", "rf_v3": "v3",
+CATEGORY_LABELS = {
+    "Films (English)": "영화(영어)",
+    "Films (Non-English)": "영화(비영어)",
+    "TV (English)": "드라마(영어)",
+    "TV (Non-English)": "드라마(비영어)",
+}
+MODEL_LABELS = {"rf_v3_calibrated": "v3 + 확률 조정", "rf_v3": "v3",
                 "rf_v2": "v2", "logistic": "v1 로지스틱"}
+FACTOR_LABELS = {
+    "순위": "Top 10 순위",
+    "주간 조회수": "이번 주 조회수",
+    "Top10 국가 수": "Top 10에 든 국가 수",
+    "전주 순위": "지난주 순위",
+    "순위 변화": "지난주 대비 순위 변화",
+    "조회수 변화": "지난주 대비 조회수",
+    "연속 주수": "연속 Top 10 주 수",
+    "국가 최고 순위": "국가별 최고 순위",
+    "국가 중앙 순위": "국가별 중간 순위",
+    "국가 순위 편차": "국가별 순위 차이",
+    "Top3 국가 비중": "상위 3개국 비중",
+    "Top5 국가 비중": "상위 5개국 비중",
+    "1위 국가 수": "1위를 한 국가 수",
+    "전주 국가 수": "지난주 국가 수",
+    "전주 국가 최고 순위": "지난주 국가별 최고 순위",
+    "전주 국가 중앙 순위": "지난주 국가별 중간 순위",
+    "재진입 간격": "다시 진입까지 걸린 주",
+    "누적 주수": "Top 10 누적 주수",
+    "과거 최고 순위": "역대 최고 순위",
+    "과거 유지율": "과거 생존율",
+    "진입 회차": "진입 횟수",
+    "시즌 번호": "시즌 수",
+    "리미티드 시리즈": "한정 시리즈",
+    "멀티 파트": "여러 편",
+    "원본/라이선스": "자체 제작/라이선스",
+    "연중 주차": "올해 주차",
+    "러닝타임": "상영 시간",
+    "비영어 영화": "비영어 영화",
+    "영어 TV": "영어 드라마",
+    "비영어 TV": "비영어 드라마",
+    "누적 2~3주": "2~3주째",
+    "누적 4~7주": "4~7주째",
+    "누적 8~15주": "8~15주째",
+    "누적 16주+": "16주 이상",
+}
 BAND_ORDER = ["위험", "경계", "안정"]
 BAND_CLASS = {"위험": "risk", "경계": "edge", "안정": "stable"}
 
@@ -232,7 +274,7 @@ function render(){
   let list = ROWS.filter(r => {
     if (state.band !== "all" && r.band !== state.band) return false;
     if (state.q) {
-      const hay = (r.title + " " + (r.season || "") + " " + r.category).toLowerCase();
+      const hay = (r.title + " " + (r.season || "") + " " + (r.cat_label || r.category) + " " + r.category).toLowerCase();
       if (!hay.includes(state.q)) return false;
     }
     return true;
@@ -251,7 +293,7 @@ function render(){
     return `<tr>
       <td><span class="chip ${cls}">${BAND_LABEL[r.band]}</span></td>
       <td class="title">${esc(r.title)}${r.season ? ` <span class="season">${esc(r.season)}</span>` : ""}</td>
-      <td class="muted">${esc(r.category)}</td>
+      <td class="muted">${esc(r.cat_label || r.category)}</td>
       <td class="num">${r.rank}</td>
       <td class="num">${r.countries}개국</td>
       <td class="num">${fmtViews(r.views)}</td>
@@ -421,7 +463,7 @@ def marketing_priority(edge: pd.DataFrame) -> pd.Series:
 
 
 def official_priority(edge: pd.DataFrame) -> pd.Series:
-    """targets.py와 같은 A/B 배정 우선순위. 1이 50%에 가장 가깝다."""
+    """targets.py와 같은 실험 배정 우선순위. 1이 50%에 가장 가깝다."""
     ordered = edge.assign(distance_to_0_5=(edge["prob"] - 0.5).abs()).sort_values(
         ["distance_to_0_5", "prob", "category", "weekly_rank"],
         ascending=[True, True, True, True],
@@ -462,7 +504,7 @@ def season_suffix(row: pd.Series) -> str:
 
 
 def factor_cells(shap_row: pd.Series | None) -> tuple[str, str]:
-    """SHAP 상위 2개 상승·하락 요인을 배지 HTML로 만든다."""
+    """확률을 올린·내린 이유 상위 2개를 배지 HTML로 만든다."""
     if shap_row is None:
         return "<span class=\"muted\">-</span>", "<span class=\"muted\">-</span>"
     meta = {"priority", "title", "category", "rank", "cal", "raw"}
@@ -475,7 +517,8 @@ def factor_cells(shap_row: pd.Series | None) -> tuple[str, str]:
         if series.empty:
             return "<span class=\"muted\">-</span>"
         return "".join(
-            f"<span class=\"factor {cls}\">{html.escape(str(name))}<b>{value * 100:+.1f}</b></span>"
+            f"<span class=\"factor {cls}\">{html.escape(FACTOR_LABELS.get(str(name), str(name)))}"
+            f"<b>{value * 100:+.1f}</b></span>"
             for name, value in series.items())
 
     return chips(ups, "up"), chips(downs, "down")
@@ -510,19 +553,20 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None) -> str:
             f'data-countries="{int(r["n_countries"])}">'
             f'<td class="num">{int(r["ab_priority"]):02d}</td>'
             f'<td><div class="title">{html.escape(str(r["show_title"]))}{season_html}</div>'
-            f'<div class="muted">{html.escape(str(r["category"]))} · {int(r["weekly_rank"])}위 · '
+            f'<div class="muted">{html.escape(CATEGORY_LABELS.get(str(r["category"]), str(r["category"])))} · {int(r["weekly_rank"])}위 · '
             f'{int(r["n_countries"])}개국 · {fmt_man(float(r["weekly_views"]))}</div></td>'
             f'<td><div class="probcell"><div class="track"><i class="edge" '
             f'style="width:{r["prob"] * 100:.1f}%"></i></div><b>{fmt_prob(float(r["prob"]))}</b></div></td>'
             f'<td><div class="factors">{ups}</div></td>'
             f'<td><div class="factors">{downs}</div></td>'
-            f'<td><span class="advice b">홈 1슬롯 + 로컬 푸시</span></td></tr>\n')
+            f'<td><span class="advice b">홈 화면 1자리 + 국가별 앱 알림</span></td></tr>\n')
     return "".join(rows)
 
 
 def rows_json(df: pd.DataFrame) -> str:
     rows = [{"title": str(r["show_title"]), "season": season_suffix(r),
              "category": str(r["category"]),
+             "cat_label": CATEGORY_LABELS.get(str(r["category"]), str(r["category"])),
              "rank": int(r["weekly_rank"]), "countries": int(r["n_countries"]),
              "views": float(r["weekly_views"]), "prob": float(r["prob"]),
              "band": str(r["band"])} for _, r in df.iterrows()]
@@ -551,50 +595,50 @@ def build(week: str, out: Path | None = None) -> Path:
 
     hero_stats = ""
     if "accuracy" in stats:
-        hero_stats += f'<div><b>{stats["accuracy"]:.1%}</b><span>검증 2026 정확도</span></div>'
+        hero_stats += f'<div title="전체 작품이 다음 주에 남을지 떠날지를 맞힌 비율"><b>{stats["accuracy"]:.1%}</b><span>2026년 검증 정확도</span></div>'
     if "auc" in stats:
-        hero_stats += f'<div><b>{stats["auc"]:.4f}</b><span>ROC-AUC</span></div>'
+        hero_stats += f'<div title="AUC라고도 하며, 1에 가까울수록 남음/떠남을 잘 구분합니다"><b>{stats["auc"]:.4f}</b><span>예측 구분력</span></div>'
     hero_stats = f'<div class="hero-stats">{hero_stats}</div>' if hero_stats else ""
 
     if "edge_stay" in stats:
-        edge_note = f' &nbsp;|&nbsp; 검증 2026 후보 유지율 {stats["edge_stay"]:.1%}'
+        edge_note = f' &nbsp;|&nbsp; 2026년 검증에서 후보가 실제로 남은 비율 {stats["edge_stay"]:.1%}'
     else:
         edge_note = ""
 
     if shap is None:
-        factor_note = "<div class=\"bandnote\">이번 주는 SHAP 파일(promo_shap_&lt;주&gt;.csv)이 없어 요인 설명을 생략했습니다.</div>"
+        factor_note = "<div class=\"bandnote\">이번 주는 확률을 올리거나 내린 이유 데이터가 없어 표시하지 않습니다.</div>"
     else:
-        factor_note = "<div class=\"bandnote\">점수 근거는 보정 전 모델 점수 기준(SHAP 상위 2개)입니다.</div>"
+        factor_note = "<div class=\"bandnote\">이유는 확률을 조정하기 전 모델이 계산한 값 기준으로, 가장 크게 올린/내린 이유 2개입니다.</div>"
 
     if edge_count:
         candidate_section = f"""
-    <div class="sortnote">후보 {edge_count}개는 A/B 배정 우선순위(50%에 가까운 순, 동률은 확률·카테고리·Top10 순위)로 정렬합니다.<br>마케팅 우선순위(순위 30%, 주간 조회수 30%, 국가 수 25%, 50% 근접도 15%)는 드롭다운에서 별도로 봅니다.<br>각 항목은 후보 {edge_count}개 안 상대 순위로 매기며, 합계가 높은 작품이 마케팅 검토에서 위에 옵니다.</div>
+    <div class="sortnote">후보 {edge_count}개는 실험군/비교군을 나누는 순서(50%에 가까운 순, 동률은 확률·카테고리·Top 10 순위)로 정렬합니다.<br>홍보 검토 순위(순위 30%, 이번 주 조회수 30%, 국가 수 25%, 50%에 가까운 정도 15%)는 드롭다운에서 따로 봅니다.<br>각 항목은 후보 {edge_count}개 안 상대 순위로 매기며, 합계가 높은 작품이 홍보 검토에서 위에 옵니다.</div>
     <div class="tblwrap">
       <table>
-        <thead><tr><th>A/B 우선</th><th>작품</th><th style="text-align:right">최종 확률</th><th>점수를 준 요인</th><th>점수를 깎은 요인</th><th>파일럿 처치</th></tr></thead>
+        <thead><tr><th>실험 순서</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th>실험 방법</th></tr></thead>
         <tbody id="cand-rows">
 {candidate_rows(edge, shap)}        </tbody>
       </table>
     </div>
     {factor_note}
-    <div class="bandnote">파일럿 처치: 홈 노출 1슬롯 + 로컬 푸시 1회. 대조: 기존 운영(BAU). 글로벌 SNS는 제외합니다.</div>
-    <div class="bandnote">강도·국가별 SNS 채널 세분화는 프로토콜 밖의 추가 가설이며, 이번 후보 선정에는 쓰지 않습니다.</div>
-    <div class="bandnote">효과와 증분 유지 1건당 비용은 12주 파일럿 설계로 검증 예정입니다(현재는 모의 리허설).</div>"""
+    <div class="bandnote">실험 방법: 홈 화면 1자리 + 국가별 앱 알림 1회. 비교군: 기존 운영. 전 세계 SNS는 쓰지 않습니다.</div>
+    <div class="bandnote">홍보 강도나 국가별 SNS 채널을 나누는 것은 이번 실험 계획에 없습니다.</div>
+    <div class="bandnote">홍보 효과와 '한 작품을 더 남게 할 때 드는 비용'은 12주 실험으로 확인할 예정입니다(현재는 가상 연습).</div>"""
     else:
         candidate_section = """
     <div class="tblwrap">
       <table>
-        <thead><tr><th>A/B 우선</th><th>작품</th><th style="text-align:right">최종 확률</th><th>점수를 준 요인</th><th>점수를 깎은 요인</th><th>파일럿 처치</th></tr></thead>
+        <thead><tr><th>실험 순서</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th>실험 방법</th></tr></thead>
         <tbody id="cand-rows"></tbody>
       </table>
     </div>
-    <div class="empty">이번 주는 후보(유지 30~70%) 작품이 없습니다.</div>"""
+    <div class="empty">이번 주는 후보(남을 확률 30~70%) 작품이 없습니다.</div>"""
 
     doc = (
         "<!DOCTYPE html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
         '<script>(function(){var p="system";try{p=localStorage.getItem("dashboard-theme")||"system"}catch(e){}var d=p==="dark"||(p==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";})();</script>\n'
-        f"<title>넷플릭스 Top 10 잔류 예측 · {week} 주간 대시보드</title>\n"
+        f"<title>넷플릭스 Top 10, 다음 주에도 남을까 · {week} 주간 대시보드</title>\n"
         "<style>" + CSS + "</style>\n</head>\n<body>\n<div class=\"wrap\">\n"
         f"""  <div class="top">
     <div class="brand"><span class="logo">N</span> NETFLIX TOP 10 <span class="sep">·</span> 주간 대시보드</div>
@@ -610,28 +654,28 @@ def build(week: str, out: Path | None = None) -> Path:
 
   <div class="hero">
     <div>
-      <h1>이번 주, 프로모션은 어디에 먼저 쓸까</h1>
-      <p>다음 주에도 Top 10에 남을 확률을 계산했습니다. 유지 확률 30~70%인 후보 {edge_count}개를 먼저 봅니다.</p>
+      <h1>이번 주, 홍보는 어디에 먼저 쓸까</h1>
+      <p>다음 주에도 Top 10에 남을 확률을 계산했습니다. 남을 확률 30~70%인 후보 {edge_count}개를 먼저 봅니다.</p>
     </div>
     {hero_stats}
   </div>
 
   <div class="guide">
-    <div><span>무엇에 쓰나</span><b>월요일 프로모션 후보 확인</b></div>
+    <div><span>무엇에 쓰나</span><b>월요일 홍보 후보 확인</b></div>
     <div><span>언제 갱신되나</span><b>매주 새 Top 10 · 이 화면은 {week}</b></div>
-    <div><span>후보란</span><b>유지 확률 30~70%인 작품 {edge_count}개</b></div>
+    <div><span>후보란</span><b>남을 확률 30~70%인 작품 {edge_count}개</b></div>
   </div>
 
   <div class="summary">
     <div class="kpis">
       <button type="button" class="kpi" data-kpi-band="all"><span class="label">이번 주 작품</span><b>{total}<small>개</small></b></button>
-      <button type="button" class="kpi" data-kpi-band="안정"><span class="label">안정 · 유지 70% 이상</span><b style="color:var(--green)">{counts["안정"]}<small>개</small></b></button>
-      <button type="button" class="kpi" data-kpi-band="경계"><span class="label">후보 · 유지 30~70%</span><b style="color:var(--amber)">{counts["경계"]}<small>개</small></b></button>
-      <button type="button" class="kpi" data-kpi-band="위험"><span class="label">위험 · 유지 30% 미만</span><b style="color:var(--red)">{counts["위험"]}<small>개</small></b></button>
+      <button type="button" class="kpi" data-kpi-band="안정"><span class="label">안정 · 70% 이상</span><b style="color:var(--green)">{counts["안정"]}<small>개</small></b></button>
+      <button type="button" class="kpi" data-kpi-band="경계"><span class="label">후보 · 30~70%</span><b style="color:var(--amber)">{counts["경계"]}<small>개</small></b></button>
+      <button type="button" class="kpi" data-kpi-band="위험"><span class="label">위험 · 30% 미만</span><b style="color:var(--red)">{counts["위험"]}<small>개</small></b></button>
     </div>
 
     <div class="bandsec">
-      <div class="bandhead"><span>이번 주 구간 분포</span><span>{total}작품 기준</span></div>
+      <div class="bandhead"><span>이번 주 상태별 비율 · 남을 확률 기준</span><span>{total}작품 기준</span></div>
       <div class="bandbar" role="img" aria-label="위험 {counts["위험"]}, 후보 {counts["경계"]}, 안정 {counts["안정"]}">
         <i class="risk" style="width:{width_share(counts["위험"], total)}%"></i>
         <i class="edge" style="width:{width_share(counts["경계"], total)}%"></i>
@@ -642,23 +686,23 @@ def build(week: str, out: Path | None = None) -> Path:
   </div>
 
   <div class="viewbar" role="tablist" aria-label="섹션 보기">
-    <button class="viewbtn active" role="tab" aria-selected="true" aria-controls="sec-cand" data-view="cand">프로모션 후보 {edge_count}</button>
+    <button class="viewbtn active" role="tab" aria-selected="true" aria-controls="sec-cand" data-view="cand">홍보 후보 {edge_count}</button>
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-all" data-view="all">전체 {total}작품</button>
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-cand sec-all" data-view="both">함께 보기</button>
   </div>
 
   <section id="sec-cand">
     <div class="sec-head">
-      <h2>프로모션 후보 {edge_count}개, 점수 근거</h2>
+      <h2>홍보 후보 {edge_count}개, 확률 근거</h2>
       <div class="tools">
-        <select id="cand-sort" aria-label="프로모션 후보 정렬">
-          <option value="ab-asc">A/B 배정 우선순위</option>
-          <option value="mkt-desc">마케팅 검토 우선순위</option>
-          <option value="prob-desc">확률 높은 순</option>
-          <option value="prob-asc">확률 낮은 순</option>
-          <option value="rank-asc">순위 높은 순</option>
-          <option value="views-desc">조회수 많은 순</option>
-          <option value="countries-desc">국가 수 많은 순</option>
+        <select id="cand-sort" aria-label="홍보 후보 정렬">
+          <option value="ab-asc">실험군/비교군 순서</option>
+          <option value="mkt-desc">홍보 검토 순위</option>
+          <option value="prob-desc">남을 확률 높은 순</option>
+          <option value="prob-asc">남을 확률 낮은 순</option>
+          <option value="rank-asc">Top 10 순위 높은 순</option>
+          <option value="views-desc">이번 주 조회수 많은 순</option>
+          <option value="countries-desc">Top 10 국가 많은 순</option>
         </select>
       </div>
     </div>{candidate_section}
@@ -670,13 +714,13 @@ def build(week: str, out: Path | None = None) -> Path:
       <div class="tools">
         <div class="chips">
           <button class="chipbtn active" data-band="all">전체 {total}</button>
-          <button class="chipbtn" data-band="경계" title="다음 주 유지 확률 30~70%">후보 {counts["경계"]}</button>
-          <button class="chipbtn" data-band="위험" title="다음 주 유지 확률 30% 미만">위험 {counts["위험"]}</button>
-          <button class="chipbtn" data-band="안정" title="다음 주 유지 확률 70% 이상">안정 {counts["안정"]}</button>
+          <button class="chipbtn" data-band="경계" title="다음 주에 남을 확률 30~70%">후보 {counts["경계"]}</button>
+          <button class="chipbtn" data-band="위험" title="다음 주에 남을 확률 30% 미만">위험 {counts["위험"]}</button>
+          <button class="chipbtn" data-band="안정" title="다음 주에 남을 확률 70% 이상">안정 {counts["안정"]}</button>
         </div>
         <input id="q" type="search" placeholder="작품 검색" aria-label="작품 검색">
         <select id="sort" aria-label="전체 작품 정렬">
-          <option value="default">카테고리·순위</option>
+          <option value="default">종류·순위</option>
           <option value="prob-asc">확률 낮은 순</option>
           <option value="prob-desc">확률 높은 순</option>
         </select>
@@ -684,7 +728,7 @@ def build(week: str, out: Path | None = None) -> Path:
     </div>
     <div class="tblwrap">
       <table>
-        <thead><tr><th>구간</th><th>작품</th><th>카테고리</th><th>순위</th><th>국가</th><th>주간 조회수</th><th style="text-align:right">유지 확률</th></tr></thead>
+        <thead><tr><th>상태</th><th>작품</th><th>종류</th><th>순위</th><th>국가</th><th>이번 주 조회수</th><th style="text-align:right">남을 확률</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -693,8 +737,8 @@ def build(week: str, out: Path | None = None) -> Path:
   </section>
 
   <div class="foot">
-    데이터: Netflix Tudum Top 10 · {week} 주 {total}작품 · 모델 {model_version}<br>
-    확률은 프로모션을 하지 않았을 때의 자연 유지 확률이며, 프로모션 인과 효과가 아닙니다. 후보 기본 정렬은 A/B 배정 우선순위(50%에 가까운 순)이며, 마케팅 우선순위(순위 30%·조회수 30%·국가 수 25%·50% 근접도 15%)는 보조 정렬입니다.
+    데이터: Netflix Tudum Top 10 · {week} 주 {total}작품 · 모델 {model_label}<br>
+    확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 기본 정렬은 실험군/비교군을 나누는 순서(50%에 가까운 순)이고, 홍보 검토 순위(순위 30%·이번 주 조회수 30%·국가 수 25%·50%에 가까운 정도 15%)는 보조 정렬입니다.
   </div>
 </div>
 """
