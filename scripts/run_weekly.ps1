@@ -1,11 +1,15 @@
-# 주간 원본 다운로드 + 배치 채점(업로드 포함) + 모니터링 + 정적 대시보드. Windows 작업 스케줄러에서 호출한다.
+# 주간 원본 다운로드 + 배치 채점(업로드 포함) + 모니터링 + 정적 대시보드 + Vercel production 배포.
+# Windows 작업 스케줄러에서 호출한다.
 # 사용: powershell -ExecutionPolicy Bypass -File scripts\run_weekly.ps1
 #       powershell -ExecutionPolicy Bypass -File scripts\run_weekly.ps1 -Week 2026-12-06
 #       powershell -ExecutionPolicy Bypass -File scripts\run_weekly.ps1 -NoFetch  # 원본 다운로드 생략
+#       powershell -ExecutionPolicy Bypass -File scripts\run_weekly.ps1 -NoDeploy # 최신 주 배포 생략
 # 새 주가 없으면 예전 주를 다시 채점하지 않고 종료 코드 3으로 끝난다. 재채점은 -Week로 명시한다.
+# -Week를 지정한 수동 재채점은 배포하지 않는다. 배포는 scripts\deploy_dashboard.ps1로 따로 한다.
 param(
     [string]$Week = "",
-    [switch]$NoFetch
+    [switch]$NoFetch,
+    [switch]$NoDeploy
 )
 
 $ErrorActionPreference = "Stop"
@@ -55,6 +59,19 @@ try {
 
     # 3) 주간 정적 대시보드 생성
     & $python -m src.build_dashboard @weekArgs 2>&1 | Tee-Object -FilePath $log -Append
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    # 4) 최신 주만 Vercel production에 자동 배포한다.
+    #    -Week 수동 재채점과 -NoDeploy는 배포하지 않는다.
+    if ($NoDeploy -or $Week) {
+        exit 0
+    }
+
+    $deployScript = Join-Path $PSScriptRoot "deploy_dashboard.ps1"
+    if (-not (Test-Path -LiteralPath $deployScript)) {
+        throw "배포 스크립트가 없다: $deployScript"
+    }
+    & powershell.exe -ExecutionPolicy Bypass -File $deployScript 2>&1 | Tee-Object -FilePath $log -Append
     exit $LASTEXITCODE
 }
 finally {
