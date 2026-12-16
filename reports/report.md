@@ -219,7 +219,7 @@
 - 매출·구독자 데이터가 없어 ROI를 계산할 수 없다. 프로모션 개입 이력이 없어 "경계 구간에 쓰면 효과가 크다"는 관측 근거일 뿐, 인과 검증은 아니다.
 - 2026-12-11 모의 리허설(8주 1,587행)은 실제 집행 없이 배정·로그·결과·futility 파이프라인만 검증했다. lift +0.84pp와 8주 중단 판정은 인과 효과가 아니라 모의 데이터 기준이다.
 - 실제 프로모션 집행 계획이 없어 파일럿 관련 문서는 모의 리허설로 종료했다(2026-12-15). 인과 효과는 이 프로젝트 범위에서 검증하지 않는다.
-- 확률 보정은 검증 2026 한 창에서만 확인했다. 시장 구조가 바뀌면 `python -m src.calibrate`로 재보정하고 ECE를 다시 본다.
+- 확률 보정은 검증 2026 한 창에서만 확인했다. 시장 구조가 바뀌면 `python -m src.calibrate`로 재보정하고 ECE를 다시 본다. `python -m src.drift`가 정답이 확정된 12주로 AUC·ECE를 매주 점검한다(2026-12-13: 9주 360행, AUC 0.8874·95% CI 0.851~0.926, ECE 0.0494·0.040~0.097, 판정 정상).
 - 상관관계만 볼 수 있다. 10위 밖 순위 정보가 없고, 2023년 6월 순위 기준 변경(시청 시간 → 조회수) 이전 데이터는 쓰지 않았다.
 - 데이터 첫 주와 마지막 주에 걸친 작품은 실제 체류 기간이 잘려 있다.
 - 작품 속성 분석은 작품 단위 2,864행이고 1주만 등장한 작품이 37.5%라, 속성 효과가 인기·진입 시기와 섞여 있다. 장르·공개일·오리지널/라이선스 여부는 원본에 없어 검증하지 못했다.
@@ -228,7 +228,7 @@
 
 - `notebooks/1.0-data-understanding.ipynb` ~ `notebooks/6.0-data-cleaning-enrichment.ipynb`
 - `models/stay_logistic.joblib` (계산기용 v1), `models/stay_rf_v2.joblib` (실험 v2), `models/stay_rf_v3_calibrated.joblib` (배치용 v3+Platt)
-- `src/fetch_raw.py` (Netflix Tudum 원본 TSV 다운로드), `src/features.py` (공용 변수·고도화 데이터 함수), `src/modeling.py` (확률·구간), `src/score_latest.py` (주간 배치), `src/calibrate.py` (보정·임계값), `src/monitor.py` (주간 모니터링), `src/targets.py` (프로모션 후보), `src/assign.py` (A/B 배정), `src/log_promo.py` (모의 프로모션 로그), `src/pilot_outcome.py` (국가별 잔류 결과), `src/pilot_futility.py` (4·8주 futility), `src/build_report_html.py`
+- `src/fetch_raw.py` (Netflix Tudum 원본 TSV 다운로드), `src/features.py` (공용 변수·고도화 데이터 함수), `src/modeling.py` (확률·구간), `src/score_latest.py` (주간 배치), `src/calibrate.py` (보정·임계값), `src/monitor.py` (주간 모니터링), `src/drift.py` (주간 성능 드리프트), `src/targets.py` (프로모션 후보), `src/assign.py` (A/B 배정), `src/log_promo.py` (모의 프로모션 로그), `src/pilot_outcome.py` (국가별 잔류 결과), `src/pilot_futility.py` (4·8주 futility), `src/build_report_html.py`
 - `data/processed/stay_scores_2026-12-06.csv` (최신 주 예측 결과), `data/processed/stay_alerts_2026-12-06.csv` (경보 목록), `data/processed/promo_targets_2026-12-06.csv` (경계 후보 11개), `data/processed/promo_assignment_2026-12-06.csv` (작품×국가 386행), `data/processed/title_attributes.csv` (작품 속성표 2,864행), `data/processed/promo_log_2026-11-29.csv`·`pilot_outcomes_2026-11-29.csv` (모의 리허설 산출물)
-- `reports/report.md`·`reports/report.html` (최종 리포트), `reports/model_calibration.md` (보정·임계값), `reports/data_quality_report.md` (데이터 품질·고도화), `reports/monitoring_2026-12-06.md` (주간 점검), `reports/next_cycle_plan.md` (다음 사이클), `reports/pilot_rehearsal_2026-12-11.md`·`reports/pilot_futility_2026-11-29.md`·`reports/pilot_futility_8week_2026-11-29.md` (모의 리허설·futility), `references/promo_log_schema.md` (A/B 로그), `references/pilot_approval.md`·`references/futility_agreement.md` (파일럿 승인·판정 합의), `references/experiment_protocol.md` (사전 분석계획), `reports/figures/` 그래프 26장
-- `scripts/run_weekly.ps1` (원본 다운로드+배치+모니터링+대시보드 실행), `scripts/register_weekly_task.ps1` (스케줄러 등록), `README.md` (7절 결과 요약과 동일 내용)
+- `reports/report.md`·`reports/report.html` (최종 리포트), `reports/model_calibration.md` (보정·임계값), `reports/data_quality_report.md` (데이터 품질·고도화), `reports/monitoring_2026-12-06.md` (주간 점검), `reports/drift_2026-12-13.md` (주간 성능 드리프트), `reports/next_cycle_plan.md` (다음 사이클), `reports/pilot_rehearsal_2026-12-11.md`·`reports/pilot_futility_2026-11-29.md`·`reports/pilot_futility_8week_2026-11-29.md` (모의 리허설·futility), `references/promo_log_schema.md` (A/B 로그), `references/pilot_approval.md`·`references/futility_agreement.md` (파일럿 승인·판정 합의), `references/experiment_protocol.md` (사전 분석계획), `reports/figures/` 그래프 26장
+- `scripts/run_weekly.ps1` (원본 다운로드+배치+모니터링+드리프트+대시보드 실행), `scripts/register_weekly_task.ps1` (스케줄러 등록), `tests/test_pipeline.py` (회귀 테스트), `README.md` (7절 결과 요약과 동일 내용)

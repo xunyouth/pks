@@ -1,4 +1,4 @@
-# 넷플릭스 Top 10 잔류 예측 프로젝트
+﻿# 넷플릭스 Top 10 잔류 예측 프로젝트
 
 ## 1. 프로젝트 소개
 이번 주 넷플릭스 글로벌 Top 10 작품이 다음 주에도 Top 10에 남을지 예측한다.
@@ -35,7 +35,7 @@
 ├── app/                # Streamlit 대시보드 (app/app.py)
 ├── data/
 │   ├── interim/        # 전처리 중간 산출물
-│   ├── processed/      # 분석·모델링 데이터(top10_global_labeled.csv), 정제·고도화 데이터(top10_global_enriched.csv), 작품 속성표(title_attributes.csv·title_attributes_clean.csv), 주간 채점 결과(stay_scores_<날짜>.csv), 경보 목록(stay_alerts_<날짜>.csv), 프로모션 후보·배정(promo_targets_<날짜>.csv·promo_assignment_<날짜>.csv)
+│   ├── processed/      # 분석·모델링 데이터(top10_global_labeled.csv), 정제·고도화 데이터(top10_global_enriched.csv), 작품 속성표(title_attributes.csv·title_attributes_clean.csv), 주간 채점 결과(stay_scores_<날짜>.csv), 경보 목록(stay_alerts_<날짜>.csv), 프로모션 후보·배정(promo_targets_<날짜>.csv·promo_assignment_<날짜>.csv), 드리프트 주별 지표(drift_metrics_<날짜>.csv)
 │   └── raw/            # 넷플릭스 공식 TSV 원본 데이터 (수정 금지)
 ├── models/             # 학습한 모델 파일 (stay_logistic.joblib, stay_rf_v2.joblib, stay_rf_v3.joblib, 운영용 stay_rf_v3_calibrated.joblib)
 ├── notebooks/          # 단계별 분석 및 모델링 노트북
@@ -59,6 +59,7 @@
 │   ├── dashboard_<날짜>.html # 주간 채점 정적 대시보드 (경계 후보·마케팅 우선순위)
 │   ├── model_calibration.md # v3 확률 보정·임계값 리포트
 │   ├── monitoring_<날짜>.md  # 주간 데이터 품질·전주 대비 경보
+│   ├── drift_<날짜>.md # 주간 모델 성능(AUC·ECE) 드리프트 점검
 │   ├── pilot_futility_<날짜>.md # 4·8주 futility 분석 (모의 리허설 포함)
 │   ├── pilot_rehearsal_2026-12-11.md # 모의 리허설 결과
 │   ├── next_cycle_plan.md    # 다음 사이클 기획 (v3 안정화+A/B)
@@ -76,6 +77,7 @@
 │   ├── score_latest.py # 최신 주 배치 채점·Supabase 업로드
 │   ├── calibrate.py    # v3 Platt 보정·임계값 분석
 │   ├── monitor.py      # 주간 품질 점검·경보 리포트
+│   ├── drift.py        # 주간 모델 성능(AUC·ECE) 드리프트 점검
 │   ├── targets.py      # 경계 작품 프로모션 후보 목록
 │   ├── assign.py       # 작품×국가 1:1 A/B 배정
 │   ├── log_promo.py    # 배정 CSV에서 모의 프로모션 로그 생성
@@ -84,6 +86,8 @@
 │   ├── build_dashboard.py # 주간 채점 결과 정적 HTML 대시보드
 │   ├── build_report_html.py # 마크다운→그림 내장 HTML
 │   └── store.py        # Supabase(PostgREST) 저장·조회
+├── tests/              # 파이프라인 회귀 테스트 (pytest)
+├── .gitlab-ci.yml      # GitLab CI (main·MR에서 pytest)
 ├── .gitignore
 ├── AGENTS.md           # AI 코딩 도구 작업 지침
 ├── packages.txt        # 배포 서버용 시스템 패키지 (나눔고딕)
@@ -103,11 +107,12 @@ pip install -r requirements.txt
 4. Streamlit 대시보드: `streamlit run app/app.py` → 브라우저에서 http://localhost:8501
 5. 운영 모델 재생성: `notebooks/6.0-data-cleaning-enrichment.ipynb`로 `models/stay_rf_v3.joblib`을 만든 뒤 `python -m src.calibrate` → `models/stay_rf_v3_calibrated.joblib`(Git 제외). v2 실험 모델은 `notebooks/5.0-model-experiments.ipynb`로 재생성한다.
 6. 최신 주 배치 채점: `python -m src.score_latest` → `data/processed/stay_scores_<날짜>.csv` (`--week 2026-12-13`로 특정 주 지정). 기본 모델은 v3+Platt다.
-7. 주간 모니터링: `python -m src.monitor` → `reports/monitoring_<날짜>.md`, `data/processed/stay_alerts_<날짜>.csv`, `promo_targets_<날짜>.csv`. 품질 실패는 종료 코드 2, `--strict`는 악화 경보·신규 위험이 있으면 1. 작업 스케줄러에서는 `scripts/run_weekly.ps1`이 원본 TSV 다운로드 후 채점·Supabase 업로드, `--no-score` 모니터링, 정적 대시보드 생성, 최신 주 Vercel production 배포, 주간 산출물 자동 커밋까지 차례로 실행한다(`-NoFetch`로 다운로드 생략, `-NoDeploy`로 배포 생략, `-NoCommit`으로 커밋 생략). 최신 원본 주가 이미 채점돼 있으면 다시 채점하지 않고 종료 코드 3으로 끝난다(재채점은 `-Week` 지정).
+7. 주간 모니터링: `python -m src.monitor` → `reports/monitoring_<날짜>.md`, `data/processed/stay_alerts_<날짜>.csv`, `promo_targets_<날짜>.csv`. 품질 실패는 종료 코드 2, `--strict`는 악화 경보·신규 위험이 있으면 1. 작업 스케줄러에서는 `scripts/run_weekly.ps1`이 원본 TSV 다운로드 후 채점·Supabase 업로드, `--no-score` 모니터링, 드리프트 점검, 정적 대시보드 생성, 최신 주 Vercel production 배포, 주간 산출물 자동 커밋까지 차례로 실행한다(`-NoFetch`로 다운로드 생략, `-NoDeploy`로 배포 생략, `-NoCommit`으로 커밋 생략). 최신 원본 주가 이미 채점돼 있으면 다시 채점하지 않고 종료 코드 3으로 끝난다(재채점은 `-Week` 지정).
    - 후보 목록만 다시 만들려면 `python -m src.targets` (`--week`, `--top`). 작품×국가 1:1 배정은 `python -m src.assign` (`--week`, `--seed`, `--placement`).
    - 주간 정적 대시보드: `scripts/run_weekly.ps1`이 자동 생성한다. 수동 실행은 `python -m src.build_dashboard --week 2026-12-13` → `reports/dashboard_<날짜>.html` (경계 후보·A/B 배정 우선순위(50% 근접)·SHAP 요인, 마케팅 우선순위는 보조 정렬, `--week` 생략 시 최신 주).
    - Vercel 배포: `powershell -ExecutionPolicy Bypass -File scripts\deploy_dashboard.ps1 -DryRun`으로 대상만 확인한 뒤, `-DryRun` 없이 실행한다. `run_weekly.ps1`의 최신 주 실행은 자동 배포하며, `-Week` 수동 재채점은 배포하지 않는다.
-   - 자동 커밋: `powershell -ExecutionPolicy Bypass -File scripts\commit_weekly.ps1 -DryRun`으로 대상만 확인한다. 실제 실행은 그 주의 채점·경보·후보·SHAP(있으면)·대시보드·모니터링·deploy index만 staged 후 커밋하며 push는 하지 않는다. 이미 staged된 변경이 있으면 안전을 위해 중단한다.
+   - 자동 커밋: `powershell -ExecutionPolicy Bypass -File scripts\commit_weekly.ps1 -DryRun`으로 대상만 확인한다. 실제 실행은 그 주의 채점·경보·후보·SHAP(있으면)·대시보드·모니터링·드리프트·deploy index만 staged 후 커밋하며 push는 하지 않는다. 이미 staged된 변경이 있으면 안전을 위해 중단한다.
+   - 모델 성능 드리프트: `python -m src.drift` → `reports/drift_<날짜>.md`, `data/processed/drift_metrics_<날짜>.csv`. 정답이 확정된 최근 12주로 AUC·ECE를 다시 계산하고, 기준(AUC 하한 0.8726, ECE 상한 0.05)을 넘으면 `--strict`에서 종료 코드 1. `run_weekly.ps1`은 기준 위반이어도 배포를 막지 않고 로그만 남긴다.
    - 자동 실행 등록: `powershell -ExecutionPolicy Bypass -File scripts\register_weekly_task.ps1`로 미리보기 후, 관리자 PowerShell에서 `-Execute`를 붙인다.
 8. Supabase 연결(선택): `.streamlit/secrets.toml`(Git 제외)에 아래 3개를 넣는다. 키가 없으면 배치는 CSV만 저장하고, 대시보드 주간 채점 탭은 안내 문구를 보여준다.
    ```toml
@@ -118,6 +123,7 @@ pip install -r requirements.txt
    - `SUPABASE_SERVICE_KEY`는 RLS를 우회하므로 배포 서버의 secrets에는 넣지 않는다.
    - 배치 결과는 `netflix_weekly_scores`(주차×작품), `netflix_scoring_runs`(주차별 요약)에 upsert된다. 대시보드 「📊 주간 채점」 탭이 이 테이블을 읽는다.
    - 업로드를 건너뛰려면 `python -m src.score_latest --no-upload`.
+9. 회귀 테스트: `python -m pytest` → 데이터 불변식(7,240행·잔류율 56.17%), 구간 경계, 최신 채점 파일 형식, 드리프트 병합·판정·업로드 검증을 확인한다(14개). 원본·모델 파일이 없으면 해당 항목은 건너뛴다. `.gitlab-ci.yml`이 main과 MR에서 같은 테스트를 자동 실행한다.
 
 ## 6. 진행 단계와 현황
 **현재 상황**: 1~9단계 모두 완료 (분석·모델링·리포트·대시보드·배치·v3 운영 전환·보정·모니터링)
@@ -220,6 +226,7 @@ pip install -r requirements.txt
 - 2026-12-06 주 40개 작품 결과: 안정 16 / 경계 11 / 위험 13 → `data/processed/stay_scores_2026-12-06.csv`
 - 2026-12-13 주 40개 작품 결과: 안정 18 / 경계 11 / 위험 11 → `data/processed/stay_scores_2026-12-13.csv`. 경계 후보 11개는 `data/processed/promo_targets_2026-12-13.csv`
 - 실행하면 CSV와 함께 Supabase `netflix_weekly_scores`·`netflix_scoring_runs`에 upsert한다(키가 있을 때). 실패해도 CSV는 남는다
+- 업로드 직후 `verify_week`로 행 수·구간 분포·모델 버전·실행 요약을 다시 읽어 대조한다. 어긋나면 CSV는 남기고 종료 코드 4로 멈춰 낡은 화면이 배포되지 않게 한다. 키가 없으면 검증 없이 업로드만 생략한다
 - 대시보드 「📊 주간 채점」 탭: 주차 선택 → 위험·경계·안정 개수와 작품별 확률 표, CSV 내려받기
 - 위험 상위: Lupin(10위) 9.1%, Alicia's Law(9위) 11.5%, Never Surrender(8위) 12.4%, Hanuman Ansh(10위) 12.5%, The Blue Road(8위) 13.7%
 - 2026-11-29 주 결과와 `top10_global_enriched.csv`의 v3 입력이 같음을 확인(확률 차이 3.3e-16). 배치는 노트북과 같은 `src/features.py` 파이프라인을 쓴다
@@ -241,6 +248,16 @@ pip install -r requirements.txt
 - 운영 모델(≤2025 학습, 2026 검증) AUC 0.8926·정확도 81.7%와 비교해도 시험 성능이 0.01 안쪽으로 유지됐다. 따라서 대시보드·배치는 운영 모델을 유지하고, 이 평가는 일반화 근거로 쓴다
 - 한계: v3 설정을 이전에 2026 검증으로 골랐으므로 **설정 고정 홀드아웃**이다. 완전 독립 시험은 2027 상반기 창으로 확인한다. 상세: `reports/holdout_2026.md`
 
+### 7-9. 주간 모델 드리프트 점검 (src/drift.py)
+- 실행: `python -m src.drift` → `reports/drift_<최신 채점 주>.md`, `data/processed/drift_metrics_<최신 채점 주>.csv`
+- 정답은 한 주 늦게 확정되므로, 채점 CSV와 정답(`stay`)을 붙일 수 있는 최근 12주만 평가한다. 아직 정답이 없는 주는 리포트에 남긴다
+- 정답은 원본 TSV에서 매번 다시 계산한다(한 주 더 앞선다). 원본이 없으면 저장된 `top10_global_labeled.csv`를 쓴다(`--stored`로 강제)
+- 운영 기준: AUC 하한 0.8726(검증 0.8926 − 0.02), ECE 상한 0.05. 표본이 200행 미만이면 판정을 보류한다
+- 판정은 정상·주의·악화·보류다. 점 추정이 기준을 넘어도 주 단위 블록 부트스트랩 95% CI(200회)가 기준을 포함하면 `주의`, CI 전체가 기준을 벗어나면 `악화`다
+- 2026-12-13 기준: 2026-10-11~12-06 9주 360행, AUC 0.8874(95% CI 0.851~0.926), ECE 0.0494(95% CI 0.040~0.097), Brier 0.1356 → 판정 `정상`. 구간별 실제 잔류율은 안정 85.8%·경계 44.8%·위험 10.8%로 검증 2026 참조값(89.9/41.5/11.4)과 크게 벗어나지 않았다
+- 주별 ECE는 40행 안팎이라 변동이 크다. 한 번의 위반은 다음 주 점검과 함께 판단하고, 반복되면 `python -m src.calibrate`로 재보정한다
+- `scripts/run_weekly.ps1`은 모니터링 다음에 드리프트를 실행한다. 기준 위반은 배포를 막지 않고 로그만 남긴다(`--strict`면 주의·악화에서 종료 코드 1)
+
 ## 8. 한계
 - 매출·구독자 데이터가 없어 ROI를 계산할 수 없다.
 - 상관관계만 볼 수 있고 인과관계는 검증할 수 없다.
@@ -257,3 +274,4 @@ pip install -r requirements.txt
 - Streamlit
 - Supabase (PostgREST, 주간 채점 결과 저장·조회)
 - mistune (마크다운 리포트 → 그림 내장 HTML)
+
