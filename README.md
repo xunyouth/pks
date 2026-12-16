@@ -102,10 +102,10 @@ pip install -r requirements.txt
 3. `notebooks/` 안의 노트북을 번호 순서대로 실행한다.
 4. Streamlit 대시보드: `streamlit run app/app.py` → 브라우저에서 http://localhost:8501
 5. 운영 모델 재생성: `notebooks/6.0-data-cleaning-enrichment.ipynb`로 `models/stay_rf_v3.joblib`을 만든 뒤 `python -m src.calibrate` → `models/stay_rf_v3_calibrated.joblib`(Git 제외). v2 실험 모델은 `notebooks/5.0-model-experiments.ipynb`로 재생성한다.
-6. 최신 주 배치 채점: `python -m src.score_latest` → `data/processed/stay_scores_<날짜>.csv` (`--week 2026-12-06`로 특정 주 지정). 기본 모델은 v3+Platt다.
+6. 최신 주 배치 채점: `python -m src.score_latest` → `data/processed/stay_scores_<날짜>.csv` (`--week 2026-12-13`로 특정 주 지정). 기본 모델은 v3+Platt다.
 7. 주간 모니터링: `python -m src.monitor` → `reports/monitoring_<날짜>.md`, `data/processed/stay_alerts_<날짜>.csv`, `promo_targets_<날짜>.csv`. 품질 실패는 종료 코드 2, `--strict`는 악화 경보·신규 위험이 있으면 1. 작업 스케줄러에서는 `scripts/run_weekly.ps1`이 원본 TSV 다운로드 후 채점·Supabase 업로드, `--no-score` 모니터링, 정적 대시보드 생성을 차례로 실행한다(`-NoFetch`로 다운로드 생략). 최신 원본 주가 이미 채점돼 있으면 다시 채점하지 않고 종료 코드 3으로 끝난다(재채점은 `-Week` 지정).
    - 후보 목록만 다시 만들려면 `python -m src.targets` (`--week`, `--top`). 작품×국가 1:1 배정은 `python -m src.assign` (`--week`, `--seed`, `--placement`).
-   - 주간 정적 대시보드: `scripts/run_weekly.ps1`이 자동 생성한다. 수동 실행은 `python -m src.build_dashboard --week 2026-12-06` → `reports/dashboard_<날짜>.html` (경계 후보·마케팅 우선순위·SHAP 요인, `--week` 생략 시 최신 주).
+   - 주간 정적 대시보드: `scripts/run_weekly.ps1`이 자동 생성한다. 수동 실행은 `python -m src.build_dashboard --week 2026-12-13` → `reports/dashboard_<날짜>.html` (경계 후보·A/B 배정 우선순위(50% 근접)·SHAP 요인, 마케팅 우선순위는 보조 정렬, `--week` 생략 시 최신 주).
    - 자동 실행 등록: `powershell -ExecutionPolicy Bypass -File scripts\register_weekly_task.ps1`로 미리보기 후, 관리자 PowerShell에서 `-Execute`를 붙인다.
 8. Supabase 연결(선택): `.streamlit/secrets.toml`(Git 제외)에 아래 3개를 넣는다. 키가 없으면 배치는 CSV만 저장하고, 대시보드 주간 채점 탭은 안내 문구를 보여준다.
    ```toml
@@ -216,12 +216,13 @@ pip install -r requirements.txt
 ### 7-6. 최신 주 배치 채점 (src/score_latest.py)
 - 실행: `python -m src.score_latest` (기본: 최신 주, `--week`로 특정 주 지정, 기본 모델 v3+Platt)
 - 2026-12-06 주 40개 작품 결과: 안정 16 / 경계 11 / 위험 13 → `data/processed/stay_scores_2026-12-06.csv`
+- 2026-12-13 주 40개 작품 결과: 안정 18 / 경계 11 / 위험 11 → `data/processed/stay_scores_2026-12-13.csv`. 경계 후보 11개는 `data/processed/promo_targets_2026-12-13.csv`
 - 실행하면 CSV와 함께 Supabase `netflix_weekly_scores`·`netflix_scoring_runs`에 upsert한다(키가 있을 때). 실패해도 CSV는 남는다
 - 대시보드 「📊 주간 채점」 탭: 주차 선택 → 위험·경계·안정 개수와 작품별 확률 표, CSV 내려받기
 - 위험 상위: Lupin(10위) 9.1%, Alicia's Law(9위) 11.5%, Never Surrender(8위) 12.4%, Hanuman Ansh(10위) 12.5%, The Blue Road(8위) 13.7%
 - 2026-11-29 주 결과와 `top10_global_enriched.csv`의 v3 입력이 같음을 확인(확률 차이 3.3e-16). 배치는 노트북과 같은 `src/features.py` 파이프라인을 쓴다
 - 주간 모니터링: `python -m src.monitor` → `reports/monitoring_<날짜>.md`, `promo_targets_<날짜>.csv`. 품질 7항목, 악화 경보, 신규 진입, Top10 이탈, 위험·경계 상위를 남긴다. 악화 경보 중 2주 전 Top10에 없던 작품은 「전주 신규」로 표시한다. 신규 진입 첫 주는 목표 주가 바뀌며 확률 변동이 크므로 실제 이탈 위험과 구분해 해석한다
-- 2026-12-06 경계 후보는 11개다(`data/processed/promo_targets_2026-12-06.csv`). 프로모션 후보는 0.5에 가까운 순으로 정렬하며, 확률이 낮을수록 개입 효과가 크다는 뜻은 아니므로 확률 자체는 참고값으로 둔다
+- 2026-12-06 경계 후보는 11개다(`data/processed/promo_targets_2026-12-06.csv`). 프로모션 후보는 0.5에 가까운 순으로 정렬하며, 확률이 낮을수록 개입 효과가 크다는 뜻은 아니므로 확률 자체는 참고값으로 둔다. 주간 대시보드도 같은 0.5 근접 기준을 기본 정렬로 쓰고, 마케팅 우선순위는 보조 정렬로 둔다
 - `python -m src.assign`은 후보를 작품×국가 386행으로 1:1 배정한다(2026-12-06: treatment 192 / control 194). 국가별 표본이 적어 국가 층화 대신 작품 층화·국가 고정효과를 쓴다
 
 ### 7-7. 데이터 클리닝·고도화와 v3 운영 전환 (6.0)

@@ -3,101 +3,159 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){var p="system";try{p=localStorage.getItem("dashboard-theme")||"system"}catch(e){}var d=p==="dark"||(p==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";})();</script>
 <title>넷플릭스 Top 10 잔류 예측 · 2026-12-06 주간 대시보드</title>
 <style>
-:root{--bg:#0B0B0D;--panel:#121216;--line:#26262B;--fg:#F3F3F4;--mut:#9AA0A6;--dim:#6E7378;--red:#E50914;--amber:#F5C518;--green:#4CC38A}
+:root{--bg:#0B0B0D;--panel:#121216;--input-bg:#121216;--ctrl-bg:#17171C;--line:#26262B;--line-soft:#1B1B20;--ctrl-border:#2A2A30;--focus-border:#4A4A52;--track-bg:#2A2A30;--sort-fg:#D0D2D6;--fg:#F3F3F4;--mut:#9AA0A6;--dim:#6E7378;--red:#E50914;--amber:#F5C518;--green:#4CC38A;--red-fg:#FF7A7A;--amber-fg:#F5C518;--green-fg:#6FE0AC;color-scheme:dark}
+:root[data-theme=light]{--bg:#F7F7F8;--panel:#FFFFFF;--input-bg:#FFFFFF;--ctrl-bg:#FFFFFF;--line:#E3E3E7;--line-soft:#EDEDF0;--ctrl-border:#D4D4D9;--focus-border:#9A9AA2;--track-bg:#E4E4E8;--sort-fg:#3A3D42;--fg:#111114;--mut:#5A5F66;--dim:#8A8F96;--red:#E50914;--amber:#C08400;--green:#2E9E68;--red-fg:#B3121B;--amber-fg:#7A5A00;--green-fg:#0F7A46;color-scheme:light}
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font-family:"Noto Sans KR","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased}
-.wrap{max-width:1240px;margin:0 auto;padding:36px 28px 60px}
+body{background:var(--bg);color:var(--fg);font-family:"Noto Sans KR","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}
+.wrap{max-width:1160px;margin:0 auto;padding:28px 24px 48px}
 .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);letter-spacing:.02em}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--fg)}
 .logo{width:26px;height:26px;background:var(--red);border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:15px}
 .top .sep{color:var(--dim)}
-.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;margin-top:34px}
-h1{font-size:40px;line-height:1.25;letter-spacing:-1.2px;font-weight:800;max-width:640px}
-.hero p{margin-top:12px;color:var(--mut);font-size:15px;line-height:1.6}
-.hero-stats{display:flex;gap:36px;text-align:right}
-.hero-stats b{display:block;font-size:36px;font-weight:800;letter-spacing:-1px;color:var(--red)}
+.topright{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.themebar{display:flex;align-items:center;gap:3px;background:var(--input-bg);border:1px solid var(--ctrl-border);border-radius:999px;padding:3px}
+.themebtn{background:none;border:0;color:var(--mut);padding:4px 10px;border-radius:999px;font-size:11.5px;font-family:inherit;cursor:pointer}
+.themebtn:hover{color:var(--fg)}
+.themebtn.active{background:var(--fg);color:var(--bg);font-weight:700}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:28px;margin-top:20px}
+h1{font-size:32px;line-height:1.25;letter-spacing:-.8px;font-weight:800;max-width:600px}
+.hero p{margin-top:8px;color:var(--mut);font-size:14px;line-height:1.6}
+.hero-stats{display:flex;gap:28px;text-align:right}
+.hero-stats b{display:block;font-size:30px;font-weight:800;letter-spacing:-.8px;color:var(--red)}
 .hero-stats span{display:block;margin-top:2px;font-size:12px;color:var(--mut)}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:30px}
-.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
-.kpi .label{font-size:12px;color:var(--mut)}
-.kpi b{display:block;margin-top:6px;font-size:38px;font-weight:800;letter-spacing:-1px;line-height:1.1}
-.kpi small{font-size:12px;color:var(--dim);margin-left:4px;font-weight:400}
-.bandsec{margin-top:26px}
-.bandhead{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--mut);margin-bottom:8px}
-.bandbar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--line)}
+.summary{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:12px;align-items:stretch}
+.kpis{display:grid;grid-template-columns:repeat(4,auto);background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.kpi{background:none;border:0;border-left:1px solid var(--line);padding:8px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;font-family:inherit;color:inherit;cursor:pointer;transition:background .15s}
+.kpi:hover{background:var(--ctrl-bg)}
+.kpi:focus-visible{outline:2px solid var(--focus-border);outline-offset:-2px}
+.kpi:first-child{border-left:0}
+.kpi .label{font-size:11.5px;color:var(--mut);white-space:nowrap}
+.kpi b{font-size:22px;font-weight:800;letter-spacing:-.6px;line-height:1.1;white-space:nowrap}
+.kpi small{font-size:11.5px;color:var(--dim);margin-left:2px;font-weight:400}
+.bandsec{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.bandhead{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;color:var(--mut)}
+.bandbar{display:flex;height:6px;border-radius:999px;overflow:hidden;background:var(--line)}
 .bandbar i{display:block;height:100%}
 .bandbar .risk{background:var(--red)}
 .bandbar .edge{background:var(--amber)}
 .bandbar .stable{background:var(--green)}
-.bandnote{margin-top:8px;font-size:13.5px;color:var(--mut);line-height:1.7}
-.sortnote{margin:6px 0 16px;font-size:15.5px;font-weight:500;color:#D0D2D6;line-height:1.6}
-.guide{display:grid;grid-template-columns:repeat(3,1fr);margin-top:26px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.guide > div{padding:14px 18px;border-left:1px solid var(--line)}
+.bandnote{margin-top:6px;font-size:11.5px;color:var(--mut);line-height:1.45}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.dot.risk{background:var(--red)}
+.dot.edge{background:var(--amber)}
+.dot.stable{background:var(--green)}
+.sortnote{margin:2px 0 10px;font-size:13.5px;font-weight:500;color:var(--sort-fg);line-height:1.6}
+.viewbar{display:inline-flex;gap:2px;margin-top:14px;border-bottom:1px solid var(--line);max-width:100%;overflow-x:auto}
+.viewbtn{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:6px 12px;font-size:13px;font-family:inherit;color:var(--mut);cursor:pointer;white-space:nowrap}
+.viewbtn:hover{color:var(--fg)}
+.viewbtn.active{color:var(--fg);font-weight:700;border-bottom-color:var(--fg)}
+.guide{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.guide > div{padding:8px 14px;border-left:1px solid var(--line)}
 .guide > div:first-child{border-left:0;padding-left:0}
 .guide span{display:block;font-size:11.5px;color:var(--dim)}
-.guide b{display:block;margin-top:4px;font-size:13.5px;font-weight:600}
+.guide b{display:block;margin-top:2px;font-size:13.5px;font-weight:600}
 .advice{display:inline-block;padding:4px 8px;border-radius:6px;font-size:11.5px;font-weight:600;white-space:nowrap}
-.advice.a{color:#FF7A7A;background:rgba(229,9,20,.10)}
-.advice.b{color:#F5C518;background:rgba(245,197,24,.10)}
-.advice.c{color:#6FE0AC;background:rgba(76,195,138,.10)}
-section{margin-top:38px}
-.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:12px}
-h2{font-size:22px;font-weight:700;letter-spacing:-.4px}
+.advice.a{color:var(--red-fg);background:rgba(229,9,20,.10)}
+.advice.b{color:var(--amber-fg);background:rgba(245,197,24,.10)}
+.advice.c{color:var(--green-fg);background:rgba(76,195,138,.10)}
+section{margin-top:16px}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:8px}
+h2{font-size:19px;font-weight:700;letter-spacing:-.3px}
 .sec-head .note{font-size:12px;color:var(--mut)}
 table{width:100%;border-collapse:collapse}
-th{font-size:12px;color:var(--dim);font-weight:500;text-align:left;padding:0 8px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:10px 8px;border-bottom:1px solid #1B1B20;font-size:14px;vertical-align:middle}
+th{font-size:11.5px;color:var(--dim);font-weight:500;text-align:left;padding:0 8px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line-soft);font-size:13.5px;vertical-align:middle}
 td.num{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
-td.title{font-weight:600;line-height:1.35}
-td.muted{color:var(--mut);font-size:13px}
-.probcell{display:flex;align-items:center;gap:10px;justify-content:flex-end}
-.track{width:96px;height:6px;background:#2A2A30;border-radius:3px;overflow:hidden;flex:none}
+td.title{font-weight:600;line-height:1.3}
+.season{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:4px;font-size:10.5px;font-weight:600;color:var(--mut);background:var(--ctrl-bg);border:1px solid var(--line);vertical-align:1px;white-space:nowrap}
+td.muted{color:var(--mut);font-size:12.5px}
+.probcell{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.track{width:80px;height:6px;background:var(--track-bg);border-radius:3px;overflow:hidden;flex:none}
 .track i{display:block;height:100%;border-radius:3px;background:var(--mut)}
 .track i.risk{background:var(--red)}
 .track i.edge{background:var(--amber)}
 .track i.stable{background:var(--green)}
 .probcell b{font-variant-numeric:tabular-nums;font-size:13px;min-width:48px;text-align:right}
 .chip{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
-.chip.risk{color:#FF7A7A;background:rgba(229,9,20,.13)}
-.chip.edge{color:#F5C518;background:rgba(245,197,24,.12)}
-.chip.stable{color:#6FE0AC;background:rgba(76,195,138,.12)}
+.chip.risk{color:var(--red-fg);background:rgba(229,9,20,.13)}
+.chip.edge{color:var(--amber-fg);background:rgba(245,197,24,.12)}
+.chip.stable{color:var(--green-fg);background:rgba(76,195,138,.12)}
 .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .chips{display:flex;gap:6px}
-.chipbtn{background:#17171C;border:1px solid #2A2A30;color:var(--mut);padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit}
+.chipbtn{background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit}
 .chipbtn:hover{color:var(--fg)}
-.chipbtn.active{background:var(--fg);color:#0B0B0D;border-color:var(--fg);font-weight:700}
-input,select{background:#121216;border:1px solid #2A2A30;color:var(--fg);padding:7px 11px;border-radius:8px;font-size:12.5px;font-family:inherit;outline:none}
+.chipbtn.active{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700}
+input,select{background:var(--input-bg);border:1px solid var(--ctrl-border);color:var(--fg);padding:7px 11px;border-radius:8px;font-size:12.5px;font-family:inherit;outline:none}
+option{background:var(--panel);color:var(--fg)}
 #cand-sort{min-width:230px;padding-right:28px}
 input{width:160px}
-input:focus,select:focus{border-color:#4A4A52}
+input::placeholder{color:var(--dim)}
+input:focus,select:focus{border-color:var(--focus-border)}
 .tblwrap{overflow-x:auto}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;color:var(--mut)}
+.pager .pages{display:flex;gap:6px}
+.pagebtn{min-width:30px;height:30px;padding:0 9px;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);border-radius:8px;font-size:12.5px;font-family:inherit;font-variant-numeric:tabular-nums;cursor:pointer}
+.pagebtn:hover:not(:disabled){color:var(--fg)}
+.pagebtn.active{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700}
+.pagebtn:disabled{opacity:.35;cursor:default}
 .empty{padding:28px;text-align:center;color:var(--dim);font-size:13px}
 .factors{display:flex;flex-wrap:wrap;gap:5px}
 .factor{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:6px;font-size:11.5px;white-space:nowrap}
-.factor.up{color:#6FE0AC;background:rgba(76,195,138,.10)}
-.factor.down{color:#FF7A7A;background:rgba(229,9,20,.10)}
+.factor.up{color:var(--green-fg);background:rgba(76,195,138,.10)}
+.factor.down{color:var(--red-fg);background:rgba(229,9,20,.10)}
 .factor b{font-weight:700;font-variant-numeric:tabular-nums}
-.foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);line-height:1.7}
+.foot{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);line-height:1.7}
 .foot a{color:var(--mut)}
 @media (max-width:900px){
- .wrap{padding:24px 18px 48px}
- .top{flex-direction:column;align-items:flex-start;gap:8px;font-size:11px}
- .hero{flex-direction:column;align-items:flex-start;gap:18px;margin-top:24px;width:100%;max-width:100%}
+ .wrap{padding:14px 14px 28px}
+ .top{flex-direction:column;align-items:flex-start;gap:6px;font-size:11px}
+ .hero{flex-direction:column;align-items:flex-start;gap:12px;margin-top:14px;width:100%;max-width:100%}
  .hero > div{width:100%;max-width:100%;min-width:0}
- .hero-stats{text-align:left;gap:24px}
+ .hero-stats{text-align:left;gap:20px}
+ .hero-stats b{font-size:26px}
+ .summary{grid-template-columns:1fr}
  .kpis{grid-template-columns:repeat(2,1fr)}
- h1{font-size:28px;letter-spacing:-0.8px;max-width:100%}
- .hero p{font-size:14px;max-width:100%}
- .sec-head{flex-direction:column;align-items:flex-start;gap:10px}
+ .kpi{padding:8px 10px}
+ .kpi:nth-child(3){border-left:0}
+ .kpi:nth-child(n+3){border-top:1px solid var(--line)}
+ h1{font-size:24px;letter-spacing:-0.6px;max-width:100%}
+ .hero p{font-size:13.5px;max-width:100%}
+ .sec-head{flex-direction:column;align-items:flex-start;gap:8px}
  .tools{width:100%}
- input{width:130px}
+ #cand-sort{width:100%;min-width:0}
+ input{flex:1;min-width:120px}
  .guide{grid-template-columns:1fr}
- .guide > div{border-left:0;padding:10px 0}
+ .guide > div{border-left:0;padding:8px 0}
  .guide > div + div{border-top:1px solid var(--line)}
- table{min-width:820px}
- .track{width:64px}
+ .tblwrap{overflow-x:visible}
+ table,thead,tbody,tr,td{display:block;width:100%}
+ thead{display:none}
+ tbody tr{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+ tbody td{border-bottom:0;padding:3px 0}
+ #cand-rows tr{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center}
+ #cand-rows td:nth-child(1){grid-column:1;grid-row:1;font-size:12px}
+ #cand-rows td:nth-child(2){grid-column:2 / -1;grid-row:1}
+ #cand-rows td:nth-child(3){grid-column:1 / -1;grid-row:2;padding-top:6px}
+ #cand-rows td:nth-child(3) .probcell{justify-content:flex-start}
+ #cand-rows td:nth-child(3) .track{flex:1;max-width:none}
+ #cand-rows td:nth-child(3) b{min-width:auto}
+ #cand-rows td:nth-child(4){grid-column:1 / -1;grid-row:3;padding-top:6px}
+ #cand-rows td:nth-child(5){grid-column:1 / -1;grid-row:4}
+ #cand-rows td:nth-child(6){grid-column:1 / -1;grid-row:5;padding-top:6px}
+ #rows tr{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+ #rows td:nth-child(1){order:1;width:auto}
+ #rows td:nth-child(2){order:2;flex:1;min-width:0}
+ #rows td:nth-child(3){order:3;flex:0 0 100%;font-size:12px}
+ #rows td:nth-child(4),#rows td:nth-child(5),#rows td:nth-child(6){order:4;width:auto;font-size:12px}
+ #rows td:nth-child(4)::after{content:"위"}
+ #rows td:nth-child(6)::before{content:"조회 "}
+ #rows td:nth-child(7){order:5;flex:0 0 100%;padding-top:4px}
+ #rows td:nth-child(7) .probcell{justify-content:flex-start}
+ #rows td:nth-child(7) .track{flex:1;max-width:none}
+ #rows td:nth-child(7) b{min-width:auto}
 }
 </style>
 </head>
@@ -105,47 +163,62 @@ input:focus,select:focus{border-color:#4A4A52}
 <div class="wrap">
   <div class="top">
     <div class="brand"><span class="logo">N</span> NETFLIX TOP 10 <span class="sep">·</span> 주간 대시보드</div>
-    <div>2026-12-06 주 · 모델 v3 + 보정 · 40작품</div>
+    <div class="topright">
+      <div>2026-12-06 주 · 모델 v3 + 보정 · 40작품</div>
+      <div class="themebar" role="group" aria-label="화면 테마">
+        <button class="themebtn" data-theme-opt="system">시스템</button>
+        <button class="themebtn" data-theme-opt="light">라이트</button>
+        <button class="themebtn" data-theme-opt="dark">다크</button>
+      </div>
+    </div>
   </div>
 
   <div class="hero">
     <div>
       <h1>이번 주, 프로모션은 어디에 먼저 쓸까</h1>
-      <p>다음 주에도 Top 10에 남을 확률을 계산했습니다. 경계 구간 11개를 프로모션 후보로 먼저 봅니다.</p>
+      <p>다음 주에도 Top 10에 남을 확률을 계산했습니다. 유지 확률 30~70%인 후보 11개를 먼저 봅니다.</p>
     </div>
-    <div class="hero-stats"><div><b>82%</b><span>2026 적중률</span></div><div><b>0.8926</b><span>구분 점수 (AUC)</span></div></div>
+    <div class="hero-stats"><div><b>81.7%</b><span>검증 2026 정확도</span></div><div><b>0.8926</b><span>ROC-AUC</span></div></div>
   </div>
 
   <div class="guide">
     <div><span>무엇에 쓰나</span><b>월요일 프로모션 후보 확인</b></div>
     <div><span>언제 갱신되나</span><b>매주 새 Top 10 · 이 화면은 2026-12-06</b></div>
-    <div><span>후보란</span><b>경계 30~70% 작품 11개</b></div>
+    <div><span>후보란</span><b>유지 확률 30~70%인 작품 11개</b></div>
   </div>
 
-  <div class="kpis">
-    <div class="kpi"><div class="label">이번 주 작품</div><b>40<small>개</small></b></div>
-    <div class="kpi"><div class="label">안정 · 70% 이상</div><b style="color:var(--green)">16<small>개</small></b></div>
-    <div class="kpi"><div class="label">경계 · 30~70%</div><b style="color:var(--amber)">11<small>개</small></b></div>
-    <div class="kpi"><div class="label">위험 · 30% 미만</div><b style="color:var(--red)">13<small>개</small></b></div>
-  </div>
-
-  <div class="bandsec">
-    <div class="bandhead"><span>이번 주 구간 분포</span><span>40작품 기준</span></div>
-    <div class="bandbar">
-      <i class="risk" style="width:32.5%"></i>
-      <i class="edge" style="width:27.5%"></i>
-      <i class="stable" style="width:40%"></i>
+  <div class="summary">
+    <div class="kpis">
+      <button type="button" class="kpi" data-kpi-band="all"><span class="label">이번 주 작품</span><b>40<small>개</small></b></button>
+      <button type="button" class="kpi" data-kpi-band="안정"><span class="label">안정 · 유지 70% 이상</span><b style="color:var(--green)">16<small>개</small></b></button>
+      <button type="button" class="kpi" data-kpi-band="경계"><span class="label">후보 · 유지 30~70%</span><b style="color:var(--amber)">11<small>개</small></b></button>
+      <button type="button" class="kpi" data-kpi-band="위험"><span class="label">위험 · 유지 30% 미만</span><b style="color:var(--red)">13<small>개</small></b></button>
     </div>
-    <div class="bandnote">위험 13 · 경계 11 · 안정 16 &nbsp;|&nbsp; 검증 2026 기준 경계 구간의 실제 유지율은 47.4%로, 남을지 빠질지 갈리는 구간입니다. 확률은 프로모션을 하지 않았을 때의 자연 유지 확률입니다.</div>
+
+    <div class="bandsec">
+      <div class="bandhead"><span>이번 주 구간 분포</span><span>40작품 기준</span></div>
+      <div class="bandbar" role="img" aria-label="위험 13, 후보 11, 안정 16">
+        <i class="risk" style="width:32.5%"></i>
+        <i class="edge" style="width:27.5%"></i>
+        <i class="stable" style="width:40%"></i>
+      </div>
+      <div class="bandnote"><i class="dot risk" aria-hidden="true"></i>위험 13 · <i class="dot edge" aria-hidden="true"></i>후보 11 · <i class="dot stable" aria-hidden="true"></i>안정 16 &nbsp;|&nbsp; 검증 2026 후보 유지율 47.4%</div>
+    </div>
   </div>
 
-  <section>
+  <div class="viewbar" role="tablist" aria-label="섹션 보기">
+    <button class="viewbtn active" role="tab" aria-selected="true" aria-controls="sec-cand" data-view="cand">프로모션 후보 11</button>
+    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-all" data-view="all">전체 40작품</button>
+    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-cand sec-all" data-view="both">함께 보기</button>
+  </div>
+
+  <section id="sec-cand">
     <div class="sec-head">
       <h2>프로모션 후보 11개, 점수 근거</h2>
       <div class="tools">
-        <select id="cand-sort">
-          <option value="mkt-desc">마케팅 우선순위</option>
-          <option value="unc-asc">불확실성 순 (50% 가까운 순)</option>
+        <select id="cand-sort" aria-label="프로모션 후보 정렬">
+          <option value="ab-asc">A/B 배정 우선순위</option>
+          <option value="mkt-desc">마케팅 검토 우선순위</option>
           <option value="prob-desc">확률 높은 순</option>
           <option value="prob-asc">확률 낮은 순</option>
           <option value="rank-asc">순위 높은 순</option>
@@ -154,43 +227,43 @@ input:focus,select:focus{border-color:#4A4A52}
         </select>
       </div>
     </div>
-    <div class="sortnote">기본 정렬은 마케팅 우선순위입니다.<br>경계 11개 안에서 순위 30%, 조회수 30%, 국가 수 25%, 불확실성 15%로 점수를 냅니다.<br>효과 크기 순은 아닙니다.<br>50%에 가까운 순(불확실성)은 정렬에서 따로 볼 수 있습니다.</div>
+    <div class="sortnote">후보 11개는 A/B 배정 우선순위(50%에 가까운 순, 동률은 확률·카테고리·Top10 순위)로 정렬합니다.<br>마케팅 우선순위(순위 30%, 주간 조회수 30%, 국가 수 25%, 50% 근접도 15%)는 드롭다운에서 별도로 봅니다.<br>각 항목은 후보 11개 안 상대 순위로 매기며, 합계가 높은 작품이 마케팅 검토에서 위에 옵니다.</div>
     <div class="tblwrap">
       <table>
-        <thead><tr><th>우선</th><th>작품</th><th style="text-align:right">최종 확률</th><th>점수를 준 요인</th><th>점수를 깎은 요인</th><th>제안</th></tr></thead>
+        <thead><tr><th>A/B 우선</th><th>작품</th><th style="text-align:right">최종 확률</th><th>점수를 준 요인</th><th>점수를 깎은 요인</th><th>파일럿 처치</th></tr></thead>
         <tbody id="cand-rows">
-<tr data-mkt="0.8773" data-unc="0.0386" data-prob="0.5386" data-rank="4" data-views="5000000" data-countries="79"><td class="num">01</td><td><div class="title">Salish&#x27;s 12 Games of Christmas</div><div class="muted">TV (English) · 4위 · 79개국 · 500만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:53.9%"></i></div><b>53.9%</b></div></td><td><div class="factors"><span class="factor up">Top10 국가 수<b>+8.5</b></span><span class="factor up">순위<b>+6.5</b></span></div></td><td><div class="factors"><span class="factor down">과거 최고 순위<b>-4.1</b></span><span class="factor down">러닝타임<b>-2.9</b></span></div></td><td><span class="advice b">B · 홈 노출 + 리마인드</span></td></tr>
-<tr data-mkt="0.7909" data-unc="0.1683" data-prob="0.3317" data-rank="5" data-views="7400000" data-countries="51"><td class="num">02</td><td><div class="title">The Mosquito Bowl</div><div class="muted">Films (English) · 5위 · 51개국 · 740만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:33.2%"></i></div><b>33.2%</b></div></td><td><div class="factors"><span class="factor up">주간 조회수<b>+5.7</b></span><span class="factor up">Top10 국가 수<b>+4.3</b></span></div></td><td><div class="factors"><span class="factor down">러닝타임<b>-3.5</b></span><span class="factor down">연속 주수<b>-3.3</b></span></div></td><td><span class="advice a">A · SNS 클립으로 밀기</span></td></tr>
-<tr data-mkt="0.7227" data-unc="0.0801" data-prob="0.4199" data-rank="6" data-views="6600000" data-countries="38"><td class="num">03</td><td><div class="title">Spider-Man: Brand New Day</div><div class="muted">Films (English) · 6위 · 38개국 · 660만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:42.0%"></i></div><b>42.0%</b></div></td><td><div class="factors"><span class="factor up">1위 국가 수<b>+7.7</b></span><span class="factor up">주간 조회수<b>+5.7</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-10.4</b></span><span class="factor down">국가 순위 편차<b>-2.8</b></span></div></td><td><span class="advice b">B · 홈 노출 + 리마인드</span></td></tr>
-<tr data-mkt="0.6227" data-unc="0.1371" data-prob="0.6371" data-rank="7" data-views="3900000" data-countries="56"><td class="num">04</td><td><div class="title">The Body</div><div class="muted">TV (English) · 7위 · 56개국 · 390만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:63.7%"></i></div><b>63.7%</b></div></td><td><div class="factors"><span class="factor up">Top10 국가 수<b>+9.3</b></span><span class="factor up">러닝타임<b>+6.4</b></span></div></td><td><div class="factors"><span class="factor down">순위 변화<b>-9.7</b></span><span class="factor down">순위<b>-8.7</b></span></div></td><td><span class="advice c">C · 작은 넛지로 유지</span></td></tr>
-<tr data-mkt="0.5636" data-unc="0.1940" data-prob="0.3060" data-rank="7" data-views="6200000" data-countries="48"><td class="num">05</td><td><div class="title">Guarding Stars</div><div class="muted">Films (English) · 7위 · 48개국 · 620만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:30.6%"></i></div><b>30.6%</b></div></td><td><div class="factors"><span class="factor up">주간 조회수<b>+6.3</b></span><span class="factor up">Top10 국가 수<b>+4.3</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-12.5</b></span><span class="factor down">순위 변화<b>-8.7</b></span></div></td><td><span class="advice a">A · SNS 클립으로 밀기</span></td></tr>
-<tr data-mkt="0.5114" data-unc="0.1833" data-prob="0.3167" data-rank="4" data-views="1900000" data-countries="21"><td class="num">06</td><td><div class="title">Always on Call</div><div class="muted">TV (Non-English) · 4위 · 21개국 · 190만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:31.7%"></i></div><b>31.7%</b></div></td><td><div class="factors"><span class="factor up">순위<b>+8.3</b></span><span class="factor up">비영어 TV<b>+2.4</b></span></div></td><td><div class="factors"><span class="factor down">주간 조회수<b>-5.3</b></span><span class="factor down">누적 2~3주<b>-3.8</b></span></div></td><td><span class="advice a">A · SNS 클립으로 밀기</span></td></tr>
-<tr data-mkt="0.4841" data-unc="0.1403" data-prob="0.3597" data-rank="8" data-views="5300000" data-countries="21"><td class="num">07</td><td><div class="title">Rio</div><div class="muted">Films (English) · 8위 · 21개국 · 530만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:36.0%"></i></div><b>36.0%</b></div></td><td><div class="factors"><span class="factor up">1위 국가 수<b>+4.5</b></span><span class="factor up">주간 조회수<b>+2.9</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-13.5</b></span><span class="factor down">러닝타임<b>-4.7</b></span></div></td><td><span class="advice a">A · SNS 클립으로 밀기</span></td></tr>
-<tr data-mkt="0.4773" data-unc="0.1309" data-prob="0.6309" data-rank="6" data-views="2700000" data-countries="16"><td class="num">08</td><td><div class="title">The Christmas Switch</div><div class="muted">Films (Non-English) · 6위 · 16개국 · 270만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:63.1%"></i></div><b>63.1%</b></div></td><td><div class="factors"><span class="factor up">연속 주수<b>+2.9</b></span><span class="factor up">비영어 영화<b>+2.3</b></span></div></td><td><div class="factors"><span class="factor down">러닝타임<b>-2.9</b></span><span class="factor down">Top10 국가 수<b>-2.5</b></span></div></td><td><span class="advice c">C · 작은 넛지로 유지</span></td></tr>
-<tr data-mkt="0.4318" data-unc="0.1639" data-prob="0.3361" data-rank="8" data-views="3200000" data-countries="39"><td class="num">09</td><td><div class="title">From</div><div class="muted">TV (English) · 8위 · 39개국 · 320만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:33.6%"></i></div><b>33.6%</b></div></td><td><div class="factors"><span class="factor up">러닝타임<b>+6.5</b></span><span class="factor up">Top10 국가 수<b>+3.6</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-14.2</b></span><span class="factor down">순위 변화<b>-7.8</b></span></div></td><td><span class="advice a">A · SNS 클립으로 밀기</span></td></tr>
-<tr data-mkt="0.3591" data-unc="0.1930" data-prob="0.6930" data-rank="5" data-views="1800000" data-countries="15"><td class="num">10</td><td><div class="title">100 Days of Deception</div><div class="muted">TV (Non-English) · 5위 · 15개국 · 180만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:69.3%"></i></div><b>69.3%</b></div></td><td><div class="factors"><span class="factor up">러닝타임<b>+6.9</b></span><span class="factor up">비영어 TV<b>+2.9</b></span></div></td><td><div class="factors"><span class="factor down">Top10 국가 수<b>-3.7</b></span><span class="factor down">주간 조회수<b>-3.5</b></span></div></td><td><span class="advice c">C · 작은 넛지로 유지</span></td></tr>
-<tr data-mkt="0.1591" data-unc="0.1425" data-prob="0.6425" data-rank="9" data-views="1500000" data-countries="2"><td class="num">11</td><td><div class="title">Vitoria</div><div class="muted">Films (Non-English) · 9위 · 2개국 · 150만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:64.2%"></i></div><b>64.2%</b></div></td><td><div class="factors"><span class="factor up">전주 국가 최고 순위<b>+4.5</b></span><span class="factor up">전주 국가 중앙 순위<b>+4.2</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-9.1</b></span><span class="factor down">Top10 국가 수<b>-4.7</b></span></div></td><td><span class="advice c">C · 작은 넛지로 유지</span></td></tr>
+<tr data-ab="1" data-mkt="0.8773" data-prob="0.5386" data-rank="4" data-views="5000000" data-countries="79"><td class="num">01</td><td><div class="title">Salish&#x27;s 12 Games of Christmas <span class="season">시즌 1</span></div><div class="muted">TV (English) · 4위 · 79개국 · 500만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:53.9%"></i></div><b>53.9%</b></div></td><td><div class="factors"><span class="factor up">Top10 국가 수<b>+8.5</b></span><span class="factor up">순위<b>+6.5</b></span></div></td><td><div class="factors"><span class="factor down">과거 최고 순위<b>-4.1</b></span><span class="factor down">러닝타임<b>-2.9</b></span></div></td><td><span class="advice b">홈 1슬롯 + 로컬 푸시</span></td></tr>
+<tr data-ab="2" data-mkt="0.7227" data-prob="0.4199" data-rank="6" data-views="6600000" data-countries="38"><td class="num">02</td><td><div class="title">Spider-Man: Brand New Day</div><div class="muted">Films (English) · 6위 · 38개국 · 660만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:42.0%"></i></div><b>42.0%</b></div></td><td><div class="factors"><span class="factor up">1위 국가 수<b>+7.7</b></span><span class="factor up">주간 조회수<b>+5.7</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-10.4</b></span><span class="factor down">국가 순위 편차<b>-2.8</b></span></div></td><td><span class="advice b">홈 1슬롯 + 로컬 푸시</span></td></tr>
+<tr data-ab="3" data-mkt="0.4773" data-prob="0.6309" data-rank="6" data-views="2700000" data-countries="16"><td class="num">03</td><td><div class="title">The Christmas Switch</div><div class="muted">Films (Non-English) · 6위 · 16개국 · 270만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:63.1%"></i></div><b>63.1%</b></div></td><td><div class="factors"><span class="factor up">연속 주수<b>+2.9</b></span><span class="factor up">비영어 영화<b>+2.3</b></span></div></td><td><div class="factors"><span class="factor down">러닝타임<b>-2.9</b></span><span class="factor down">Top10 국가 수<b>-2.5</b></span></div></td><td><span class="advice b">홈 1슬롯 + 로컬 푸시</span></td></tr>
+<tr data-ab="4" data-mkt="0.6227" data-prob="0.6371" data-rank="7" data-views="3900000" data-countries="56"><td class="num">04</td><td><div class="title">The Body <span class="season">시즌 1</span></div><div class="muted">TV (English) · 7위 · 56개국 · 390만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:63.7%"></i></div><b>63.7%</b></div></td><td><div class="factors"><span class="factor up">Top10 국가 수<b>+9.3</b></span><span class="factor up">러닝타임<b>+6.4</b></span></div></td><td><div class="factors"><span class="factor down">순위 변화<b>-9.7</b></span><span class="factor down">순위<b>-8.7</b></span></div></td><td><span class="advice b">홈 1슬롯 + 로컬 푸시</span></td></tr>
+<tr data-ab="5" data-mkt="0.4841" data-prob="0.3597" data-rank="8" data-views="5300000" data-countries="21"><td class="num">05</td><td><div class="title">Rio</div><div class="muted">Films (English) · 8위 · 21개국 · 530만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:36.0%"></i></div><b>36.0%</b></div></td><td><div class="factors"><span class="factor up">1위 국가 수<b>+4.5</b></span><span class="factor up">주간 조회수<b>+2.9</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-13.5</b></span><span class="factor down">러닝타임<b>-4.7</b></span></div></td><td><span class="advice b">홈 1슬롯 + 로컬 푸시</span></td></tr>
+<tr data-ab="6" data-mkt="0.1591" data-prob="0.6425" data-rank="9" data-views="1500000" data-countries="2"><td class="num">06</td><td><div class="title">Vitoria</div><div class="muted">Films (Non-English) · 9위 · 2개국 · 150만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:64.2%"></i></div><b>64.2%</b></div></td><td><div class="factors"><span class="factor up">전주 국가 최고 순위<b>+4.5</b></span><span class="factor up">전주 국가 중앙 순위<b>+4.2</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-9.1</b></span><span class="factor down">Top10 국가 수<b>-4.7</b></span></div></td><td><span class="advice b">홈 1슬롯 + 로컬 푸시</span></td></tr>
+<tr data-ab="7" data-mkt="0.4318" data-prob="0.3361" data-rank="8" data-views="3200000" data-countries="39"><td class="num">07</td><td><div class="title">From <span class="season">시즌 1</span></div><div class="muted">TV (English) · 8위 · 39개국 · 320만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:33.6%"></i></div><b>33.6%</b></div></td><td><div class="factors"><span class="factor up">러닝타임<b>+6.5</b></span><span class="factor up">Top10 국가 수<b>+3.6</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-14.2</b></span><span class="factor down">순위 변화<b>-7.8</b></span></div></td><td><span class="advice b">홈 1슬롯 + 로컬 푸시</span></td></tr>
+<tr data-ab="8" data-mkt="0.7909" data-prob="0.3317" data-rank="5" data-views="7400000" data-countries="51"><td class="num">08</td><td><div class="title">The Mosquito Bowl</div><div class="muted">Films (English) · 5위 · 51개국 · 740만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:33.2%"></i></div><b>33.2%</b></div></td><td><div class="factors"><span class="factor up">주간 조회수<b>+5.7</b></span><span class="factor up">Top10 국가 수<b>+4.3</b></span></div></td><td><div class="factors"><span class="factor down">러닝타임<b>-3.5</b></span><span class="factor down">연속 주수<b>-3.3</b></span></div></td><td><span class="advice b">홈 1슬롯 + 로컬 푸시</span></td></tr>
+<tr data-ab="9" data-mkt="0.5114" data-prob="0.3167" data-rank="4" data-views="1900000" data-countries="21"><td class="num">09</td><td><div class="title">Always on Call <span class="season">시즌 1</span></div><div class="muted">TV (Non-English) · 4위 · 21개국 · 190만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:31.7%"></i></div><b>31.7%</b></div></td><td><div class="factors"><span class="factor up">순위<b>+8.3</b></span><span class="factor up">비영어 TV<b>+2.4</b></span></div></td><td><div class="factors"><span class="factor down">주간 조회수<b>-5.3</b></span><span class="factor down">누적 2~3주<b>-3.8</b></span></div></td><td><span class="advice b">홈 1슬롯 + 로컬 푸시</span></td></tr>
+<tr data-ab="10" data-mkt="0.3591" data-prob="0.6930" data-rank="5" data-views="1800000" data-countries="15"><td class="num">10</td><td><div class="title">100 Days of Deception <span class="season">리미티드 시리즈</span></div><div class="muted">TV (Non-English) · 5위 · 15개국 · 180만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:69.3%"></i></div><b>69.3%</b></div></td><td><div class="factors"><span class="factor up">러닝타임<b>+6.9</b></span><span class="factor up">비영어 TV<b>+2.9</b></span></div></td><td><div class="factors"><span class="factor down">Top10 국가 수<b>-3.7</b></span><span class="factor down">주간 조회수<b>-3.5</b></span></div></td><td><span class="advice b">홈 1슬롯 + 로컬 푸시</span></td></tr>
+<tr data-ab="11" data-mkt="0.5636" data-prob="0.3060" data-rank="7" data-views="6200000" data-countries="48"><td class="num">11</td><td><div class="title">Guarding Stars</div><div class="muted">Films (English) · 7위 · 48개국 · 620만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:30.6%"></i></div><b>30.6%</b></div></td><td><div class="factors"><span class="factor up">주간 조회수<b>+6.3</b></span><span class="factor up">Top10 국가 수<b>+4.3</b></span></div></td><td><div class="factors"><span class="factor down">순위<b>-12.5</b></span><span class="factor down">순위 변화<b>-8.7</b></span></div></td><td><span class="advice b">홈 1슬롯 + 로컬 푸시</span></td></tr>
         </tbody>
       </table>
     </div>
     <div class="bandnote">점수 근거는 보정 전 모델 점수 기준(SHAP 상위 2개)입니다.</div>
-    <div class="bandnote">제안(가설): A(30~40%)는 더 큰 상승이 필요해 SNS 클립으로 밀기, B(40~60%)는 홈 노출 + SNS 리마인드, C(60~70%)는 작은 넛지로 유지.</div>
-    <div class="bandnote">국가 50개 이상은 홈 노출, 20개 미만은 현지 SNS 중심. TV는 에피소드, 영화는 예고편, 비영어는 현지어 채널.</div>
-    <div class="bandnote">효과와 유지 1건당 비용은 12주 파일럿으로 검증합니다.</div>
+    <div class="bandnote">파일럿 처치: 홈 노출 1슬롯 + 로컬 푸시 1회. 대조: 기존 운영(BAU). 글로벌 SNS는 제외합니다.</div>
+    <div class="bandnote">강도·국가별 SNS 채널 세분화는 프로토콜 밖의 추가 가설이며, 이번 후보 선정에는 쓰지 않습니다.</div>
+    <div class="bandnote">효과와 증분 유지 1건당 비용은 12주 파일럿 설계로 검증 예정입니다(현재는 모의 리허설).</div>
   </section>
 
-  <section>
+  <section id="sec-all" hidden>
     <div class="sec-head">
       <h2>전체 40작품</h2>
       <div class="tools">
         <div class="chips">
           <button class="chipbtn active" data-band="all">전체 40</button>
-          <button class="chipbtn" data-band="경계">경계 11</button>
-          <button class="chipbtn" data-band="위험">위험 13</button>
-          <button class="chipbtn" data-band="안정">안정 16</button>
+          <button class="chipbtn" data-band="경계" title="다음 주 유지 확률 30~70%">후보 11</button>
+          <button class="chipbtn" data-band="위험" title="다음 주 유지 확률 30% 미만">위험 13</button>
+          <button class="chipbtn" data-band="안정" title="다음 주 유지 확률 70% 이상">안정 16</button>
         </div>
-        <input id="q" type="search" placeholder="작품 검색">
-        <select id="sort">
+        <input id="q" type="search" placeholder="작품 검색" aria-label="작품 검색">
+        <select id="sort" aria-label="전체 작품 정렬">
           <option value="default">카테고리·순위</option>
           <option value="prob-asc">확률 낮은 순</option>
           <option value="prob-desc">확률 높은 순</option>
@@ -204,21 +277,48 @@ input:focus,select:focus{border-color:#4A4A52}
       </table>
     </div>
     <div class="empty" id="empty" hidden>조건에 맞는 작품이 없습니다.</div>
+    <div class="pager" id="pager"></div>
   </section>
 
   <div class="foot">
     데이터: Netflix Tudum Top 10 · 2026-12-06 주 40작품 · 모델 rf_v3_calibrated<br>
-    확률은 프로모션을 하지 않았을 때의 자연 유지 확률이며, 프로모션 인과 효과가 아닙니다. 후보 기본 정렬은 마케팅 우선순위(순위 30%·조회수 30%·국가 수 25%·불확실성 15%)입니다.
+    확률은 프로모션을 하지 않았을 때의 자연 유지 확률이며, 프로모션 인과 효과가 아닙니다. 후보 기본 정렬은 A/B 배정 우선순위(50%에 가까운 순)이며, 마케팅 우선순위(순위 30%·조회수 30%·국가 수 25%·50% 근접도 15%)는 보조 정렬입니다.
   </div>
 </div>
 <script>
-const ROWS = [{"title": "In a Holidaze", "category": "Films (English)", "rank": 1, "countries": 81, "views": 15100000.0, "prob": 0.9559944666680861, "band": "안정"}, {"title": "Dr. Seuss' The Grinch", "category": "Films (English)", "rank": 2, "countries": 53, "views": 9900000.0, "prob": 0.8620724963926797, "band": "안정"}, {"title": "The Super Mario Galaxy Movie", "category": "Films (English)", "rank": 3, "countries": 3, "views": 8700000.0, "prob": 0.8158122022455017, "band": "안정"}, {"title": "Steps", "category": "Films (English)", "rank": 4, "countries": 82, "views": 8000000.0, "prob": 0.8598501330836221, "band": "안정"}, {"title": "The Mosquito Bowl", "category": "Films (English)", "rank": 5, "countries": 51, "views": 7400000.0, "prob": 0.33165627503503936, "band": "경계"}, {"title": "Spider-Man: Brand New Day", "category": "Films (English)", "rank": 6, "countries": 38, "views": 6600000.0, "prob": 0.4198733517945224, "band": "경계"}, {"title": "Guarding Stars", "category": "Films (English)", "rank": 7, "countries": 48, "views": 6200000.0, "prob": 0.3059757306656716, "band": "경계"}, {"title": "Rio", "category": "Films (English)", "rank": 8, "countries": 21, "views": 5300000.0, "prob": 0.3597364287507631, "band": "경계"}, {"title": "Rio 2", "category": "Films (English)", "rank": 9, "countries": 21, "views": 5000000.0, "prob": 0.20508115266451885, "band": "위험"}, {"title": "Real Steel", "category": "Films (English)", "rank": 10, "countries": 17, "views": 3700000.0, "prob": 0.2758106148896766, "band": "위험"}, {"title": "The Hunchback, Soul of Paris", "category": "Films (Non-English)", "rank": 1, "countries": 83, "views": 11300000.0, "prob": 0.9566040015439612, "band": "안정"}, {"title": "The Child", "category": "Films (Non-English)", "rank": 2, "countries": 33, "views": 5700000.0, "prob": 0.8507938389686254, "band": "안정"}, {"title": "Scene", "category": "Films (Non-English)", "rank": 3, "countries": 14, "views": 5400000.0, "prob": 0.9437499794448199, "band": "안정"}, {"title": "Drishyam: The Conclusion", "category": "Films (Non-English)", "rank": 4, "countries": 15, "views": 4200000.0, "prob": 0.7850387223522725, "band": "안정"}, {"title": "Ādarsha Kutumbam House No: 47-AK47", "category": "Films (Non-English)", "rank": 5, "countries": 12, "views": 3200000.0, "prob": 0.1910409278859802, "band": "위험"}, {"title": "The Christmas Switch", "category": "Films (Non-English)", "rank": 6, "countries": 16, "views": 2700000.0, "prob": 0.6309301003864892, "band": "경계"}, {"title": "Secrets", "category": "Films (Non-English)", "rank": 7, "countries": 6, "views": 2500000.0, "prob": 0.8720922242737492, "band": "안정"}, {"title": "Never Surrender", "category": "Films (Non-English)", "rank": 8, "countries": 1, "views": 1600000.0, "prob": 0.12361647510321849, "band": "위험"}, {"title": "Vitoria", "category": "Films (Non-English)", "rank": 9, "countries": 2, "views": 1500000.0, "prob": 0.6424896755216174, "band": "경계"}, {"title": "Hanuman Ansh", "category": "Films (Non-English)", "rank": 10, "countries": 6, "views": 1400000.0, "prob": 0.12495530340988435, "band": "위험"}, {"title": "Trinity", "category": "TV (English)", "rank": 1, "countries": 90, "views": 13500000.0, "prob": 0.9563940691372002, "band": "안정"}, {"title": "Pride and Prejudice", "category": "TV (English)", "rank": 2, "countries": 78, "views": 7000000.0, "prob": 0.9358967652467828, "band": "안정"}, {"title": "The Hunting Wives", "category": "TV (English)", "rank": 3, "countries": 48, "views": 6600000.0, "prob": 0.8494012926283167, "band": "안정"}, {"title": "Salish's 12 Games of Christmas", "category": "TV (English)", "rank": 4, "countries": 79, "views": 5000000.0, "prob": 0.5385518859585107, "band": "경계"}, {"title": "The Hunting Wives", "category": "TV (English)", "rank": 5, "countries": 56, "views": 4600000.0, "prob": 0.7474649043916443, "band": "안정"}, {"title": "The Trials of Karen Read", "category": "TV (English)", "rank": 6, "countries": 24, "views": 4200000.0, "prob": 0.21209086205210456, "band": "위험"}, {"title": "The Body", "category": "TV (English)", "rank": 7, "countries": 56, "views": 3900000.0, "prob": 0.6371014526579314, "band": "경계"}, {"title": "From", "category": "TV (English)", "rank": 8, "countries": 39, "views": 3200000.0, "prob": 0.33612392693238946, "band": "경계"}, {"title": "World War II: Behind Enemy Lines", "category": "TV (English)", "rank": 9, "countries": 28, "views": 3200000.0, "prob": 0.27025583637937417, "band": "위험"}, {"title": "From", "category": "TV (English)", "rank": 10, "countries": 42, "views": 2700000.0, "prob": 0.2410092091194216, "band": "위험"}, {"title": "Toos: The Van der Valk Kidnapping", "category": "TV (Non-English)", "rank": 1, "countries": 51, "views": 3900000.0, "prob": 0.8955165913090956, "band": "안정"}, {"title": "Fool Night", "category": "TV (Non-English)", "rank": 2, "countries": 29, "views": 2600000.0, "prob": 0.8190344158742222, "band": "안정"}, {"title": "HONEY TRAP", "category": "TV (Non-English)", "rank": 3, "countries": 1, "views": 2400000.0, "prob": 0.7695323287193679, "band": "안정"}, {"title": "Always on Call", "category": "TV (Non-English)", "rank": 4, "countries": 21, "views": 1900000.0, "prob": 0.31671692593752676, "band": "경계"}, {"title": "100 Days of Deception", "category": "TV (Non-English)", "rank": 5, "countries": 15, "views": 1800000.0, "prob": 0.6929645311507345, "band": "경계"}, {"title": "Stranded with my Mother-in-Law", "category": "TV (Non-English)", "rank": 6, "countries": 2, "views": 1400000.0, "prob": 0.19514865712237373, "band": "위험"}, {"title": "The Empress", "category": "TV (Non-English)", "rank": 7, "countries": 2, "views": 1300000.0, "prob": 0.14818569736432655, "band": "위험"}, {"title": "The Blue Road", "category": "TV (Non-English)", "rank": 8, "countries": 14, "views": 1200000.0, "prob": 0.13735130524199432, "band": "위험"}, {"title": "Alicia's Law", "category": "TV (Non-English)", "rank": 9, "countries": 14, "views": 1200000.0, "prob": 0.1145249351625525, "band": "위험"}, {"title": "Lupin", "category": "TV (Non-English)", "rank": 10, "countries": 3, "views": 1100000.0, "prob": 0.0908640474350301, "band": "위험"}];
+const ROWS = [{"title": "In a Holidaze", "season": "", "category": "Films (English)", "rank": 1, "countries": 81, "views": 15100000.0, "prob": 0.9559944666680861, "band": "안정"}, {"title": "Dr. Seuss' The Grinch", "season": "", "category": "Films (English)", "rank": 2, "countries": 53, "views": 9900000.0, "prob": 0.8620724963926797, "band": "안정"}, {"title": "The Super Mario Galaxy Movie", "season": "", "category": "Films (English)", "rank": 3, "countries": 3, "views": 8700000.0, "prob": 0.8158122022455017, "band": "안정"}, {"title": "Steps", "season": "", "category": "Films (English)", "rank": 4, "countries": 82, "views": 8000000.0, "prob": 0.8598501330836221, "band": "안정"}, {"title": "The Mosquito Bowl", "season": "", "category": "Films (English)", "rank": 5, "countries": 51, "views": 7400000.0, "prob": 0.33165627503503936, "band": "경계"}, {"title": "Spider-Man: Brand New Day", "season": "", "category": "Films (English)", "rank": 6, "countries": 38, "views": 6600000.0, "prob": 0.4198733517945224, "band": "경계"}, {"title": "Guarding Stars", "season": "", "category": "Films (English)", "rank": 7, "countries": 48, "views": 6200000.0, "prob": 0.3059757306656716, "band": "경계"}, {"title": "Rio", "season": "", "category": "Films (English)", "rank": 8, "countries": 21, "views": 5300000.0, "prob": 0.3597364287507631, "band": "경계"}, {"title": "Rio 2", "season": "", "category": "Films (English)", "rank": 9, "countries": 21, "views": 5000000.0, "prob": 0.20508115266451885, "band": "위험"}, {"title": "Real Steel", "season": "", "category": "Films (English)", "rank": 10, "countries": 17, "views": 3700000.0, "prob": 0.2758106148896766, "band": "위험"}, {"title": "The Hunchback, Soul of Paris", "season": "", "category": "Films (Non-English)", "rank": 1, "countries": 83, "views": 11300000.0, "prob": 0.9566040015439612, "band": "안정"}, {"title": "The Child", "season": "", "category": "Films (Non-English)", "rank": 2, "countries": 33, "views": 5700000.0, "prob": 0.8507938389686254, "band": "안정"}, {"title": "Scene", "season": "", "category": "Films (Non-English)", "rank": 3, "countries": 14, "views": 5400000.0, "prob": 0.9437499794448199, "band": "안정"}, {"title": "Drishyam: The Conclusion", "season": "", "category": "Films (Non-English)", "rank": 4, "countries": 15, "views": 4200000.0, "prob": 0.7850387223522725, "band": "안정"}, {"title": "Ādarsha Kutumbam House No: 47-AK47", "season": "", "category": "Films (Non-English)", "rank": 5, "countries": 12, "views": 3200000.0, "prob": 0.1910409278859802, "band": "위험"}, {"title": "The Christmas Switch", "season": "", "category": "Films (Non-English)", "rank": 6, "countries": 16, "views": 2700000.0, "prob": 0.6309301003864892, "band": "경계"}, {"title": "Secrets", "season": "", "category": "Films (Non-English)", "rank": 7, "countries": 6, "views": 2500000.0, "prob": 0.8720922242737492, "band": "안정"}, {"title": "Never Surrender", "season": "", "category": "Films (Non-English)", "rank": 8, "countries": 1, "views": 1600000.0, "prob": 0.12361647510321849, "band": "위험"}, {"title": "Vitoria", "season": "", "category": "Films (Non-English)", "rank": 9, "countries": 2, "views": 1500000.0, "prob": 0.6424896755216174, "band": "경계"}, {"title": "Hanuman Ansh", "season": "", "category": "Films (Non-English)", "rank": 10, "countries": 6, "views": 1400000.0, "prob": 0.12495530340988435, "band": "위험"}, {"title": "Trinity", "season": "시즌 1", "category": "TV (English)", "rank": 1, "countries": 90, "views": 13500000.0, "prob": 0.9563940691372002, "band": "안정"}, {"title": "Pride and Prejudice", "season": "리미티드 시리즈", "category": "TV (English)", "rank": 2, "countries": 78, "views": 7000000.0, "prob": 0.9358967652467828, "band": "안정"}, {"title": "The Hunting Wives", "season": "시즌 2", "category": "TV (English)", "rank": 3, "countries": 48, "views": 6600000.0, "prob": 0.8494012926283167, "band": "안정"}, {"title": "Salish's 12 Games of Christmas", "season": "시즌 1", "category": "TV (English)", "rank": 4, "countries": 79, "views": 5000000.0, "prob": 0.5385518859585107, "band": "경계"}, {"title": "The Hunting Wives", "season": "시즌 1", "category": "TV (English)", "rank": 5, "countries": 56, "views": 4600000.0, "prob": 0.7474649043916443, "band": "안정"}, {"title": "The Trials of Karen Read", "season": "시즌 1", "category": "TV (English)", "rank": 6, "countries": 24, "views": 4200000.0, "prob": 0.21209086205210456, "band": "위험"}, {"title": "The Body", "season": "시즌 1", "category": "TV (English)", "rank": 7, "countries": 56, "views": 3900000.0, "prob": 0.6371014526579314, "band": "경계"}, {"title": "From", "season": "시즌 1", "category": "TV (English)", "rank": 8, "countries": 39, "views": 3200000.0, "prob": 0.33612392693238946, "band": "경계"}, {"title": "World War II: Behind Enemy Lines", "season": "시즌 1", "category": "TV (English)", "rank": 9, "countries": 28, "views": 3200000.0, "prob": 0.27025583637937417, "band": "위험"}, {"title": "From", "season": "시즌 2", "category": "TV (English)", "rank": 10, "countries": 42, "views": 2700000.0, "prob": 0.2410092091194216, "band": "위험"}, {"title": "Toos: The Van der Valk Kidnapping", "season": "리미티드 시리즈", "category": "TV (Non-English)", "rank": 1, "countries": 51, "views": 3900000.0, "prob": 0.8955165913090956, "band": "안정"}, {"title": "Fool Night", "season": "시즌 1", "category": "TV (Non-English)", "rank": 2, "countries": 29, "views": 2600000.0, "prob": 0.8190344158742222, "band": "안정"}, {"title": "HONEY TRAP", "season": "시즌 1", "category": "TV (Non-English)", "rank": 3, "countries": 1, "views": 2400000.0, "prob": 0.7695323287193679, "band": "안정"}, {"title": "Always on Call", "season": "시즌 1", "category": "TV (Non-English)", "rank": 4, "countries": 21, "views": 1900000.0, "prob": 0.31671692593752676, "band": "경계"}, {"title": "100 Days of Deception", "season": "리미티드 시리즈", "category": "TV (Non-English)", "rank": 5, "countries": 15, "views": 1800000.0, "prob": 0.6929645311507345, "band": "경계"}, {"title": "Stranded with my Mother-in-Law", "season": "시즌 4", "category": "TV (Non-English)", "rank": 6, "countries": 2, "views": 1400000.0, "prob": 0.19514865712237373, "band": "위험"}, {"title": "The Empress", "season": "시즌 3", "category": "TV (Non-English)", "rank": 7, "countries": 2, "views": 1300000.0, "prob": 0.14818569736432655, "band": "위험"}, {"title": "The Blue Road", "season": "리미티드 시리즈", "category": "TV (Non-English)", "rank": 8, "countries": 14, "views": 1200000.0, "prob": 0.13735130524199432, "band": "위험"}, {"title": "Alicia's Law", "season": "시즌 1", "category": "TV (Non-English)", "rank": 9, "countries": 14, "views": 1200000.0, "prob": 0.1145249351625525, "band": "위험"}, {"title": "Lupin", "season": "Part 4", "category": "TV (Non-English)", "rank": 10, "countries": 3, "views": 1100000.0, "prob": 0.0908640474350301, "band": "위험"}];
 
 const CAT_ORDER = {"Films (English)":0,"Films (Non-English)":1,"TV (English)":2,"TV (Non-English)":3};
 const BAND_CLASS = {"위험":"risk","경계":"edge","안정":"stable"};
-const state = {band:"all", q:"", sort:"default"};
+const BAND_LABEL = {"위험":"위험","경계":"후보","안정":"안정"};
+const state = {band:"all", q:"", sort:"default", page:1};
+const PAGE_SIZE = 10;
 const tbody = document.getElementById("rows");
 const empty = document.getElementById("empty");
+const pager = document.getElementById("pager");
+const qInput = document.getElementById("q");
+const secCand = document.getElementById("sec-cand");
+const secAll = document.getElementById("sec-all");
+const viewBtns = document.querySelectorAll(".viewbtn");
+
+const themeBtns = document.querySelectorAll(".themebtn");
+const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+function themePref(){
+  try { return localStorage.getItem("dashboard-theme") || "system"; } catch(e) { return "system"; }
+}
+function applyTheme(pref){
+  const dark = pref === "dark" || (pref === "system" && systemDark.matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  themeBtns.forEach(b => b.classList.toggle("active", b.dataset.themeOpt === pref));
+}
+themeBtns.forEach(b => b.addEventListener("click", () => {
+  try { localStorage.setItem("dashboard-theme", b.dataset.themeOpt); } catch(e) {}
+  applyTheme(b.dataset.themeOpt);
+}));
+systemDark.addEventListener("change", () => {
+  if (themePref() === "system") applyTheme("system");
+});
+applyTheme(themePref());
 
 function esc(s){
   return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
@@ -230,7 +330,7 @@ function render(){
   let list = ROWS.filter(r => {
     if (state.band !== "all" && r.band !== state.band) return false;
     if (state.q) {
-      const hay = (r.title + " " + r.category).toLowerCase();
+      const hay = (r.title + " " + (r.season || "") + " " + r.category).toLowerCase();
       if (!hay.includes(state.q)) return false;
     }
     return true;
@@ -239,11 +339,16 @@ function render(){
   else if (state.sort === "prob-desc") list.sort((a,b) => b.prob - a.prob);
   else list.sort((a,b) => (CAT_ORDER[a.category]-CAT_ORDER[b.category]) || (a.rank-b.rank));
 
-  tbody.innerHTML = list.map(r => {
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  state.page = Math.min(Math.max(1, state.page), pages);
+  const start = (state.page - 1) * PAGE_SIZE;
+  const view = list.slice(start, start + PAGE_SIZE);
+
+  tbody.innerHTML = view.map(r => {
     const cls = BAND_CLASS[r.band];
     return `<tr>
-      <td><span class="chip ${cls}">${r.band}</span></td>
-      <td class="title">${esc(r.title)}</td>
+      <td><span class="chip ${cls}">${BAND_LABEL[r.band]}</span></td>
+      <td class="title">${esc(r.title)}${r.season ? ` <span class="season">${esc(r.season)}</span>` : ""}</td>
       <td class="muted">${esc(r.category)}</td>
       <td class="num">${r.rank}</td>
       <td class="num">${r.countries}개국</td>
@@ -252,22 +357,69 @@ function render(){
     </tr>`;
   }).join("");
   empty.hidden = list.length > 0;
+  renderPager(list.length, pages, start, view.length);
 }
-document.querySelectorAll(".chipbtn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".chipbtn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    state.band = btn.dataset.band;
-    render();
-  });
+function renderPager(total, pages, start, shown){
+  if (!total){ pager.innerHTML = ""; return; }
+  let html = `<span>${start + 1}–${start + shown} / ${total}작품</span><div class="pages">`;
+  html += `<button class="pagebtn" data-page="${state.page - 1}" ${state.page === 1 ? "disabled" : ""} aria-label="이전 페이지">‹</button>`;
+  for (let p = 1; p <= pages; p++){
+    html += `<button class="pagebtn${p === state.page ? " active" : ""}" data-page="${p}" aria-current="${p === state.page ? "page" : "false"}">${p}</button>`;
+  }
+  html += `<button class="pagebtn" data-page="${state.page + 1}" ${state.page === pages ? "disabled" : ""} aria-label="다음 페이지">›</button></div>`;
+  pager.innerHTML = html;
+}
+pager.addEventListener("click", e => {
+  const btn = e.target.closest(".pagebtn");
+  if (!btn || btn.disabled) return;
+  state.page = Number(btn.dataset.page);
+  render();
 });
-document.getElementById("q").addEventListener("input", e => {
+const chipBtns = document.querySelectorAll(".chipbtn");
+function setBand(band){
+  chipBtns.forEach(b => b.classList.toggle("active", b.dataset.band === band));
+  state.band = band;
+  state.page = 1;
+  render();
+}
+chipBtns.forEach(btn => btn.addEventListener("click", () => setBand(btn.dataset.band)));
+qInput.addEventListener("input", e => {
   state.q = e.target.value.trim().toLowerCase();
+  state.page = 1;
   render();
 });
 document.getElementById("sort").addEventListener("change", e => {
   state.sort = e.target.value;
+  state.page = 1;
   render();
+});
+
+function setView(v){
+  viewBtns.forEach(b => {
+    const on = b.dataset.view === v;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  secCand.hidden = v === "all";
+  secAll.hidden = v === "cand";
+}
+function clearSearch(){
+  state.q = "";
+  if (qInput) qInput.value = "";
+}
+viewBtns.forEach(b => b.addEventListener("click", () => {
+  if (b.dataset.view === "all") {
+    clearSearch();
+    setBand("all");
+  }
+  setView(b.dataset.view);
+}));
+document.querySelectorAll(".kpi[data-kpi-band]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    clearSearch();
+    setBand(btn.dataset.kpiBand);
+    setView("all");
+  });
 });
 
 const candBody = document.getElementById("cand-rows");
@@ -276,8 +428,8 @@ candSort.addEventListener("change", () => {
   const key = candSort.value;
   const rows = Array.from(candBody.querySelectorAll("tr"));
   rows.sort((a, b) => {
+    if (key === "ab-asc") return Number(a.dataset.ab) - Number(b.dataset.ab);
     if (key === "mkt-desc") return Number(b.dataset.mkt) - Number(a.dataset.mkt);
-    if (key === "unc-asc") return Number(a.dataset.unc) - Number(b.dataset.unc);
     if (key === "prob-desc") return Number(b.dataset.prob) - Number(a.dataset.prob);
     if (key === "prob-asc") return Number(a.dataset.prob) - Number(b.dataset.prob);
     if (key === "rank-asc") return Number(a.dataset.rank) - Number(b.dataset.rank);
@@ -288,6 +440,7 @@ candSort.addEventListener("change", () => {
   rows.forEach(r => candBody.appendChild(r));
 });
 
+setView("cand");
 render();
 </script>
 </body>

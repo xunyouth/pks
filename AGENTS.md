@@ -19,7 +19,7 @@
 
 - 자동 테스트 프레임워크는 없다. 변경 후 아래를 직접 실행해 확인한다.
 - `python -m src.score_latest` → 40행 CSV 생성, 구간(안정/경계/위험) 합 40. 2026-12-06 주는 16/11/13, 2026-11-29 주 재현 차이 ≤ 1e-9(기존 3.3e-16).
-- `python -m src.build_dashboard --week 2026-12-06` → `reports/dashboard_2026-12-06.html` 생성. 40작품·경계 후보 11개, KPI 16/11/13, 마케팅 우선순위 정렬·SHAP 상위 2개 요인 표시 확인.
+- `python -m src.build_dashboard --week 2026-12-06` → `reports/dashboard_2026-12-06.html` 생성. 40작품·경계 후보 11개, KPI 16/11/13, A/B 배정 우선순위 정렬·SHAP 상위 2개 요인 표시 확인.
 - `python -m src.calibrate` → `models/stay_rf_v3_calibrated.joblib`과 `reports/model_calibration.md` 생성. 검증 2026 AUC 0.8926, ECE 0.0263.
 - `python -m src.monitor --no-score` → `reports/monitoring_<날짜>.md` 생성, 품질 7항목 통과, 경보·신규·이탈 표 출력, `promo_targets_<날짜>.csv` 생성.
 - `python -m src.targets --week 2026-12-06` → 경계 후보 11행 `promo_targets_2026-12-06.csv` 생성.
