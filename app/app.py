@@ -184,7 +184,8 @@ def render_prediction_tab():
             result_col2.metric("구간", band)
             st.badge(f"{band} 구간", icon=icon, color=color)
             st.markdown(action)
-            st.caption("이 확률은 개입 없는 자연 잔류 확률입니다.")
+            st.caption("이 확률은 개입 없는 자연 잔류 확률입니다. 계산기(v1 로지스틱) 기준이라 "
+                       "주간 채점(v3) 확률과 다를 수 있습니다.")
 
     st.space("medium")
     with st.container(border=True):
@@ -225,7 +226,8 @@ def render_prediction_tab():
 
 def render_weekly_tab():
     st.subheader("주간 배치 채점 결과", icon=":material/table_chart:")
-    st.caption("`python -m src.score_latest`가 Supabase에 올린 주차별 채점 결과입니다.")
+    st.caption("`python -m src.score_latest`가 Supabase에 올린 주차별 채점 결과입니다. "
+               "모델은 v3 랜덤포레스트+보정이라 위 계산기(v1)와 확률이 다를 수 있습니다.")
 
     try:
         df = load_weekly_scores()
@@ -297,6 +299,9 @@ with st.container(horizontal=True):
     st.badge("로지스틱 회귀 v1", color="gray")
     st.badge("검증 AUC 0.834", color="gray")
     st.badge("관측 기반", color="gray")
+
+st.caption("두 탭의 모델이 다릅니다. 「잔류 예측」은 이번 주 순위·조회수·국가 수만 넣는 v1 계산기이고, "
+           "「주간 채점」은 전주 이력까지 쓰는 v3 배치 결과를 읽습니다. 같은 작품이라도 확률이 다를 수 있습니다.")
 
 st.space("small")
 tab_pred, tab_weekly = st.tabs(
