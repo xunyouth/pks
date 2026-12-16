@@ -1,0 +1,41 @@
+﻿week,category,weekly_rank,show_title,season_title,n_countries,weekly_views,prob,band,model_version
+2026-12-13,Films (English),1,Bad Day,,90,23500000.0,0.955790569066197,안정,rf_v3_calibrated
+2026-12-13,Films (English),2,Dr. Seuss' The Grinch,,57,17200000.0,0.9072807023684653,안정,rf_v3_calibrated
+2026-12-13,Films (English),3,In a Holidaze,,77,11500000.0,0.9082095650121769,안정,rf_v3_calibrated
+2026-12-13,Films (English),4,Steps,,38,5700000.0,0.8189683027292478,안정,rf_v3_calibrated
+2026-12-13,Films (English),5,Nobody,,70,5500000.0,0.3310827408831759,경계,rf_v3_calibrated
+2026-12-13,Films (English),6,Gifted,,1,5000000.0,0.5819063533989594,경계,rf_v3_calibrated
+2026-12-13,Films (English),7,Guarding Stars,,32,4200000.0,0.2650202181866652,위험,rf_v3_calibrated
+2026-12-13,Films (English),8,Shrek,,1,3700000.0,0.2626146822369286,위험,rf_v3_calibrated
+2026-12-13,Films (English),9,The Peanuts Movie,,1,3600000.0,0.1493332819725251,위험,rf_v3_calibrated
+2026-12-13,Films (English),10,The Super Mario Galaxy Movie,,2,3600000.0,0.10154819475630929,위험,rf_v3_calibrated
+2026-12-13,Films (Non-English),1,Proxies,,58,9200000.0,0.9423957945118575,안정,rf_v3_calibrated
+2026-12-13,Films (Non-English),2,Scene,,14,5100000.0,0.9101027089792073,안정,rf_v3_calibrated
+2026-12-13,Films (Non-English),3,Permafrost,,18,3000000.0,0.9304821747733298,안정,rf_v3_calibrated
+2026-12-13,Films (Non-English),4,"The Hunchback, Soul of Paris",,9,2700000.0,0.5830115279218007,경계,rf_v3_calibrated
+2026-12-13,Films (Non-English),5,Secrets,,12,2600000.0,0.14319337140763505,위험,rf_v3_calibrated
+2026-12-13,Films (Non-English),6,Hope,,1,2100000.0,0.45180697327313624,경계,rf_v3_calibrated
+2026-12-13,Films (Non-English),7,The Christmas Switch,,5,2000000.0,0.49218484220301345,경계,rf_v3_calibrated
+2026-12-13,Films (Non-English),8,Prahaar - The Nikam Story,,8,1800000.0,0.8011504605311027,안정,rf_v3_calibrated
+2026-12-13,Films (Non-English),9,John Doe,,11,1500000.0,0.7465916735810876,안정,rf_v3_calibrated
+2026-12-13,Films (Non-English),10,Drishyam: The Conclusion,,8,1500000.0,0.07163951021171326,위험,rf_v3_calibrated
+2026-12-13,TV (English),1,Trinity,Trinity: Season 1,90,8500000.0,0.9566648912882594,안정,rf_v3_calibrated
+2026-12-13,TV (English),2,Pride and Prejudice,Pride and Prejudice: Limited Series,86,8100000.0,0.9566561740674551,안정,rf_v3_calibrated
+2026-12-13,TV (English),3,The Murder of JonBenét Ramsey,The Murder of JonBenét Ramsey: Limited Series,66,7900000.0,0.9392831510781073,안정,rf_v3_calibrated
+2026-12-13,TV (English),4,The Hunting Wives,The Hunting Wives: Season 2,38,3900000.0,0.8517466090912857,안정,rf_v3_calibrated
+2026-12-13,TV (English),5,Selling Sunset,Selling Sunset: Season 10,33,3500000.0,0.5967986942805334,경계,rf_v3_calibrated
+2026-12-13,TV (English),6,Gabby’s Dollhouse: Makers and Bakers Holiday,Gabby’s Dollhouse: Makers and Bakers Holiday: Season 1,40,3100000.0,0.4067854231118841,경계,rf_v3_calibrated
+2026-12-13,TV (English),7,The Hunting Wives,The Hunting Wives: Season 1,41,3100000.0,0.4276550347305789,경계,rf_v3_calibrated
+2026-12-13,TV (English),8,The Body,The Body: Season 1,33,2900000.0,0.4527655945207388,경계,rf_v3_calibrated
+2026-12-13,TV (English),9,Raw,"Raw: December 7, 2026",12,2300000.0,0.1478997483177995,위험,rf_v3_calibrated
+2026-12-13,TV (English),10,From,From: Season 1,25,2200000.0,0.29430429327940694,위험,rf_v3_calibrated
+2026-12-13,TV (Non-English),1,Grifters,Grifters: Season 1,38,6000000.0,0.951505013764933,안정,rf_v3_calibrated
+2026-12-13,TV (Non-English),2,The December Breeze,The December Breeze: Season 1,36,3000000.0,0.8578419720810668,안정,rf_v3_calibrated
+2026-12-13,TV (Non-English),3,The Riot,The Riot: Season 1,26,2900000.0,0.9219671037206395,안정,rf_v3_calibrated
+2026-12-13,TV (Non-English),4,Gift,Gift: Limited Series,16,2000000.0,0.7791804531572852,안정,rf_v3_calibrated
+2026-12-13,TV (Non-English),5,O Saathi Re: The Shape of Desire,O Saathi Re: The Shape of Desire: Season 1,13,2000000.0,0.4667464270298402,경계,rf_v3_calibrated
+2026-12-13,TV (Non-English),6,Tantara,Tantara: Limited Series,10,1900000.0,0.9268934832393811,안정,rf_v3_calibrated
+2026-12-13,TV (Non-English),7,HONEY TRAP,HONEY TRAP: Season 1,1,1700000.0,0.20475111249001124,위험,rf_v3_calibrated
+2026-12-13,TV (Non-English),8,Alicia's Law,Alicia's Law: Season 1,16,1400000.0,0.31745076445843345,경계,rf_v3_calibrated
+2026-12-13,TV (Non-English),9,Fool Night,Fool Night: Season 1,4,1400000.0,0.0880896630729523,위험,rf_v3_calibrated
+2026-12-13,TV (Non-English),10,Toos: The Van der Valk Kidnapping,Toos: The Van der Valk Kidnapping: Limited Series,7,1300000.0,0.07603568397889547,위험,rf_v3_calibrated

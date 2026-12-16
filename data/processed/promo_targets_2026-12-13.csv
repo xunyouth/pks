@@ -1,0 +1,12 @@
+﻿week,priority,category,weekly_rank,show_title,season_title,prob,band,n_countries,weekly_views,distance_to_0_5,model_version
+2026-12-13,1,Films (Non-English),7,The Christmas Switch,,0.49218484220301345,경계,5,2000000.0,0.00781515779698655,rf_v3_calibrated
+2026-12-13,2,TV (Non-English),5,O Saathi Re: The Shape of Desire,O Saathi Re: The Shape of Desire: Season 1,0.4667464270298402,경계,13,2000000.0,0.033253572970159795,rf_v3_calibrated
+2026-12-13,3,TV (English),8,The Body,The Body: Season 1,0.4527655945207388,경계,33,2900000.0,0.04723440547926122,rf_v3_calibrated
+2026-12-13,4,Films (Non-English),6,Hope,,0.45180697327313624,경계,1,2100000.0,0.048193026726863764,rf_v3_calibrated
+2026-12-13,5,TV (English),7,The Hunting Wives,The Hunting Wives: Season 1,0.4276550347305789,경계,41,3100000.0,0.07234496526942108,rf_v3_calibrated
+2026-12-13,6,Films (English),6,Gifted,,0.5819063533989594,경계,1,5000000.0,0.08190635339895935,rf_v3_calibrated
+2026-12-13,7,Films (Non-English),4,"The Hunchback, Soul of Paris",,0.5830115279218007,경계,9,2700000.0,0.08301152792180067,rf_v3_calibrated
+2026-12-13,8,TV (English),6,Gabby’s Dollhouse: Makers and Bakers Holiday,Gabby’s Dollhouse: Makers and Bakers Holiday: Season 1,0.4067854231118841,경계,40,3100000.0,0.09321457688811591,rf_v3_calibrated
+2026-12-13,9,TV (English),5,Selling Sunset,Selling Sunset: Season 10,0.5967986942805334,경계,33,3500000.0,0.09679869428053345,rf_v3_calibrated
+2026-12-13,10,Films (English),5,Nobody,,0.3310827408831759,경계,70,5500000.0,0.1689172591168241,rf_v3_calibrated
+2026-12-13,11,TV (Non-English),8,Alicia's Law,Alicia's Law: Season 1,0.31745076445843345,경계,16,1400000.0,0.18254923554156655,rf_v3_calibrated
