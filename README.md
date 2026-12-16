@@ -220,7 +220,7 @@ pip install -r requirements.txt
 - 대시보드 「📊 주간 채점」 탭: 주차 선택 → 위험·경계·안정 개수와 작품별 확률 표, CSV 내려받기
 - 위험 상위: Lupin(10위) 9.1%, Alicia's Law(9위) 11.5%, Never Surrender(8위) 12.4%, Hanuman Ansh(10위) 12.5%, The Blue Road(8위) 13.7%
 - 2026-11-29 주 결과와 `top10_global_enriched.csv`의 v3 입력이 같음을 확인(확률 차이 3.3e-16). 배치는 노트북과 같은 `src/features.py` 파이프라인을 쓴다
-- 주간 모니터링: `python -m src.monitor` → `reports/monitoring_<날짜>.md`, `promo_targets_<날짜>.csv`. 품질 7항목, 악화 경보, 신규 진입, Top10 이탈, 위험·경계 상위를 남긴다. 악화 경보 중 2주 전 Top10에 없던 작품은 「전주 신규」로 표시해 신규 진입 첫 주 과신이 정정된 급락을 실제 이탈 위험과 구분한다
+- 주간 모니터링: `python -m src.monitor` → `reports/monitoring_<날짜>.md`, `promo_targets_<날짜>.csv`. 품질 7항목, 악화 경보, 신규 진입, Top10 이탈, 위험·경계 상위를 남긴다. 악화 경보 중 2주 전 Top10에 없던 작품은 「전주 신규」로 표시한다. 신규 진입 첫 주는 목표 주가 바뀌며 확률 변동이 크므로 실제 이탈 위험과 구분해 해석한다
 - 2026-12-06 경계 후보는 11개다(`data/processed/promo_targets_2026-12-06.csv`). 프로모션 후보는 0.5에 가까운 순으로 정렬하며, 확률이 낮을수록 개입 효과가 크다는 뜻은 아니므로 확률 자체는 참고값으로 둔다
 - `python -m src.assign`은 후보를 작품×국가 386행으로 1:1 배정한다(2026-12-06: treatment 192 / control 194). 국가별 표본이 적어 국가 층화 대신 작품 층화·국가 고정효과를 쓴다
 
