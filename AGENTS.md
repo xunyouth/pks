@@ -17,7 +17,7 @@
 
 ## Testing instructions
 
-- `tests/`의 pytest 회귀 테스트를 먼저 돌린다. `python -m pytest` → 데이터 불변식·구간 경계·채점 파일 형식·드리프트 병합·부트스트랩 판정·업로드 검증을 확인한다(14개, 원본·모델 파일이 없으면 일부 skip). `.gitlab-ci.yml`이 main과 MR에서 같은 테스트를 돌린다. 나머지 항목은 아래를 직접 실행해 확인한다.
+- `tests/`의 pytest 회귀 테스트를 먼저 돌린다. `python -m pytest` → 데이터 불변식·구간 경계·채점 파일 형식·드리프트 병합·부트스트랩 판정·업로드 검증·2027 홀드아웃 사전 등록 로직을 확인한다(17개, 원본·모델 파일이 없으면 일부 skip). `.gitlab-ci.yml`이 main과 MR에서 같은 테스트를 돌린다. 나머지 항목은 아래를 직접 실행해 확인한다.
 - `python -m src.score_latest` → 40행 CSV 생성, 구간(안정/경계/위험) 합 40. 2026-12-06 주는 16/11/13, 2026-11-29 주 재현 차이 ≤ 1e-9(기존 3.3e-16). Supabase 키가 있으면 업로드 후 검증까지 하고, 검증이 어긋나면 종료 코드 4.
 - `python -m src.build_dashboard --week 2026-12-06` → `reports/dashboard_2026-12-06.html` 생성. 40작품·경계 후보 11개, KPI 16/11/13, A/B 배정 우선순위 정렬·SHAP 상위 2개 요인 표시 확인.
 - `powershell -ExecutionPolicy Bypass -File scripts\deploy_dashboard.ps1 -DryRun` → 최신 `reports/dashboard_<주>.html`과 `deploy/vercel/index.html` 복사 대상만 출력. 실제 배포는 `-DryRun` 없이 실행한다.
@@ -25,6 +25,7 @@
 - `python -m src.calibrate` → `models/stay_rf_v3_calibrated.joblib`과 `reports/model_calibration.md` 생성. 검증 2026 AUC 0.8926, ECE 0.0263.
 - `python -m src.monitor --no-score` → `reports/monitoring_<날짜>.md` 생성, 품질 7항목 통과, 경보·신규·이탈 표 출력, `promo_targets_<날짜>.csv` 생성.
 - `python -m src.drift` → `reports/drift_<최신 채점 주>.md`, `data/processed/drift_metrics_<주>.csv` 생성. 2026-12-13 기준 9주 360행, AUC 0.8874(95% CI 0.851~0.926), ECE 0.0494(0.040~0.097), 판정 정상. 점 추정이 기준을 넘어도 주 단위 블록 부트스트랩 95% CI가 기준을 포함하면 주의, CI가 완전히 벗어나면 악화다. 정답이 확정된 주만 평가하며, 200행 미만이면 판정 보류. 정답은 원본 TSV에서 재계산하고, 원본이 없으면 저장된 정답 CSV를 쓴다(`--stored`).
+- `python -m src.holdout_2027` → 2027 상반기 독립 홀드아웃. 시험 전에는 종료 코드 2로 중단하고, 2027-07-04 주 원본이 들어온 뒤 `reports/holdout_2027.md`를 만든다. 판정은 AUC ≥ 0.8726·ECE ≤ 0.05. 사전 등록은 `references/holdout_2027_protocol.md`, 동결 모델 SHA256이 다르면 실행하지 않는다.
 - `python -m src.targets --week 2026-12-06` → 경계 후보 11행 `promo_targets_2026-12-06.csv` 생성.
 - `python -m src.assign --week 2026-12-06` → 작품×국가 386행 `promo_assignment_2026-12-06.csv` 생성, treatment/control 약 1:1.
 - `python -m src.log_promo --week 2026-11-29` → `promo_log_2026-11-29.csv` 139행 생성. 모의 로그는 `cost=0`, `compliant=False`, `notes=모의 리허설(집행 없음)`.
@@ -45,6 +46,6 @@
 - 커밋·PR은 사용자가 명시적으로 요청할 때만 한다.
 - PR/MR 제목: `[<영역>] <제목>` (예: `[app] 예측 탭 문구 수정`).
 - 커밋 전 Testing instructions를 실행해 모두 통과하는지 확인한다.
-- 커밋하지 않는 것: `data/raw/*`, `data/interim/*`, `models/*.joblib`(`stay_logistic.joblib` 제외), `.venv/`, `__pycache__/`, `.ipynb_checkpoints/`.
+- 커밋하지 않는 것: `data/raw/*`, `data/interim/*`, `models/*.joblib`(`stay_logistic.joblib` 제외), `models/frozen/`, `.venv/`, `__pycache__/`, `.ipynb_checkpoints/`.
 - 작업 트리에 미커밋 변경이 많다. 사용자의 변경사항을 임의로 되돌리거나 덮어쓰지 않는다.
 

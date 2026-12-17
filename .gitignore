@@ -8,6 +8,7 @@ data/interim/*
 
 models/*.joblib
 !models/stay_logistic.joblib
+models/frozen/
 
 # Streamlit 비밀값
 .streamlit/secrets.toml
