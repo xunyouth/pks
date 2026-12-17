@@ -1695,7 +1695,7 @@ BAND_ORDER = ["위험", "경계", "안정"]
 BAND_CLASS = {"위험": "risk", "경계": "edge", "안정": "stable"}
 
 CSS = """
-:root{--bg:#0B0B0D;--panel:#121216;--input-bg:#121216;--ctrl-bg:#17171C;--line:#26262B;--line-soft:#1B1B20;--ctrl-border:#2A2A30;--focus-border:#4A4A52;--track-bg:#2A2A30;--sort-fg:#D0D2D6;--fg:#F3F3F4;--mut:#9AA0A6;--dim:#6E7378;--red:#E50914;--amber:#F5C518;--green:#4CC38A;--red-fg:#FF7A7A;--amber-fg:#F5C518;--green-fg:#6FE0AC;color-scheme:dark}
+:root{--bg:#0B0B0D;--panel:#121216;--input-bg:#121216;--ctrl-bg:#17171C;--line:#26262B;--line-soft:#1B1B20;--ctrl-border:#2A2A30;--focus-border:#4A4A52;--track-bg:#2A2A30;--sort-fg:#D0D2D6;--fg:#F3F3F4;--mut:#9AA0A6;--dim:#858B93;--red:#E50914;--amber:#F5C518;--green:#4CC38A;--red-fg:#FF7A7A;--amber-fg:#F5C518;--green-fg:#6FE0AC;color-scheme:dark}
 :root[data-theme=light]{--bg:#F7F7F8;--panel:#FFFFFF;--input-bg:#FFFFFF;--ctrl-bg:#FFFFFF;--line:#E3E3E7;--line-soft:#EDEDF0;--ctrl-border:#D4D4D9;--focus-border:#9A9AA2;--track-bg:#E4E4E8;--sort-fg:#3A3D42;--fg:#111114;--mut:#5A5F66;--dim:#8A8F96;--red:#E50914;--amber:#C08400;--green:#2E9E68;--red-fg:#B3121B;--amber-fg:#7A5A00;--green-fg:#0F7A46;color-scheme:light}
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:"Noto Sans KR","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}
@@ -1746,28 +1746,24 @@ h1{font-size:32px;line-height:1.25;letter-spacing:-.8px;font-weight:800;max-widt
 .guide > div:first-child{border-left:0;padding-left:0}
 .guide span{display:block;font-size:11.5px;color:var(--dim)}
 .guide b{display:block;margin-top:2px;font-size:13.5px;font-weight:600}
-.advice{display:inline-block;padding:4px 8px;border-radius:6px;font-size:11.5px;font-weight:600;white-space:nowrap}
-.advice.a{color:var(--red-fg);background:rgba(229,9,20,.10)}
-.advice.b{color:var(--amber-fg);background:rgba(245,197,24,.10)}
-.advice.c{color:var(--green-fg);background:rgba(76,195,138,.10)}
 section{margin-top:16px}
 .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:8px}
 h2{font-size:19px;font-weight:700;letter-spacing:-.3px}
 .sec-head .note{font-size:12px;color:var(--mut)}
 table{width:100%;border-collapse:collapse}
-th{font-size:11.5px;color:var(--dim);font-weight:500;text-align:left;padding:0 8px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:8px;border-bottom:1px solid var(--line-soft);font-size:13.5px;vertical-align:middle}
+th{font-size:12px;color:var(--dim);font-weight:500;text-align:left;padding:0 8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line-soft);font-size:14px;vertical-align:middle}
 td.num{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
 td.title{font-weight:600;line-height:1.3}
 .season{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:4px;font-size:10.5px;font-weight:600;color:var(--mut);background:var(--ctrl-bg);border:1px solid var(--line);vertical-align:1px;white-space:nowrap}
-td.muted{color:var(--mut);font-size:12.5px}
+td.muted{color:var(--mut);font-size:13px}
 .probcell{display:flex;align-items:center;gap:8px;justify-content:flex-end}
 .track{width:80px;height:6px;background:var(--track-bg);border-radius:3px;overflow:hidden;flex:none}
 .track i{display:block;height:100%;border-radius:3px;background:var(--mut)}
 .track i.risk{background:var(--red)}
 .track i.edge{background:var(--amber)}
 .track i.stable{background:var(--green)}
-.probcell b{font-variant-numeric:tabular-nums;font-size:13px;min-width:48px;text-align:right}
+.probcell b{font-variant-numeric:tabular-nums;font-size:13.5px;min-width:48px;text-align:right}
 .chip{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
 .chip.risk{color:var(--red-fg);background:rgba(229,9,20,.13)}
 .chip.edge{color:var(--amber-fg);background:rgba(245,197,24,.12)}
@@ -2198,8 +2194,7 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None) -> str:
             f'<td><div class="probcell"><div class="track"><i class="edge" '
             f'style="width:{r["prob"] * 100:.1f}%"></i></div><b>{fmt_prob(float(r["prob"]))}</b></div></td>'
             f'<td><div class="factors">{ups}</div></td>'
-            f'<td><div class="factors">{downs}</div></td>'
-            f'<td><span class="advice b">홈 화면 1자리 + 국가별 앱 알림</span></td></tr>\n')
+            f'<td><div class="factors">{downs}</div></td></tr>\n')
     return "".join(rows)
 
 
@@ -2237,7 +2232,7 @@ def build(week: str, out: Path | None = None) -> Path:
     if "accuracy" in stats:
         hero_stats += f'<div title="전체 작품이 다음 주에 남을지 떠날지를 맞힌 비율"><b>{stats["accuracy"]:.1%}</b><span>2026년 검증 정확도</span></div>'
     if "auc" in stats:
-        hero_stats += f'<div title="AUC라고도 하며, 1에 가까울수록 남음/떠남을 잘 구분합니다"><b>{stats["auc"]:.4f}</b><span>예측 구분력</span></div>'
+        hero_stats += f'<div title="AUC라고도 하며, 1에 가까울수록 남음/떠남을 잘 구분합니다"><b>{stats["auc"]:.4f}</b><span>예측 구분력(AUC)</span></div>'
     hero_stats = f'<div class="hero-stats">{hero_stats}</div>' if hero_stats else ""
 
     if "edge_stay" in stats:
@@ -2255,7 +2250,7 @@ def build(week: str, out: Path | None = None) -> Path:
     <div class="sortnote">기본 우선순위는 남을 확률 50%에 가까운 순입니다. “홍보 검토 순위”는 순위·조회수·국가 수·50% 근접도를 가중 합산합니다.</div>
     <div class="tblwrap">
       <table>
-        <thead><tr><th>우선순위</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th>실험 방법</th></tr></thead>
+        <thead><tr><th>우선순위</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th></tr></thead>
         <tbody id="cand-rows">
 {candidate_rows(edge, shap)}        </tbody>
       </table>
@@ -2268,7 +2263,7 @@ def build(week: str, out: Path | None = None) -> Path:
         candidate_section = """
     <div class="tblwrap">
       <table>
-        <thead><tr><th>우선순위</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th>실험 방법</th></tr></thead>
+        <thead><tr><th>우선순위</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th></tr></thead>
         <tbody id="cand-rows"></tbody>
       </table>
     </div>
