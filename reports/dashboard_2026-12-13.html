@@ -227,10 +227,10 @@ input:focus,select:focus{border-color:var(--focus-border)}
 
   <section id="sec-cand">
     <div class="sec-head">
-      <h2>홍보 후보 11개, 확률 근거</h2>
+      <h2>홍보 후보 11개, 확률과 이유</h2>
       <div class="tools">
         <select id="cand-sort" aria-label="홍보 후보 정렬">
-          <option value="ab-asc">실험 순서(기본)</option>
+          <option value="ab-asc">우선순위(기본)</option>
           <option value="mkt-desc">홍보 검토 순위</option>
           <option value="prob-desc">남을 확률 높은 순</option>
           <option value="prob-asc">남을 확률 낮은 순</option>
@@ -251,10 +251,10 @@ input:focus,select:focus{border-color:var(--focus-border)}
         </details>
       </div>
     </div>
-    <div class="sortnote">기본 정렬은 남을 확률 50%에 가까운 순입니다. “홍보 검토 순위”는 순위·조회수·국가 수·확률 근접도를 가중 합산합니다.</div>
+    <div class="sortnote">기본 우선순위는 남을 확률 50%에 가까운 순입니다. “홍보 검토 순위”는 순위·조회수·국가 수·50% 근접도를 가중 합산합니다.</div>
     <div class="tblwrap">
       <table>
-        <thead><tr><th>실험 순서</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th>실험 방법</th></tr></thead>
+        <thead><tr><th>우선순위</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th>실험 방법</th></tr></thead>
         <tbody id="cand-rows">
 <tr data-ab="1" data-mkt="0.3818" data-prob="0.4922" data-rank="7" data-views="2000000" data-countries="5"><td class="num">01</td><td><div class="title">The Christmas Switch</div><div class="muted">영화(비영어) · 7위 · 5개국 · 200만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:49.2%"></i></div><b>49.2%</b></div></td><td><div class="factors"><span class="factor up">연속 Top 10 주 수<b>+3.5</b></span><span class="factor up">비영어 영화<b>+2.3</b></span></div></td><td><div class="factors"><span class="factor down">Top 10 순위<b>-5.5</b></span><span class="factor down">Top 10에 든 국가 수<b>-4.2</b></span></div></td><td><span class="advice b">홈 화면 1자리 + 국가별 앱 알림</span></td></tr>
 <tr data-ab="2" data-mkt="0.5636" data-prob="0.4667" data-rank="5" data-views="2000000" data-countries="13"><td class="num">02</td><td><div class="title">O Saathi Re: The Shape of Desire <span class="season">시즌 1</span></div><div class="muted">드라마(비영어) · 5위 · 13개국 · 200만</div></td><td><div class="probcell"><div class="track"><i class="edge" style="width:46.7%"></i></div><b>46.7%</b></div></td><td><div class="factors"><span class="factor up">1위를 한 국가 수<b>+5.3</b></span><span class="factor up">비영어 드라마<b>+3.6</b></span></div></td><td><div class="factors"><span class="factor down">지난주 국가별 최고 순위<b>-5.6</b></span><span class="factor down">Top 10에 든 국가 수<b>-5.3</b></span></div></td><td><span class="advice b">홈 화면 1자리 + 국가별 앱 알림</span></td></tr>
@@ -306,7 +306,7 @@ input:focus,select:focus{border-color:var(--focus-border)}
 
   <div class="foot">
     데이터: Netflix Tudum Top 10 · 2026-12-13 주 40작품 · 모델 v3 + 확률 조정<br>
-    확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 기본 정렬은 실험 순서(남을 확률 50%에 가까운 순)이고, “홍보 검토 순위”는 보조 정렬입니다.
+    확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 기본 정렬은 우선순위(남을 확률 50%에 가까운 순)이고, “홍보 검토 순위”는 보조 정렬입니다.
   </div>
 </div>
 <script>
@@ -463,6 +463,16 @@ candSort.addEventListener("change", () => {
   });
   rows.forEach(r => candBody.appendChild(r));
 });
+
+const weights = document.querySelector(".weights");
+if (weights) {
+  document.addEventListener("click", e => {
+    if (weights.open && !weights.contains(e.target)) weights.open = false;
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && weights.open) weights.open = false;
+  });
+}
 
 setView("cand");
 render();
