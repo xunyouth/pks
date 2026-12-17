@@ -1,0 +1,298 @@
+"""제출물(리포트 PDF·코드 TXT·발표자료·대시보드 zip·GitLab 주소)을 다시 만든다.
+
+실행:
+    python scripts/build_submission.py                  # submission/ 전체 재생성
+    python scripts/build_submission.py --outdir _dryrun # 임시 폴더로 드라이런
+    python scripts/build_submission.py --week 2026-12-20 --skip txt
+
+PDF는 reports/*.md를 그림 내장 HTML로 바꾼 뒤 Edge headless로 인쇄한다.
+zip에 넣을 주는 --week(기본: reports/dashboard_<주>.html 중 최신)로 정한다.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+import zipfile
+from datetime import date
+from pathlib import Path
+
+import mistune
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORTS = ROOT / "reports"
+SUB = ROOT / "submission"
+EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
+
+PDF_SOURCES = [
+    ("eda_report", "1_EDA_리포트.pdf"),
+    ("modeling_report", "3_모델링_결과_보고서.pdf"),
+    ("insight_report", "4_비즈니스_인사이트_리포트.pdf"),
+]
+
+PRINT_CSS = """
+  @page { size: A4; margin: 15mm 13mm 16mm; }
+  @media print {
+    body { max-width: none; margin: 0; padding: 0; font-size: 10.5pt; }
+    h1, h2, h3 { break-after: avoid-page; }
+    table, img, pre, blockquote { break-inside: avoid; }
+    img { max-width: 74%; max-height: 160mm; display: block; margin: 12px auto; }
+    p { orphans: 2; widows: 2; }
+    a { color: inherit; text-decoration: none; }
+  }
+"""
+
+ZIP_README = """넷플릭스 Top 10 잔류 예측 대시보드
+====================================
+
+[1] 정적 대시보드 (설치 없이 보기)
+- dashboard_{week}.html 파일을 브라우저로 연다.
+- {week} 주 40작품의 위험·경계·안정 구간, 경계 후보, 마케팅 우선순위, SHAP 상위 요인을 보여준다.
+
+[2] Streamlit 대시보드 (직접 실행)
+1) Python 3.12 환경에서: pip install -r requirements.txt
+2) 이 폴더에서: streamlit run app/app.py
+3) 브라우저에서 http://localhost:8501 접속
+
+- 「잔류 예측」 탭: 전주 정보가 필요 없는 단건 계산기(v1 로지스틱, models/stay_logistic.joblib).
+- 「주간 채점」 탭: Supabase에 올라온 배치 결과를 읽는다. 키가 없으면 안내 문구가 표시된다.
+
+[3] 폴더 구성
+- app/app.py          Streamlit 앱
+- src/                공용 모듈(store 등)
+- data/processed/     계산기·차트용 데이터(top10_global_labeled.csv)
+- models/             계산기 모델(stay_logistic.joblib)
+- dashboard_{week}.html  정적 대시보드
+"""
+
+ZIP_ENTRIES = [
+    "requirements.txt",
+    ".streamlit/config.toml",
+    "app/app.py",
+    "models/stay_logistic.joblib",
+    "src/assign.py",
+    "src/build_dashboard.py",
+    "src/build_report_html.py",
+    "src/calibrate.py",
+    "src/features.py",
+    "src/fetch_raw.py",
+    "src/log_promo.py",
+    "src/modeling.py",
+    "src/monitor.py",
+    "src/pilot_futility.py",
+    "src/pilot_outcome.py",
+    "src/score_latest.py",
+    "src/store.py",
+    "src/targets.py",
+    "src/__init__.py",
+    "data/processed/top10_global_labeled.csv",
+]
+
+
+def embed_images(html: str, base_dir: Path) -> str:
+    def repl(match: re.Match) -> str:
+        src = match.group(1)
+        path = base_dir / src
+        if not path.exists():
+            raise FileNotFoundError(path)
+        data = base64.b64encode(path.read_bytes()).decode("ascii")
+        return f'src="data:image/png;base64,{data}"'
+    return re.sub(r'src="(figures/[^"]+)"', repl, html)
+
+
+def html_from_md(md: Path, dst: Path) -> None:
+    text = md.read_text(encoding="utf-8")
+    title = next(line[2:].strip() for line in text.splitlines() if line.startswith("# "))
+    body = mistune.create_markdown(escape=False, plugins=["table", "strikethrough"])(text)
+    body = embed_images(body, md.parent)
+    dst.write_text(f"""<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>{title}</title>
+<style>
+  body {{ font-family: "Malgun Gothic", "Segoe UI", sans-serif; line-height: 1.65;
+         max-width: 880px; margin: 40px auto; padding: 0 20px; color: #1f2328; }}
+  h1, h2, h3 {{ line-height: 1.3; margin-top: 1.6em; }}
+  h1 {{ border-bottom: 2px solid #d0d7de; padding-bottom: 8px; }}
+  h2 {{ border-bottom: 1px solid #d8dee4; padding-bottom: 6px; }}
+  table {{ border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 0.94em; }}
+  th, td {{ border: 1px solid #d0d7de; padding: 6px 9px; text-align: left; }}
+  th {{ background: #f6f8fa; }}
+  tr:nth-child(even) td {{ background: #fbfcfd; }}
+  img {{ max-width: 100%; height: auto; border: 1px solid #eaeef2; border-radius: 6px; }}
+  code {{ background: #f6f8fa; padding: 1px 5px; border-radius: 4px; }}
+  pre {{ background: #f6f8fa; padding: 12px; border-radius: 6px; overflow-x: auto; }}
+  blockquote {{ border-left: 4px solid #d0d7de; margin: 0; padding-left: 14px; color: #57606a; }}
+  hr {{ border: 0; border-top: 1px solid #d8dee4; margin: 28px 0; }}
+{PRINT_CSS}
+</style>
+</head>
+<body>
+{body}
+</body>
+</html>
+""", encoding="utf-8")
+
+
+def to_pdf(src: Path, dst: Path) -> None:
+    if dst.exists():
+        dst.unlink()
+    subprocess.run(
+        [str(EDGE), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+         f"--print-to-pdf={dst}", src.as_uri()],
+        check=True, timeout=180,
+    )
+    if not dst.exists() or dst.stat().st_size < 10_000:
+        raise RuntimeError(f"PDF 생성 실패: {dst}")
+
+
+def build_pdfs(html_dir: Path, outdir: Path) -> None:
+    for stem, pdf_name in PDF_SOURCES:
+        html = html_dir / f"{stem}.html"
+        html_from_md(REPORTS / f"{stem}.md", html)
+        to_pdf(html, outdir / pdf_name)
+        print("PDF:", pdf_name, f"{(outdir / pdf_name).stat().st_size:,} bytes")
+
+
+def notebook_body(path: Path) -> str:
+    """노트북 셀을 순서대로. 코드 셀은 '# --- cell N ---' 머리말을 붙인다."""
+    nb = json.loads(path.read_text(encoding="utf-8"))
+    chunks: list[str] = []
+    n = 0
+    for cell in nb["cells"]:
+        src = "".join(cell.get("source", [])).rstrip()
+        if cell.get("cell_type") == "code":
+            n += 1
+            chunks.append(f"# --- cell {n} ---\n{src}".rstrip())
+        elif cell.get("cell_type") == "markdown" and src:
+            chunks.append(src)
+    return "\n\n".join(chunks)
+
+
+def section(title: str, body: str) -> str:
+    return f"\n\n{'=' * 100}\n## {title}\n{'=' * 100}\n\n{body}"
+
+
+def build_code_txt(dst: Path, gen_date: str) -> None:
+    header = "\n".join([
+        "넷플릭스 Top 10 잔류 예측 — 분석 코드",
+        f"생성일: {gen_date}",
+        "",
+        "구성",
+        "  PART 1. 노트북 분석 코드 (1.0 → 6.0, 코드 셀만 수록)",
+        "  PART 2. 재사용 모듈·배치·대시보드·스크립트 (src/*.py, app/app.py, scripts/*.ps1, tests/*.py)",
+        "",
+        "실행 환경: Python 3.12, requirements.txt 참고",
+        "데이터 준비: python -m src.fetch_raw",
+        "노트북 실행 순서: 1.0 → 2.0 → 3.0 → 4.0 → 5.0 → 6.0",
+        "",
+        "PART 1. 노트북 분석 코드",
+    ])
+    text = header
+    for nb in sorted((ROOT / "notebooks").glob("*.ipynb")):
+        text += section(f"notebooks/{nb.name}", notebook_body(nb))
+    text += f"\n\n\n{'=' * 100}\nPART 2. 재사용 모듈·배치·대시보드·스크립트\n{'=' * 100}"
+
+    files = (sorted((ROOT / "src").glob("*.py"))
+             + [ROOT / "app" / "app.py"]
+             + sorted((ROOT / "scripts").glob("*.ps1"))
+             + sorted((ROOT / "tests").glob("*.py")))
+    for path in files:
+        rel = path.relative_to(ROOT).as_posix()
+        text += section(rel, path.read_text(encoding="utf-8").rstrip("\n"))
+
+    dst.write_text(text + "\n", encoding="utf-8-sig")
+    print("TXT:", dst.name, f"{dst.stat().st_size:,} bytes")
+
+
+def make_dashboard_zip(dst: Path, week: str, stage: Path) -> None:
+    if stage.exists():
+        shutil.rmtree(stage)
+    (stage / "app").mkdir(parents=True)
+    (stage / "src").mkdir()
+    (stage / "data" / "processed").mkdir(parents=True)
+    (stage / "models").mkdir()
+    (stage / ".streamlit").mkdir()
+    for rel in ZIP_ENTRIES:
+        target = stage / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / rel, target)
+    dash = REPORTS / f"dashboard_{week}.html"
+    if not dash.exists():
+        raise FileNotFoundError(f"대시보드 없음: {dash}")
+    shutil.copy2(dash, stage / f"dashboard_{week}.html")
+    (stage / "README.txt").write_text(ZIP_README.format(week=week), encoding="utf-8-sig")
+    if dst.exists():
+        dst.unlink()
+    with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zf:
+        for path in stage.rglob("*"):
+            if path.is_file():
+                zf.write(path, path.relative_to(stage))
+    with zipfile.ZipFile(dst) as zf:
+        assert len(zf.namelist()) == len(ZIP_ENTRIES) + 2, zf.namelist()
+    print("ZIP:", dst.name, f"{dst.stat().st_size:,} bytes", f"{len(ZIP_ENTRIES) + 2}항목")
+
+
+def git_head() -> str:
+    return subprocess.run(
+        ["git", "log", "-1", "--date=format:%Y-%m-%d", "--format=%h %s (%ad)"],
+        cwd=ROOT, check=True, capture_output=True, text=True,
+        encoding="utf-8").stdout.strip()
+
+
+def update_gitlab_txt(dst: Path, commit: str | None) -> None:
+    path = dst / "6_GitLab_주소.txt"
+    line = f"최신 커밋: {commit or git_head()}"
+    text = path.read_text(encoding="utf-8-sig") if path.exists() else (
+        "GitLab 저장소\n"
+        "https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks\n\n"
+        "브랜치: main\n\n\n"
+        "클론: git clone https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks.git\n"
+    )
+    text = re.sub(r"^최신 커밋: .*$", line, text, count=1, flags=re.M)
+    path.write_text(text, encoding="utf-8-sig")
+    print("GitLab:", line)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="제출물 재생성")
+    parser.add_argument("--outdir", default=str(SUB), help="제출물 출력 폴더 (기본: submission)")
+    parser.add_argument("--week", default=None, help="zip에 넣을 대시보드 주 (기본: 최신)")
+    parser.add_argument("--date", default=date.today().isoformat(), help="코드 TXT 생성일")
+    parser.add_argument("--commit", default=None, help="6_GitLab_주소.txt에 적을 커밋 (기본: git HEAD)")
+    parser.add_argument("--skip", default="", help="건너뛸 단계: pdf,txt,ppt,zip,gitlab (쉼표 구분)")
+    args = parser.parse_args()
+
+    skip = {s.strip() for s in args.skip.split(",") if s.strip()}
+    outdir = Path(args.outdir).resolve()
+    outdir.mkdir(parents=True, exist_ok=True)
+
+    week = args.week or max(
+        (p.stem.split("_", 1)[1] for p in REPORTS.glob("dashboard_*.html")))
+
+    build_dir = Path(tempfile.mkdtemp(prefix="submission_build_"))
+    try:
+        if "pdf" not in skip:
+            build_pdfs(build_dir, outdir)
+        if "txt" not in skip:
+            build_code_txt(outdir / "2_분석_코드.txt", args.date)
+        if "ppt" not in skip:
+            shutil.copy2(REPORTS / "presentation_midterm.pptx", outdir / "5_발표자료.pptx")
+            print("PPT:", (outdir / "5_발표자료.pptx").stat().st_size, "bytes")
+        if "zip" not in skip:
+            make_dashboard_zip(outdir / "7_대시보드.zip", week, build_dir / "dashboard")
+        if "gitlab" not in skip:
+            update_gitlab_txt(outdir, args.commit)
+    finally:
+        shutil.rmtree(build_dir, ignore_errors=True)
+
+    print("완료:", outdir)
+
+
+if __name__ == "__main__":
+    main()
