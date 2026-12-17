@@ -18,6 +18,7 @@ import argparse
 import html
 import json
 import re
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import pandas as pd
@@ -81,8 +82,9 @@ CSS = """
 :root{--bg:#0B0B0D;--panel:#121216;--input-bg:#121216;--ctrl-bg:#17171C;--line:#26262B;--line-soft:#1B1B20;--ctrl-border:#2A2A30;--focus-border:#4A4A52;--track-bg:#2A2A30;--sort-fg:#D0D2D6;--fg:#F3F3F4;--mut:#9AA0A6;--dim:#858B93;--red:#E50914;--amber:#F5C518;--green:#4CC38A;--red-fg:#FF7A7A;--amber-fg:#F5C518;--green-fg:#6FE0AC;color-scheme:dark}
 :root[data-theme=light]{--bg:#F7F7F8;--panel:#FFFFFF;--input-bg:#FFFFFF;--ctrl-bg:#FFFFFF;--line:#E3E3E7;--line-soft:#EDEDF0;--ctrl-border:#D4D4D9;--focus-border:#9A9AA2;--track-bg:#E4E4E8;--sort-fg:#3A3D42;--fg:#111114;--mut:#5A5F66;--dim:#8A8F96;--red:#E50914;--amber:#C08400;--green:#2E9E68;--red-fg:#B3121B;--amber-fg:#7A5A00;--green-fg:#0F7A46;color-scheme:light}
 *{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none !important}
 body{background:var(--bg);color:var(--fg);font-family:"Noto Sans KR","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}
-.wrap{max-width:1160px;margin:0 auto;padding:28px 24px 48px}
+.wrap{max-width:1160px;margin:0 auto;padding:24px 24px 148px}
 .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);letter-spacing:.02em}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--fg)}
 .logo{width:26px;height:26px;background:var(--red);border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:15px}
@@ -92,65 +94,44 @@ body{background:var(--bg);color:var(--fg);font-family:"Noto Sans KR","Malgun Got
 .themebtn{background:none;border:0;color:var(--mut);padding:4px 10px;border-radius:999px;font-size:11.5px;font-family:inherit;cursor:pointer}
 .themebtn:hover{color:var(--fg)}
 .themebtn.active{background:var(--fg);color:var(--bg);font-weight:700}
-.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:28px;margin-top:20px}
-h1{font-size:32px;line-height:1.25;letter-spacing:-.8px;font-weight:800;max-width:600px}
-.hero p{margin-top:8px;color:var(--mut);font-size:14px;line-height:1.6}
-.hero-stats{display:flex;gap:28px;text-align:right}
-.hero-stats b{display:block;font-size:30px;font-weight:800;letter-spacing:-.8px;color:var(--red)}
-.hero-stats span{display:block;margin-top:2px;font-size:12px;color:var(--mut)}
-.summary{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:12px;align-items:stretch}
+.themebtn:focus-visible,.viewbtn:focus-visible,.chipbtn:focus-visible,.pagebtn:focus-visible,.weights summary:focus-visible,.exp-note summary:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-top:16px}
+h1{font-size:30px;line-height:1.25;letter-spacing:-.8px;font-weight:800;max-width:600px}
+.hero p{margin-top:6px;color:var(--mut);font-size:14px;line-height:1.55}
+.guide-stats{display:flex;align-items:flex-start;gap:22px;flex:none;min-width:0;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);white-space:nowrap}
+.guide-stats .stat{display:flex;flex-direction:column;gap:2px}
+.guide-stats span{font-size:11px;color:var(--dim)}
+.guide-stats b{font-size:21px;line-height:1.1;color:var(--red);font-weight:800;font-variant-numeric:tabular-nums}
+.summary{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:14px;align-items:stretch}
 .kpis{display:grid;grid-template-columns:repeat(4,auto);background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .kpi{background:none;border:0;border-left:1px solid var(--line);padding:8px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;font-family:inherit;color:inherit;cursor:pointer;transition:background .15s}
 .kpi:hover{background:var(--ctrl-bg)}
 .kpi:focus-visible{outline:2px solid var(--focus-border);outline-offset:-2px}
 .kpi:first-child{border-left:0}
-.kpi .label{font-size:11.5px;color:var(--mut);white-space:nowrap}
+.kpi .label{font-size:12.5px;color:var(--mut);white-space:nowrap}
 .kpi b{font-size:22px;font-weight:800;letter-spacing:-.6px;line-height:1.1;white-space:nowrap}
 .kpi small{font-size:11.5px;color:var(--dim);margin-left:2px;font-weight:400}
 .bandsec{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
-.bandhead{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;color:var(--mut)}
+.bandhead{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--mut)}
 .bandbar{display:flex;height:6px;border-radius:999px;overflow:hidden;background:var(--line)}
 .bandbar i{display:block;height:100%}
 .bandbar .risk{background:var(--red)}
 .bandbar .edge{background:var(--amber)}
 .bandbar .stable{background:var(--green)}
-.bandnote{margin-top:6px;font-size:11.5px;color:var(--mut);line-height:1.45}
+.bandnote{margin-top:4px;font-size:12.5px;color:var(--mut);line-height:1.5;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.bandnote .sep-dot{color:var(--dim)}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
 .dot.risk{background:var(--red)}
 .dot.edge{background:var(--amber)}
 .dot.stable{background:var(--green)}
-.sortnote{margin:2px 0 10px;font-size:13.5px;font-weight:500;color:var(--sort-fg);line-height:1.6}
+.sortnote{margin:2px 0 10px;font-size:13px;font-weight:500;color:var(--sort-fg);line-height:1.55}
 .viewbar{display:inline-flex;gap:2px;margin-top:14px;border-bottom:1px solid var(--line);max-width:100%;overflow-x:auto}
 .viewbtn{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:6px 12px;font-size:13px;font-family:inherit;color:var(--mut);cursor:pointer;white-space:nowrap}
 .viewbtn:hover{color:var(--fg)}
 .viewbtn.active{color:var(--fg);font-weight:700;border-bottom-color:var(--fg)}
-.guide{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.guide > div{padding:8px 14px;border-left:1px solid var(--line)}
-.guide > div:first-child{border-left:0;padding-left:0}
-.guide span{display:block;font-size:11.5px;color:var(--dim)}
-.guide b{display:block;margin-top:2px;font-size:13.5px;font-weight:600}
 section{margin-top:16px}
 .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:8px}
 h2{font-size:19px;font-weight:700;letter-spacing:-.3px}
-.sec-head .note{font-size:12px;color:var(--mut)}
-table{width:100%;border-collapse:collapse}
-th{font-size:12px;color:var(--dim);font-weight:500;text-align:left;padding:0 8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:9px 8px;border-bottom:1px solid var(--line-soft);font-size:14px;vertical-align:middle}
-td.num{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
-td.title{font-weight:600;line-height:1.3}
-.season{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:4px;font-size:10.5px;font-weight:600;color:var(--mut);background:var(--ctrl-bg);border:1px solid var(--line);vertical-align:1px;white-space:nowrap}
-td.muted{color:var(--mut);font-size:13px}
-.probcell{display:flex;align-items:center;gap:8px;justify-content:flex-end}
-.track{width:80px;height:6px;background:var(--track-bg);border-radius:3px;overflow:hidden;flex:none}
-.track i{display:block;height:100%;border-radius:3px;background:var(--mut)}
-.track i.risk{background:var(--red)}
-.track i.edge{background:var(--amber)}
-.track i.stable{background:var(--green)}
-.probcell b{font-variant-numeric:tabular-nums;font-size:13.5px;min-width:48px;text-align:right}
-.chip{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
-.chip.risk{color:var(--red-fg);background:rgba(229,9,20,.13)}
-.chip.edge{color:var(--amber-fg);background:rgba(245,197,24,.12)}
-.chip.stable{color:var(--green-fg);background:rgba(76,195,138,.12)}
 .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .weights{position:relative}
 .weights summary{list-style:none;cursor:pointer;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);padding:7px 11px;border-radius:8px;font-size:12.5px;font-weight:600;white-space:nowrap;user-select:none}
@@ -169,33 +150,155 @@ td.muted{color:var(--mut);font-size:13px}
 .chipbtn.active{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700}
 input,select{background:var(--input-bg);border:1px solid var(--ctrl-border);color:var(--fg);padding:7px 11px;border-radius:8px;font-size:12.5px;font-family:inherit;outline:none}
 option{background:var(--panel);color:var(--fg)}
-#cand-sort{min-width:230px;padding-right:28px}
+#cand-sort{min-width:270px;padding-right:28px}
 input{width:160px}
 input::placeholder{color:var(--dim)}
 input:focus,select:focus{border-color:var(--focus-border)}
 .tblwrap{overflow-x:auto}
-.pager{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;color:var(--mut)}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:var(--dim);font-weight:500;text-align:left;padding:0 8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line-soft);font-size:14px;vertical-align:middle}
+td.num{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
+.rankcell{display:flex;flex-direction:column;gap:2px;line-height:1.15}
+.rank-sub{font-size:10.5px;color:var(--dim);font-weight:500}
+td.title{font-weight:600;line-height:1.3}
+.season{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:4px;font-size:10.5px;font-weight:600;color:var(--mut);background:var(--ctrl-bg);border:1px solid var(--line);vertical-align:1px;white-space:nowrap}
+.mkt-pill{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:600;color:var(--amber-fg);background:rgba(245,197,24,.12);vertical-align:1px;white-space:nowrap}
+td.muted{color:var(--mut);font-size:13px}
+.probcell{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.track{width:80px;height:6px;background:var(--track-bg);border-radius:3px;overflow:hidden;flex:none}
+.track i{display:block;height:100%;border-radius:3px;background:var(--mut)}
+.track i.risk{background:var(--red)}
+.track i.edge{background:var(--amber)}
+.track i.stable{background:var(--green)}
+.probcell b{font-variant-numeric:tabular-nums;font-size:13.5px;min-width:48px;text-align:right}
+.chip{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.chip.risk{color:var(--red-fg);background:rgba(229,9,20,.13)}
+.chip.edge{color:var(--amber-fg);background:rgba(245,197,24,.12)}
+.chip.stable{color:var(--green-fg);background:rgba(76,195,138,.12)}
+.pager{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;color:var(--mut)}
 .pager .pages{display:flex;gap:6px}
 .pagebtn{min-width:30px;height:30px;padding:0 9px;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);border-radius:8px;font-size:12.5px;font-family:inherit;font-variant-numeric:tabular-nums;cursor:pointer}
 .pagebtn:hover:not(:disabled){color:var(--fg)}
 .pagebtn.active{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700}
 .pagebtn:disabled{opacity:.35;cursor:default}
+#sec-all th{font-size:13px}
+#sec-all td{font-size:15px}
+#sec-all td.muted{font-size:14px}
+#sec-all .probcell b{font-size:14.5px}
+#sec-all .chip{font-size:12.5px}
+#sec-all .chipbtn{font-size:13px;padding:7px 12px}
+#sec-all input,#sec-all select{font-size:13px}
+#sec-all .pager{font-size:13px}
+#sec-all .pagebtn{font-size:13px;min-width:32px;height:32px}
+#sec-cand th{font-size:13px}
+#sec-cand td{font-size:14.5px}
+#sec-cand td.muted{font-size:13.5px}
+#sec-cand .probcell b{font-size:14px}
+#sec-cand .sortnote{font-size:14px}
+#sec-cand select,#sec-cand .weights summary{font-size:13px}
+#sec-cand .pick-summary{font-size:13px}
+#sec-cand .pick-reset{font-size:12px}
+#sec-cand .pick-btn{font-size:13px}
+#sec-cand .factor{font-size:13px}
+#sec-cand .cand-notes-lead{font-size:13.5px}
 .empty{padding:28px;text-align:center;color:var(--dim);font-size:13px}
 .factors{display:flex;flex-wrap:wrap;gap:5px}
 .factor{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:6px;font-size:11.5px;white-space:nowrap}
 .factor.up{color:var(--green-fg);background:rgba(76,195,138,.10)}
 .factor.down{color:var(--red-fg);background:rgba(229,9,20,.10)}
 .factor b{font-weight:700;font-variant-numeric:tabular-nums}
+.pick-summary{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--mut);white-space:nowrap}
+.pick-summary b{color:var(--fg);font-variant-numeric:tabular-nums}
+.pick-reset{background:none;border:0;color:var(--dim);font-size:11.5px;font-family:inherit;cursor:pointer;padding:0 2px;text-decoration:underline}
+.pick-reset:hover{color:var(--fg)}
+.pick-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.pick-btn:hover{color:var(--fg);border-color:var(--focus-border)}
+.pick-btn:focus-visible,.pick-reset:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
+.pick-box{width:13px;height:13px;border-radius:3px;border:1.5px solid var(--dim);display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:10px;line-height:1}
+.pick-btn[aria-pressed="true"]{background:rgba(245,197,24,.14);border-color:var(--amber);color:var(--amber-fg)}
+.pick-btn[aria-pressed="true"] .pick-box{background:var(--amber);border-color:var(--amber);color:#111}
+.pick-btn[aria-pressed="true"] .pick-box::after{content:"✓";font-weight:900}
+#cand-rows tr.is-picked{background:rgba(245,197,24,.04)}
+.cand-notes{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.cand-notes-lead{font-size:13px;color:var(--mut);line-height:1.5}
+.exp-note{font-size:12.5px;color:var(--mut)}
+.exp-note summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--sort-fg);font-weight:600;list-style:none;user-select:none}
+.exp-note summary::-webkit-details-marker{display:none}
+.exp-note summary::after{content:"▾";font-size:10px;color:var(--dim)}
+.exp-note[open] summary::after{content:"▴"}
+.exp-note-body{margin-top:6px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut);line-height:1.55}
 .foot{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);line-height:1.7}
 .foot a{color:var(--mut)}
+.top{font-size:13px}
+.logo{font-size:16px}
+.themebtn{font-size:12.5px}
+h1{font-size:32px}
+.hero p{font-size:15px}
+.guide-stats span{font-size:12px}
+.guide-stats b{font-size:23px}
+.kpi .label{font-size:13.5px}
+.kpi b{font-size:24px}
+.kpi small{font-size:12.5px}
+.bandhead{font-size:13.5px}
+.bandnote{font-size:13.5px}
+.sortnote{font-size:14px}
+.viewbtn{font-size:14px}
+h2{font-size:21px}
+.weights summary{font-size:13.5px}
+.weightbox .weighthead{font-size:12.5px}
+.weightbox .wrow{font-size:13.5px}
+.weightbox p{font-size:12.5px}
+.chipbtn{font-size:13px}
+input,select{font-size:13.5px}
+th{font-size:13px}
+td{font-size:15px}
+.rank-sub{font-size:11.5px}
+.season{font-size:11.5px}
+.mkt-pill{font-size:12px}
+td.muted{font-size:14px}
+.probcell b{font-size:14.5px}
+.chip{font-size:12.5px}
+.pager{font-size:13.5px}
+.pagebtn{font-size:13.5px}
+.empty{font-size:14px}
+.factor{font-size:12.5px}
+.pick-summary{font-size:13px}
+.pick-reset{font-size:12.5px}
+.pick-btn{font-size:13px}
+.pick-box{width:14px;height:14px;font-size:11px}
+.cand-notes-lead{font-size:14px}
+.exp-note{font-size:13.5px}
+.exp-note-body{font-size:13.5px}
+.foot{font-size:13px}
+#sec-all th{font-size:14px}
+#sec-all td{font-size:16px}
+#sec-all td.muted{font-size:15px}
+#sec-all .probcell b{font-size:15.5px}
+#sec-all .chip{font-size:13.5px}
+#sec-all .chipbtn{font-size:14px}
+#sec-all input,#sec-all select{font-size:14px}
+#sec-all .pager{font-size:14px}
+#sec-all .pagebtn{font-size:14px;min-width:34px;height:34px}
+#sec-cand th{font-size:14px}
+#sec-cand td{font-size:15.5px}
+#sec-cand td.muted{font-size:14px}
+#sec-cand .probcell b{font-size:15px}
+#sec-cand .sortnote{font-size:15px}
+#sec-cand select,#sec-cand .weights summary{font-size:14px}
+#sec-cand .pick-summary{font-size:14px}
+#sec-cand .pick-reset{font-size:13px}
+#sec-cand .pick-btn{font-size:14px}
+#sec-cand .factor{font-size:13.5px}
+#sec-cand .cand-notes-lead{font-size:14.5px}
 @media (max-width:900px){
  .wrap{padding:14px 14px 28px}
  .top{flex-direction:column;align-items:flex-start;gap:6px;font-size:11px}
  .hero{flex-direction:column;align-items:flex-start;gap:12px;margin-top:14px;width:100%;max-width:100%}
  .hero > div{width:100%;max-width:100%;min-width:0}
- .hero-stats{text-align:left;gap:20px}
- .hero-stats b{font-size:26px}
+ .guide-stats{width:100%;justify-content:space-between;white-space:normal;flex-wrap:wrap}
  .summary{grid-template-columns:1fr}
+ .bandnote .sep-dot{display:none}
  .kpis{grid-template-columns:repeat(2,1fr)}
  .kpi{padding:8px 10px}
  .kpi:nth-child(3){border-left:0}
@@ -208,24 +311,22 @@ input:focus,select:focus{border-color:var(--focus-border)}
  .weights{width:100%}
  .weightbox{position:static;width:100%;margin-top:6px;box-shadow:none}
  input{flex:1;min-width:120px}
- .guide{grid-template-columns:1fr}
- .guide > div{border-left:0;padding:8px 0}
- .guide > div + div{border-top:1px solid var(--line)}
  .tblwrap{overflow-x:visible}
  table,thead,tbody,tr,td{display:block;width:100%}
  thead{display:none}
  tbody tr{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
  tbody td{border-bottom:0;padding:3px 0}
- #cand-rows tr{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center}
- #cand-rows td:nth-child(1){grid-column:1;grid-row:1;font-size:12px}
- #cand-rows td:nth-child(2){grid-column:2 / -1;grid-row:1}
+ #cand-rows tr{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:start}
+ #cand-rows td:nth-child(1){grid-column:1;grid-row:1;font-size:12px;padding-top:2px}
+ #cand-rows td:nth-child(2){grid-column:2;grid-row:1}
+ #cand-rows td:nth-child(6){grid-column:3;grid-row:1;width:auto;justify-self:end;padding-top:0}
  #cand-rows td:nth-child(3){grid-column:1 / -1;grid-row:2;padding-top:6px}
  #cand-rows td:nth-child(3) .probcell{justify-content:flex-start}
  #cand-rows td:nth-child(3) .track{flex:1;max-width:none}
  #cand-rows td:nth-child(3) b{min-width:auto}
  #cand-rows td:nth-child(4){grid-column:1 / -1;grid-row:3;padding-top:6px}
- #cand-rows td:nth-child(5){grid-column:1 / -1;grid-row:4}
- #cand-rows td:nth-child(6){grid-column:1 / -1;grid-row:5;padding-top:6px}
+ #cand-rows td:nth-child(5){grid-column:1 / -1;grid-row:4;padding-top:4px}
+ #cand-rows td[data-label]::before{content:attr(data-label);display:block;font-size:11px;font-weight:600;color:var(--dim);margin-bottom:4px}
  #rows tr{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
  #rows td:nth-child(1){order:1;width:auto}
  #rows td:nth-child(2){order:2;flex:1;min-width:0}
@@ -356,22 +457,37 @@ function setView(v){
   secCand.hidden = v === "all";
   secAll.hidden = v === "cand";
 }
+function scrollToSection(el){
+  if (!el) return;
+  const top = el.getBoundingClientRect().top + window.scrollY - 12;
+  window.scrollTo({top: Math.max(0, top), behavior: "auto"});
+}
 function clearSearch(){
   state.q = "";
   if (qInput) qInput.value = "";
 }
 viewBtns.forEach(b => b.addEventListener("click", () => {
-  if (b.dataset.view === "all") {
-    clearSearch();
-    setBand("all");
+  if (b.classList.contains("active")) {
+    setView("both");
+    return;
   }
-  setView(b.dataset.view);
+  const v = b.dataset.view;
+  setView(v);
+  if (v === "cand") scrollToSection(secCand);
+  else if (v === "all") scrollToSection(secAll);
 }));
 document.querySelectorAll(".kpi[data-kpi-band]").forEach(btn => {
   btn.addEventListener("click", () => {
+    const band = btn.dataset.kpiBand;
+    if (band === "경계") {
+      setView("cand");
+      scrollToSection(secCand);
+      return;
+    }
     clearSearch();
-    setBand(btn.dataset.kpiBand);
+    setBand(band);
     setView("all");
+    scrollToSection(secAll);
   });
 });
 
@@ -390,7 +506,17 @@ candSort.addEventListener("change", () => {
     if (key === "countries-desc") return Number(b.dataset.countries) - Number(a.dataset.countries);
     return 0;
   });
-  rows.forEach(r => candBody.appendChild(r));
+  const isBase = key === "ab-asc";
+  const isMkt = key === "mkt-desc";
+  rows.forEach((r, idx) => {
+    const cur = r.querySelector(".rank-cur");
+    const sub = r.querySelector(".rank-sub");
+    const mktPill = r.querySelector(".mkt-pill");
+    if (cur) cur.textContent = String(idx + 1).padStart(2, "0");
+    if (sub) sub.hidden = isBase;
+    if (mktPill) mktPill.hidden = !isMkt;
+    candBody.appendChild(r);
+  });
 });
 
 const weights = document.querySelector(".weights");
@@ -403,7 +529,53 @@ if (weights) {
   });
 }
 
-setView("cand");
+const PICK_KEY = "dashboard-picks-__WEEK__";
+const pickCountEl = document.getElementById("pick-count");
+const pickResetEl = document.getElementById("pick-reset");
+function loadPicks(){
+  try {
+    const raw = localStorage.getItem(PICK_KEY);
+    return raw ? new Set(JSON.parse(raw)) : new Set();
+  } catch(e) { return new Set(); }
+}
+function savePicks(set){
+  try { localStorage.setItem(PICK_KEY, JSON.stringify(Array.from(set))); } catch(e) {}
+}
+const picks = loadPicks();
+function syncPicks(){
+  const rows = candBody.querySelectorAll("tr[data-id]");
+  rows.forEach(tr => {
+    const on = picks.has(tr.dataset.id);
+    tr.classList.toggle("is-picked", on);
+    const btn = tr.querySelector(".pick-btn");
+    const txt = tr.querySelector(".pick-txt");
+    if (btn) btn.setAttribute("aria-pressed", on ? "true" : "false");
+    if (txt) txt.textContent = on ? "선정됨" : "선택";
+  });
+  if (pickCountEl) pickCountEl.textContent = String(picks.size);
+  if (pickResetEl) pickResetEl.hidden = picks.size === 0;
+}
+candBody.addEventListener("click", e => {
+  const btn = e.target.closest(".pick-btn");
+  if (!btn) return;
+  const tr = btn.closest("tr[data-id]");
+  if (!tr) return;
+  const id = tr.dataset.id;
+  if (picks.has(id)) picks.delete(id);
+  else picks.add(id);
+  savePicks(picks);
+  syncPicks();
+});
+if (pickResetEl) {
+  pickResetEl.addEventListener("click", () => {
+    picks.clear();
+    savePicks(picks);
+    syncPicks();
+  });
+}
+syncPicks();
+
+setView("both");
 render();
 """
 
@@ -565,19 +737,25 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None) -> str:
         ups, downs = factor_cells(shap_row)
         season = season_suffix(r)
         season_html = f' <span class="season">{html.escape(season)}</span>' if season else ""
+        priority = int(r["ab_priority"])
+        mkt_pct = (Decimal(f"{r['mkt']:.4f}") * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
         rows.append(
-            f'<tr data-ab="{int(r["ab_priority"])}" data-mkt="{r["mkt"]:.4f}" '
+            f'<tr data-id="cand-{priority}" data-ab="{priority}" data-mkt="{r["mkt"]:.4f}" '
             f'data-prob="{r["prob"]:.4f}" '
             f'data-rank="{int(r["weekly_rank"])}" data-views="{float(r["weekly_views"]):.0f}" '
             f'data-countries="{int(r["n_countries"])}">'
-            f'<td class="num">{int(r["ab_priority"]):02d}</td>'
-            f'<td><div class="title">{html.escape(str(r["show_title"]))}{season_html}</div>'
+            f'<td class="num"><div class="rankcell"><span class="rank-cur">{priority:02d}</span>'
+            f'<span class="rank-sub" hidden>기본 #{priority:02d}</span></div></td>'
+            f'<td><div class="title">{html.escape(str(r["show_title"]))}{season_html}'
+            f'<span class="mkt-pill" hidden>검토 {mkt_pct}점</span></div>'
             f'<div class="muted">{html.escape(CATEGORY_LABELS.get(str(r["category"]), str(r["category"])))} · {int(r["weekly_rank"])}위 · '
             f'{int(r["n_countries"])}개국 · {fmt_man(float(r["weekly_views"]))}</div></td>'
             f'<td><div class="probcell"><div class="track"><i class="edge" '
             f'style="width:{r["prob"] * 100:.1f}%"></i></div><b>{fmt_prob(float(r["prob"]))}</b></div></td>'
-            f'<td><div class="factors">{ups}</div></td>'
-            f'<td><div class="factors">{downs}</div></td></tr>\n')
+            f'<td data-label="확률 올린 이유"><div class="factors">{ups}</div></td>'
+            f'<td data-label="확률 내린 이유"><div class="factors">{downs}</div></td>'
+            f'<td style="text-align:right"><button type="button" class="pick-btn" aria-pressed="false">'
+            f'<span class="pick-box" aria-hidden="true"></span><span class="pick-txt">선택</span></button></td></tr>\n')
     return "".join(rows)
 
 
@@ -611,46 +789,57 @@ def build(week: str, out: Path | None = None) -> Path:
     model_version = str(scores["model_version"].iloc[0])
     model_label = MODEL_LABELS.get(model_version, model_version)
 
-    hero_stats = ""
+    guide_stats = ""
     if "accuracy" in stats:
-        hero_stats += f'<div title="전체 작품이 다음 주에 남을지 떠날지를 맞힌 비율"><b>{stats["accuracy"]:.1%}</b><span>2026년 검증 정확도</span></div>'
+        guide_stats += f'\n      <div class="stat"><b>{stats["accuracy"]:.1%}</b><span title="전체 작품이 다음 주에 남을지 떠날지를 맞힌 비율">2026년 검증 정확도</span></div>'
     if "auc" in stats:
-        hero_stats += f'<div title="AUC라고도 하며, 1에 가까울수록 남음/떠남을 잘 구분합니다"><b>{stats["auc"]:.4f}</b><span>예측 구분력(AUC)</span></div>'
-    hero_stats = f'<div class="hero-stats">{hero_stats}</div>' if hero_stats else ""
+        guide_stats += f'\n      <div class="stat"><b>{stats["auc"]:.4f}</b><span title="AUC라고도 하며, 1에 가까울수록 남음/떠남을 잘 구분합니다">예측 구분력(AUC)</span></div>'
+    if guide_stats:
+        guide_stats = f'\n    <div class="guide-stats">{guide_stats}\n    </div>'
 
     if "edge_stay" in stats:
-        edge_note = f' &nbsp;|&nbsp; 2026년 검증에서 후보가 실제로 남은 비율 {stats["edge_stay"]:.1%}'
+        edge_note = (f'<span class="sep-dot" aria-hidden="true">|</span>\n'
+                     f'        <span>2026년 검증에서 후보가 실제로 남은 비율 {stats["edge_stay"]:.1%}</span>')
     else:
         edge_note = ""
 
     if shap is None:
-        factor_note = "<div class=\"bandnote\">이번 주는 확률을 올리거나 내린 이유 데이터가 없어 표시하지 않습니다.</div>"
+        factor_lead = "이번 주는 확률을 올리거나 내린 이유 데이터가 없어 표시하지 않습니다."
     else:
-        factor_note = "<div class=\"bandnote\">이유는 확률을 조정하기 전 모델이 계산한 값 기준으로, 가장 크게 올린/내린 이유 2개입니다.</div>"
+        factor_lead = "이유는 확률을 조정하기 전 모델이 계산한 값 기준으로, 가장 크게 올린/내린 이유 2개입니다."
+
+    cand_notes = f"""
+    <div class="cand-notes">
+      <div class="cand-notes-lead">{factor_lead}</div>
+      <details class="exp-note">
+        <summary>실험 기준 및 운영 안내 보기</summary>
+        <div class="exp-note-body">
+          <div>• 실험 방법: 홈 화면 1자리 + 국가별 앱 알림 1회 (비교군: 기존 운영, 전 세계 SNS 미사용)</div>
+          <div>• 제외 범위: 홍보 강도나 국가별 SNS 채널을 나누는 것은 이번 실험 계획에 없습니다.</div>
+          <div>• 검증 일정: 홍보 효과와 '한 작품을 더 남게 할 때 드는 비용'은 12주 실험으로 확인할 예정입니다(현재는 가상 연습).</div>
+        </div>
+      </details>
+    </div>"""
 
     if edge_count:
         candidate_section = f"""
-    <div class="sortnote">기본 우선순위는 남을 확률 50%에 가까운 순입니다. “홍보 검토 순위”는 순위·조회수·국가 수·50% 근접도를 가중 합산합니다.</div>
+    <div class="sortnote" id="cand-sort-note">기본 우선순위는 남을 확률 50%에 가까운 순입니다. “홍보 검토 순위”는 순위·조회수·국가 수·50% 근접도를 가중 합산합니다.</div>
     <div class="tblwrap">
       <table>
-        <thead><tr><th>우선순위</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th></tr></thead>
+        <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선정</th></tr></thead>
         <tbody id="cand-rows">
 {candidate_rows(edge, shap)}        </tbody>
       </table>
-    </div>
-    {factor_note}
-    <div class="bandnote">실험 방법: 홈 화면 1자리 + 국가별 앱 알림 1회. 비교군: 기존 운영. 전 세계 SNS는 쓰지 않습니다.</div>
-    <div class="bandnote">홍보 강도나 국가별 SNS 채널을 나누는 것은 이번 실험 계획에 없습니다.</div>
-    <div class="bandnote">홍보 효과와 '한 작품을 더 남게 할 때 드는 비용'은 12주 실험으로 확인할 예정입니다(현재는 가상 연습).</div>"""
+    </div>{cand_notes}"""
     else:
-        candidate_section = """
+        candidate_section = f"""
     <div class="tblwrap">
       <table>
-        <thead><tr><th>우선순위</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th></tr></thead>
+        <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선정</th></tr></thead>
         <tbody id="cand-rows"></tbody>
       </table>
     </div>
-    <div class="empty">이번 주는 후보(남을 확률 30~70%) 작품이 없습니다.</div>"""
+    <div class="empty">이번 주는 후보(남을 확률 30~70%) 작품이 없습니다.</div>{cand_notes}"""
 
     doc = (
         "<!DOCTYPE html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n"
@@ -673,15 +862,8 @@ def build(week: str, out: Path | None = None) -> Path:
   <div class="hero">
     <div>
       <h1>이번 주, 홍보는 어디에 먼저 쓸까</h1>
-      <p>다음 주에도 Top 10에 남을 확률을 계산했습니다. 남을 확률 30~70%인 후보 {edge_count}개를 먼저 봅니다.</p>
-    </div>
-    {hero_stats}
-  </div>
-
-  <div class="guide">
-    <div><span>무엇에 쓰나</span><b>월요일 홍보 후보 확인</b></div>
-    <div><span>언제 갱신되나</span><b>매주 새 Top 10 · 이 화면은 {week}</b></div>
-    <div><span>후보란</span><b>남을 확률 30~70%인 작품 {edge_count}개</b></div>
+      <p>매주 새 Top 10 기준({week})으로 다음 주 잔류 확률을 계산해, 월요일 홍보 후보 {edge_count}개(30~70%)를 먼저 추렸습니다.</p>
+    </div>{guide_stats}
   </div>
 
   <div class="summary">
@@ -699,22 +881,25 @@ def build(week: str, out: Path | None = None) -> Path:
         <i class="edge" style="width:{width_share(counts["경계"], total)}%"></i>
         <i class="stable" style="width:{width_share(counts["안정"], total)}%"></i>
       </div>
-      <div class="bandnote"><i class="dot risk" aria-hidden="true"></i>위험 {counts["위험"]} · <i class="dot edge" aria-hidden="true"></i>후보 {counts["경계"]} · <i class="dot stable" aria-hidden="true"></i>안정 {counts["안정"]}{edge_note}</div>
+      <div class="bandnote">
+        <span><i class="dot risk" aria-hidden="true"></i>위험 {counts["위험"]} · <i class="dot edge" aria-hidden="true"></i>후보 {counts["경계"]} · <i class="dot stable" aria-hidden="true"></i>안정 {counts["안정"]}</span>
+        {edge_note}
+      </div>
     </div>
   </div>
 
   <div class="viewbar" role="tablist" aria-label="섹션 보기">
-    <button class="viewbtn active" role="tab" aria-selected="true" aria-controls="sec-cand" data-view="cand">홍보 후보 {edge_count}</button>
+    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-cand" data-view="cand">홍보 후보 {edge_count}</button>
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-all" data-view="all">전체 {total}작품</button>
-    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-cand sec-all" data-view="both">함께 보기</button>
   </div>
 
   <section id="sec-cand">
     <div class="sec-head">
       <h2>홍보 후보 {edge_count}개, 확률과 이유</h2>
       <div class="tools">
+        <span class="pick-summary" id="pick-summary">선정 <b id="pick-count">0</b> / {edge_count} <button type="button" class="pick-reset" id="pick-reset" hidden>초기화</button></span>
         <select id="cand-sort" aria-label="홍보 후보 정렬">
-          <option value="ab-asc">우선순위(기본)</option>
+          <option value="ab-asc">기본 우선순위 (50% 근접 순)</option>
           <option value="mkt-desc">홍보 검토 순위</option>
           <option value="prob-desc">남을 확률 높은 순</option>
           <option value="prob-asc">남을 확률 낮은 순</option>
@@ -737,7 +922,7 @@ def build(week: str, out: Path | None = None) -> Path:
     </div>{candidate_section}
   </section>
 
-  <section id="sec-all" hidden>
+  <section id="sec-all">
     <div class="sec-head">
       <h2>전체 {total}작품</h2>
       <div class="tools">
@@ -771,7 +956,7 @@ def build(week: str, out: Path | None = None) -> Path:
   </div>
 </div>
 """
-        "<script>\nconst ROWS = " + rows_json(scores) + ";\n" + JS + "</script>\n</body>\n</html>\n"
+        "<script>\nconst ROWS = " + rows_json(scores) + ";\n" + JS.replace("__WEEK__", week) + "</script>\n</body>\n</html>\n"
     )
 
     out = out or (REPORTS / f"dashboard_{week}.html")
