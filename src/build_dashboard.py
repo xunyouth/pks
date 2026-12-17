@@ -397,6 +397,16 @@ candSort.addEventListener("change", () => {
   rows.forEach(r => candBody.appendChild(r));
 });
 
+const weights = document.querySelector(".weights");
+if (weights) {
+  document.addEventListener("click", e => {
+    if (weights.open && !weights.contains(e.target)) weights.open = false;
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && weights.open) weights.open = false;
+  });
+}
+
 setView("cand");
 render();
 """
@@ -625,10 +635,10 @@ def build(week: str, out: Path | None = None) -> Path:
 
     if edge_count:
         candidate_section = f"""
-    <div class="sortnote">기본 정렬은 남을 확률 50%에 가까운 순입니다. “홍보 검토 순위”는 순위·조회수·국가 수·확률 근접도를 가중 합산합니다.</div>
+    <div class="sortnote">기본 우선순위는 남을 확률 50%에 가까운 순입니다. “홍보 검토 순위”는 순위·조회수·국가 수·50% 근접도를 가중 합산합니다.</div>
     <div class="tblwrap">
       <table>
-        <thead><tr><th>실험 순서</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th>실험 방법</th></tr></thead>
+        <thead><tr><th>우선순위</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th>실험 방법</th></tr></thead>
         <tbody id="cand-rows">
 {candidate_rows(edge, shap)}        </tbody>
       </table>
@@ -641,7 +651,7 @@ def build(week: str, out: Path | None = None) -> Path:
         candidate_section = """
     <div class="tblwrap">
       <table>
-        <thead><tr><th>실험 순서</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th>실험 방법</th></tr></thead>
+        <thead><tr><th>우선순위</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th>실험 방법</th></tr></thead>
         <tbody id="cand-rows"></tbody>
       </table>
     </div>
@@ -706,10 +716,10 @@ def build(week: str, out: Path | None = None) -> Path:
 
   <section id="sec-cand">
     <div class="sec-head">
-      <h2>홍보 후보 {edge_count}개, 확률 근거</h2>
+      <h2>홍보 후보 {edge_count}개, 확률과 이유</h2>
       <div class="tools">
         <select id="cand-sort" aria-label="홍보 후보 정렬">
-          <option value="ab-asc">실험 순서(기본)</option>
+          <option value="ab-asc">우선순위(기본)</option>
           <option value="mkt-desc">홍보 검토 순위</option>
           <option value="prob-desc">남을 확률 높은 순</option>
           <option value="prob-asc">남을 확률 낮은 순</option>
@@ -762,7 +772,7 @@ def build(week: str, out: Path | None = None) -> Path:
 
   <div class="foot">
     데이터: Netflix Tudum Top 10 · {week} 주 {total}작품 · 모델 {model_label}<br>
-    확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 기본 정렬은 실험 순서(남을 확률 50%에 가까운 순)이고, “홍보 검토 순위”는 보조 정렬입니다.
+    확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 기본 정렬은 우선순위(남을 확률 50%에 가까운 순)이고, “홍보 검토 순위”는 보조 정렬입니다.
   </div>
 </div>
 """
