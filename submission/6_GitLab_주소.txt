@@ -2,6 +2,6 @@
 https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks
 
 브랜치: main
-최신 커밋: 2700f30 [reports] 2026-12-13 weekly outputs (2026-12-17)
+최신 커밋: becb0ce [reports] 2027 독립 홀드아웃 계획을 한계·산출물에 반영 (2026-12-17)
 
 클론: git clone https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks.git
