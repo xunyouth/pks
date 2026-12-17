@@ -91,3 +91,11 @@ git push origin main
 3. 제출 후 `이번 주 결과는 12-23 자동 실행 전 기준`임을 발표에서 한 줄 언급
 
 기준선은 이미 완성·커밋돼 있으므로 복원만 하면 14:00 마감을 지킬 수 있다.
+
+## 발표 동선 (13:30~14:00)
+
+- 13:35 Streamlit 기동: `.venv\Scripts\streamlit.exe run app/app.py --server.port 8501` (백그라운드), 「잔류 예측」 탭을 미리 열어 모델 로드
+- 13:40 정적 대시보드를 탭으로 열기: https://netflix-top10-dashboard.vercel.app (새 주 표시 확인), 로컬 백업 `reports/dashboard_2026-12-20.html`
+- 발표: 슬라이드 5 후보 → 정적 대시보드에서 후보 11개 확인 → 질문이 나오면 Streamlit 「잔류 예측」 탭으로 즉석 계산
+- 「주간 채점」 탭은 비상용으로만 둔다(Supabase 의존). 네트워크가 불안하면 정적 대시보드만 쓴다
+- 대시보드 URL은 슬라이드 6 하단에 있다
