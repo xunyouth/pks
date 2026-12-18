@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import html
 import json
 import re
@@ -26,6 +27,20 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
 REPORTS = ROOT / "reports"
+POSTER_DIR = ROOT / "assets" / "posters"
+POSTER_KEYS = {
+    "The Christmas Switch": "christmas_switch",
+    "O Saathi Re: The Shape of Desire": "o_saathi",
+    "The Body": "the_body",
+    "Hope": "hope",
+    "The Hunting Wives": "hunting_wives",
+    "Gifted": "gifted",
+    "The Hunchback, Soul of Paris": "hunchback",
+    "Gabby’s Dollhouse: Makers and Bakers Holiday": "gabby",
+    "Selling Sunset": "selling_sunset",
+    "Nobody": "nobody",
+    "Alicia's Law": "alicias_law",
+}
 
 # 홍보 검토 순위: 경계 후보 안에서 순위·조회수·국가 수·50% 근접도의 백분위 가중합.
 WEIGHTS = {"rank": 0.30, "views": 0.30, "countries": 0.25, "uncertainty": 0.15}
@@ -162,6 +177,10 @@ td.num{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
 .rankcell{display:flex;flex-direction:column;gap:2px;line-height:1.15}
 .rank-sub{font-size:10.5px;color:var(--dim);font-weight:500}
 td.title{font-weight:600;line-height:1.3}
+.titlewrap{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.titlebody{min-width:0}
+.titlebody > .title{font-weight:600;line-height:1.3}
+.thumb{width:34px;height:48px;object-fit:cover;border-radius:4px;border:1px solid var(--line);flex:none;background:var(--ctrl-bg)}
 .season{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:4px;font-size:10.5px;font-weight:600;color:var(--mut);background:var(--ctrl-bg);border:1px solid var(--line);vertical-align:1px;white-space:nowrap}
 .mkt-pill{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:600;color:var(--amber-fg);background:rgba(245,197,24,.12);vertical-align:1px;white-space:nowrap}
 td.muted{color:var(--mut);font-size:13px}
@@ -754,9 +773,11 @@ def factor_cells(shap_row: pd.Series | None) -> tuple[str, str]:
     return chips(ups, "up"), chips(downs, "down")
 
 
-def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None) -> str:
+def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None,
+                   posters: dict[str, str] | None = None) -> str:
     if edge.empty:
         return ""
+    posters = posters or {}
     shap_lookup: dict[tuple[str, str, int], pd.Series] = {}
     shap_fallback: dict[tuple[str, str], pd.Series] = {}
     if shap is not None:
@@ -774,6 +795,10 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None) -> str:
         if shap_row is None:
             shap_row = shap_fallback.get(key)
         ups, downs = factor_cells(shap_row)
+        title = str(r["show_title"])
+        poster = posters.get(title) or posters.get(title.replace("’", "'")) or ""
+        poster_html = (f'<img class="thumb" src="{poster}" alt="{html.escape(title)} 포스터" loading="lazy">'
+                       if poster else "")
         season = season_suffix(r)
         season_html = f' <span class="season">{html.escape(season)}</span>' if season else ""
         priority = int(r["ab_priority"])
@@ -781,16 +806,17 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None) -> str:
         rows.append(
             f'<tr data-id="cand-{priority}" data-ab="{priority}" data-mkt="{r["mkt"]:.4f}" '
             f'data-prob="{r["prob"]:.4f}" '
-            f'data-title="{html.escape(str(r["show_title"]))}" '
+            f'data-title="{html.escape(title)}" '
             f'data-category="{html.escape(str(r["category"]))}" '
             f'data-rank="{int(r["weekly_rank"])}" data-views="{float(r["weekly_views"]):.0f}" '
             f'data-countries="{int(r["n_countries"])}">'
             f'<td class="num"><div class="rankcell"><span class="rank-cur">{priority:02d}</span>'
             f'<span class="rank-sub" hidden>기본 #{priority:02d}</span></div></td>'
-            f'<td><div class="title">{html.escape(str(r["show_title"]))}{season_html}'
+            f'<td><div class="titlewrap">{poster_html}<div class="titlebody">'
+            f'<div class="title">{html.escape(title)}{season_html}'
             f'<span class="mkt-pill" hidden>검토 {mkt_pct}점</span></div>'
             f'<div class="muted">{html.escape(CATEGORY_LABELS.get(str(r["category"]), str(r["category"])))} · {int(r["weekly_rank"])}위 · '
-            f'{int(r["n_countries"])}개국 · {fmt_man(float(r["weekly_views"]))}</div></td>'
+            f'{int(r["n_countries"])}개국 · {fmt_man(float(r["weekly_views"]))}</div></div></div></td>'
             f'<td><div class="probcell"><div class="track"><i class="edge" '
             f'style="width:{r["prob"] * 100:.1f}%"></i></div><b>{fmt_prob(float(r["prob"]))}</b></div></td>'
             f'<td data-label="확률 올린 이유"><div class="factors">{ups}</div></td>'
@@ -833,6 +859,12 @@ def build(week: str, out: Path | None = None) -> Path:
     model_version = str(scores["model_version"].iloc[0])
     model_label = MODEL_LABELS.get(model_version, model_version)
 
+    posters = {}
+    for title, key in POSTER_KEYS.items():
+        path = POSTER_DIR / f"{key}.jpg"
+        if path.exists():
+            posters[title] = "data:image/jpeg;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+
     guide_stats = ""
     if "accuracy" in stats:
         guide_stats += f'\n      <div class="stat"><b>{stats["accuracy"]:.1%}</b><span title="전체 작품이 다음 주에 남을지 떠날지를 맞힌 비율">2026년 검증 정확도</span></div>'
@@ -872,7 +904,7 @@ def build(week: str, out: Path | None = None) -> Path:
       <table>
         <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선정</th></tr></thead>
         <tbody id="cand-rows">
-{candidate_rows(edge, shap)}        </tbody>
+{candidate_rows(edge, shap, posters)}        </tbody>
       </table>
     </div>{cand_notes}"""
     else:
@@ -996,6 +1028,7 @@ def build(week: str, out: Path | None = None) -> Path:
 
   <div class="foot">
     데이터: Netflix Tudum Top 10 · {week} 주 {total}작품 · 모델 {model_label}<br>
+    포스터: Netflix<br>
     확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 기본 정렬은 우선순위(남을 확률 50%에 가까운 순)이고, “홍보 검토 순위”는 보조 정렬입니다.
   </div>
 </div>
