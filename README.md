@@ -104,7 +104,7 @@ pip install -r requirements.txt
 1. 위 명령어로 가상환경을 만들고 필요한 패키지를 설치한다.
 2. `python -m src.fetch_raw`로 데이터 파일 2개(`all-weeks-global.tsv`, `all-weeks-countries.tsv`)를 `data/raw/`에 내려받는다. 수동으로 Tudum에서 받아 넣어도 된다.
 3. `notebooks/` 안의 노트북을 번호 순서대로 실행한다.
-4. Streamlit 대시보드: `streamlit run app/app.py` → 브라우저에서 http://localhost:8501. 공개 앱은 https://netflix-top10-app.onrender.com 이다.
+4. Streamlit 대시보드: `streamlit run app/app.py` → 브라우저에서 http://localhost:8501. 공개 앱은 https://netflix-top10.streamlit.app/ 이다.
 5. 운영 모델 재생성: `notebooks/6.0-data-cleaning-enrichment.ipynb`로 `models/stay_rf_v3.joblib`을 만든 뒤 `python -m src.calibrate` → `models/stay_rf_v3_calibrated.joblib`(Git 제외). v2 실험 모델은 `notebooks/5.0-model-experiments.ipynb`로 재생성한다.
 6. 최신 주 배치 채점: `python -m src.score_latest` → `data/processed/stay_scores_<날짜>.csv` (`--week 2026-12-13`로 특정 주 지정). 기본 모델은 v3+Platt다.
 7. 주간 모니터링: `python -m src.monitor` → `reports/monitoring_<날짜>.md`, `data/processed/stay_alerts_<날짜>.csv`, `promo_targets_<날짜>.csv`. 품질 실패는 종료 코드 2, `--strict`는 악화 경보·신규 위험이 있으면 1. 작업 스케줄러에서는 `scripts/run_weekly.ps1`이 원본 TSV 다운로드 후 채점·Supabase 업로드, `--no-score` 모니터링, 드리프트 점검, 정적 대시보드 생성, 최신 주 Vercel production 배포, 주간 산출물 자동 커밋까지 차례로 실행한다(`-NoFetch`로 다운로드 생략, `-NoDeploy`로 배포 생략, `-NoCommit`으로 커밋 생략). 최신 원본 주가 이미 채점돼 있으면 다시 채점하지 않고 종료 코드 3으로 끝난다(재채점은 `-Week` 지정).
@@ -228,7 +228,7 @@ pip install -r requirements.txt
 - 2026-12-13 주 40개 작품 결과: 안정 18 / 경계 11 / 위험 11 → `data/processed/stay_scores_2026-12-13.csv`. 경계 후보 11개는 `data/processed/promo_targets_2026-12-13.csv`
 - 실행하면 CSV와 함께 Supabase `netflix_weekly_scores`·`netflix_scoring_runs`에 upsert한다(키가 있을 때). 실패해도 CSV는 남는다
 - 업로드 직후 `verify_week`로 행 수·구간 분포·모델 버전·실행 요약을 다시 읽어 대조한다. 어긋나면 CSV는 남기고 종료 코드 4로 멈춰 낡은 화면이 배포되지 않게 한다. 키가 없으면 검증 없이 업로드만 생략한다
-- 대시보드 「📊 주간 채점」 탭: 주차 선택 → 위험·경계·안정 개수와 작품별 확률 표, CSV 내려받기. 정적 대시보드에서 선정한 작품은 Streamlit 잔류 예측 탭에 URL 파라미터로 자동 입력되고, 여러 개면 일괄 계산 표로 함께 표시된다. 일괄 계산 표 아래 '계산할 작품'에서 하나를 고르면 그 작품의 순위·조회수·국가 수·카테고리로 계산기 입력값이 바뀐다.
+- 대시보드 「📊 주간 채점」 탭: 주차 선택 → 위험·경계·안정 개수와 작품별 확률 표, CSV 내려받기. 정적 대시보드에서 선정한 작품은 Streamlit 잔류 예측 탭에 URL 파라미터로 자동 입력되고, 여러 개면 일괄 계산 표로 함께 표시된다. 일괄 계산 표 아래 '계산할 작품'에서 하나를 고르면 그 작품의 순위·조회수·국가 수·카테고리로 계산기 입력값이 바뀐다. 선정 작품 포스터는 일괄 계산 표와 '작품 조건' 카드에 표시된다(`references/title_details.json`의 TMDB 포스터 주소 사용).
 - 위험 상위: Lupin(10위) 9.1%, Alicia's Law(9위) 11.5%, Never Surrender(8위) 12.4%, Hanuman Ansh(10위) 12.5%, The Blue Road(8위) 13.7%
 - 2026-11-29 주 결과와 `top10_global_enriched.csv`의 v3 입력이 같음을 확인(확률 차이 3.3e-16). 배치는 노트북과 같은 `src/features.py` 파이프라인을 쓴다
 - 주간 모니터링: `python -m src.monitor` → `reports/monitoring_<날짜>.md`, `promo_targets_<날짜>.csv`. 품질 7항목, 악화 경보, 신규 진입, Top10 이탈, 위험·경계 상위를 남긴다. 악화 경보 중 2주 전 Top10에 없던 작품은 「전주 신규」로 표시한다. 신규 진입 첫 주는 목표 주가 바뀌며 확률 변동이 크므로 실제 이탈 위험과 구분해 해석한다

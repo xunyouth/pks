@@ -51,6 +51,8 @@ $candidates = @(
     "reports\monitoring_$Week.md",
     "reports\drift_$Week.md",
     "data\processed\drift_metrics_$Week.csv",
+    "references\title_details.json",
+    "assets\posters",
     "deploy\vercel\index.html"
 )
 $files = @($candidates | Where-Object { Test-Path -LiteralPath (Join-Path $root $_) })

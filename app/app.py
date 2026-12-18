@@ -114,6 +114,16 @@ def latest_scored_week() -> str:
 
 
 @st.cache_data
+def load_title_details() -> dict:
+    """대시보드가 모아 둔 TMDB 상세(포스터 주소 포함)."""
+    path = ROOT / "references" / "title_details.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+@st.cache_data
 def validation_with_prob():
     bundle = load_bundle()
     model, scaler = bundle["model"], bundle["scaler"]
@@ -182,6 +192,10 @@ def render_prediction_tab():
     qp = st.query_params
     items = parse_items(qp.get("items"))
     first = items[0] if items else {}
+    title_details = load_title_details()
+
+    def poster_of(title: str, category: str) -> str:
+        return str((title_details.get(f"{title}||{category}") or {}).get("poster") or "")
 
     def qp_int(name: str, default: int, lo: int, hi: int) -> int:
         try:
@@ -220,6 +234,7 @@ def render_prediction_tab():
         for item in items:
             prob = predict_prob(item["rank"], item["views"], item["countries"], item["category"])
             rows.append({
+                "포스터": poster_of(item["title"], item["category"]) or None,
                 "작품": item["title"],
                 "카테고리": CATEGORY_LABELS[item["category"]],
                 "순위": item["rank"],
@@ -232,6 +247,7 @@ def render_prediction_tab():
             pd.DataFrame(rows),
             hide_index=True,
             column_config={
+                "포스터": st.column_config.ImageColumn("포스터", width="small"),
                 "작품": st.column_config.TextColumn("작품"),
                 "카테고리": st.column_config.TextColumn("카테고리"),
                 "순위": st.column_config.NumberColumn("순위", format="%d"),
@@ -269,7 +285,14 @@ def render_prediction_tab():
                 label = f"대시보드에서 선정한 {len(items)}개 중 선택" if items else "대시보드에서 선택"
                 cat_label = CATEGORY_LABELS.get(chosen_category, "")
                 suffix = f" · {cat_label}" if cat_label else ""
-                st.caption(f"{label}: **{chosen_title}**{suffix}")
+                text = f"{label}: **{chosen_title}**{suffix}"
+                poster_url = poster_of(chosen_title, chosen_category)
+                if poster_url:
+                    pic, info_col = st.columns([1, 4], vertical_alignment="center")
+                    pic.image(poster_url, width=84)
+                    info_col.caption(text)
+                else:
+                    st.caption(text)
             category = st.segmented_control(
                 "카테고리",
                 CATEGORIES,
