@@ -2,7 +2,7 @@
 
 - 데이터: Netflix Top 10 공식 TSV — 출처: Netflix Tudum Top 10, https://www.netflix.com/tudum/top10 (다운로드 2026-12-09). © 2026 Netflix. 분석 목적으로만 사용하고 재배포하지 않는다.
 - 분석 기간: 2023-06-18 ~ 2026-11-29 주 (181주, 7,240행)
-- 작성: 2026-12-10, v3 운영 전환·보정 2026-12-11, 프로모션 A/B 준비·모의 리허설 2026-12-11 반영. 상세 분석은 `notebooks/1.0~6.0` 참고
+- 작성: 2026-12-10, v3 운영 전환·보정 2026-12-11, 프로모션 A/B 준비·모의 리허설 2026-12-11, 순위 예측·대시보드 상세 2026-12-19 반영. 상세 분석은 `notebooks/1.0~7.0` 참고
 
 **누구에게, 무엇을, 어떤 목표로**
 
@@ -19,6 +19,7 @@
 - **계산기 모델**: 로지스틱 회귀. 시간 순서 검증 AUC 0.8342, F1 0.7773 (순위만 쓰는 기준 모델 0.8166 / 0.7636).
 - **추가 실험 (5.0)**: 이력 변수(전주 순위·순위 변화·조회수 변화율·연속 주수)를 더하고 랜덤포레스트를 튜닝하자 AUC 0.8769까지 올랐다(같은 검증).
 - **운영 배치 (v3+Platt)**: 고도화 변수와 국가 분포를 더한 v3 랜덤포레스트 AUC 0.8926, F1 0.8321. Platt 보정으로 ECE 0.0444 → 0.0263. 계산기는 v1, 주간 배치는 v3 보정 모델을 쓴다.
+- **순위 예측 (7.0)**: 잔류한 작품의 다음 주 순위를 HistGradientBoosting으로 예측한다. 검증 2026 MAE 1.53(현재 순위 유지 2.27), ±1 이내 58.5%, 정확히 일치 22.7%. 배치 `pred_rank`와 대시보드 상세 패널에 연결했다.
 - **실행 제안**: 프로모션 자원은 확률 0.3~0.7 "경계" 구간(23.4%)에 집중(§5 안 A). 안정 구간(실제 잔류 87.6%)은 개입 불필요, 위험 구간(실제 잔류 13.3%)은 자원을 옮긴다.
 - **프로모션 검증 준비**: 경계 후보 추출 → 작품×국가 1:1 배정 → 로그 → 국가별 결과 → 4·8주 futility까지 파이프라인을 구현했다. 2026-10-11~11-29 8주 1,587행 모의 리허설에서 계속·중단 두 분기가 정상 작동했다. 실제 집행이 없으므로 인과 효과는 아직 미검증이다(§5).
 
@@ -135,7 +136,16 @@
 - Platt 보정: Brier 0.1343 → 0.1330, ECE 0.0444 → 0.0263, LogLoss 0.4164 → 0.4158. 단조 변환이라 AUC 0.8926은 유지된다. 보정기는 학습 구간 OOF(TimeSeriesSplit 5폴드)로만 적합했다.
 - 보정 후 구간: 위험 617행(32.1%, 실제 잔류 13.3%) / 경계 449행(23.4%, 실제 잔류 47.4%) / 안정 854행(44.5%, 실제 잔류 87.6%).
 - 운영 bundle `models/stay_rf_v3_calibrated.joblib`을 `python -m src.score_latest`가 읽는다. 상세 수치와 임계값은 `reports/model_calibration.md`.
-- 주간 배치 채점: `python -m src.score_latest` → `data/processed/stay_scores_<날짜>.csv`. 2026-12-06 주 결과는 안정 16 / 경계 11 / 위험 13.
+- 주간 배치 채점: `python -m src.score_latest` → `data/processed/stay_scores_<날짜>.csv`. 2026-12-13 주 결과는 안정 18 / 경계 11 / 위험 11.
+
+### 다음 주 순위 예측 (7.0, `src/rank.py`)
+
+- 잔류 확률만으로는 "다음 주 몇 위"를 알 수 없어, 다음 주에도 Top 10에 남은 작품을 대상으로 다음 주 순위(1~10)를 따로 예측했다.
+- 변수는 v3와 같고 HistGradientBoosting(절대오차)을 썼다. 학습 ≤ 2025-12-28, 검증 2026(1,043행)에서 MAE 1.53, RMSE 1.98, Spearman 0.72, ±1 이내 58.5%, 정확히 일치 22.7%다. 현재 순위를 그대로 쓰는 기준(MAE 2.27, ±1 44.1%)보다 낫고, 검증 창 3개(2025 상·하반기, 2026) 모두에서 MAE가 0.45~0.74 낮았다.
+- 1~3위 구간 MAE 1.38, 4~6위 1.66, 7~10위 1.70이다. 이번 주 순위·조회수·전주 국가 수 순으로 영향이 컸고, 8위→2위 같은 큰 순위 변동은 놓친다.
+- `python -m src.score_latest`가 `pred_rank`를 함께 저장하고, 대시보드 후보·전체 표와 상세 패널에 "잔류 시 순위"로 표시한다. 상세 패널은 작품별 최근 등장 주의 남을 확률 추이와 30/70 기준선을 함께 보여 준다. 모델은 `models/rank_hgb.joblib`(Git 제외), 상세는 `reports/rank_prediction.md`.
+
+![대시보드 상세 패널](figures/dashboard_detail_panel.png)
 
 ## 5. 인사이트
 
@@ -223,14 +233,15 @@
 - 완전 독립 검증은 아직 없다. v3 설정을 검증 2026으로 골랐기 때문에 2026 홀드아웃(AUC 0.8820, `reports/holdout_2026.md`)은 **설정 고정 홀드아웃**이다.
 - 2027 상반기(2027-01-03~06-27, 26주, 예상 1,040행)를 독립 시험으로 사전 등록했다(`references/holdout_2027_protocol.md`). 모델 SHA256과 변수·구간·기준을 2026-12-17에 동결했고, 판정은 AUC ≥ 0.8726·ECE ≤ 0.05다. 2027-07-04 주 원본이 들어온 뒤 `python -m src.holdout_2027`을 한 번 실행한다. 프로젝트가 2026-12-23에 끝나므로 이번 제출에는 결과가 아니라 계획만 포함한다.
 - 상관관계만 볼 수 있다. 10위 밖 순위 정보가 없고, 2023년 6월 순위 기준 변경(시청 시간 → 조회수) 이전 데이터는 쓰지 않았다.
+- 순위 예측은 다음 주에도 남은 작품만 대상이라 이탈 가능성은 v3 잔류 확률을 따로 봐야 한다. 평균 오차 1.5위, 정확 일치 22.7%로 큰 순위 변동은 놓치므로 순위 하나를 단정하지 않고 "대략 어느 구간"으로 읽는다.
 - 데이터 첫 주와 마지막 주에 걸친 작품은 실제 체류 기간이 잘려 있다.
 - 작품 속성 분석은 작품 단위 2,864행이고 1주만 등장한 작품이 37.5%라, 속성 효과가 인기·진입 시기와 섞여 있다. 장르·공개일·오리지널/라이선스 여부는 원본에 없어 검증하지 못했다.
 
 ## 7. 산출물
 
-- `notebooks/1.0-data-understanding.ipynb` ~ `notebooks/6.0-data-cleaning-enrichment.ipynb`
-- `models/stay_logistic.joblib` (계산기용 v1), `models/stay_rf_v2.joblib` (실험 v2), `models/stay_rf_v3_calibrated.joblib` (배치용 v3+Platt)
-- `src/fetch_raw.py` (Netflix Tudum 원본 TSV 다운로드), `src/features.py` (공용 변수·고도화 데이터 함수), `src/modeling.py` (확률·구간), `src/score_latest.py` (주간 배치), `src/calibrate.py` (보정·임계값), `src/monitor.py` (주간 모니터링), `src/drift.py` (주간 성능 드리프트), `src/holdout_2027.py` (2027 독립 홀드아웃 평가), `src/targets.py` (프로모션 후보), `src/assign.py` (A/B 배정), `src/log_promo.py` (모의 프로모션 로그), `src/pilot_outcome.py` (국가별 잔류 결과), `src/pilot_futility.py` (4·8주 futility), `src/build_report_html.py`
-- `data/processed/stay_scores_2026-12-06.csv` (최신 주 예측 결과), `data/processed/stay_alerts_2026-12-06.csv` (경보 목록), `data/processed/promo_targets_2026-12-06.csv` (경계 후보 11개), `data/processed/promo_assignment_2026-12-06.csv` (작품×국가 386행), `data/processed/title_attributes.csv` (작품 속성표 2,864행), `data/processed/promo_log_2026-11-29.csv`·`pilot_outcomes_2026-11-29.csv` (모의 리허설 산출물)
-- `reports/report.md`·`reports/report.html` (최종 리포트), `reports/model_calibration.md` (보정·임계값), `reports/data_quality_report.md` (데이터 품질·고도화), `reports/monitoring_2026-12-06.md` (주간 점검), `reports/drift_2026-12-13.md` (주간 성능 드리프트), `reports/next_cycle_plan.md` (다음 사이클), `references/holdout_2027_protocol.md` (2027 독립 시험 사전 등록), `reports/pilot_rehearsal_2026-12-11.md`·`reports/pilot_futility_2026-11-29.md`·`reports/pilot_futility_8week_2026-11-29.md` (모의 리허설·futility), `references/promo_log_schema.md` (A/B 로그), `references/pilot_approval.md`·`references/futility_agreement.md` (파일럿 승인·판정 합의), `references/experiment_protocol.md` (사전 분석계획), `reports/figures/` 그래프 26장
+- `notebooks/1.0-data-understanding.ipynb` ~ `notebooks/6.0-data-cleaning-enrichment.ipynb`, `notebooks/7.0-rank-prediction.ipynb` (순위 예측 실험)
+- `models/stay_logistic.joblib` (계산기용 v1), `models/stay_rf_v2.joblib` (실험 v2), `models/stay_rf_v3_calibrated.joblib` (배치용 v3+Platt), `models/rank_hgb.joblib` (순위 예측, Git 제외)
+- `src/fetch_raw.py` (Netflix Tudum 원본 TSV 다운로드), `src/features.py` (공용 변수·고도화 데이터 함수), `src/modeling.py` (확률·구간), `src/score_latest.py` (주간 배치), `src/rank.py` (순위 예측), `src/calibrate.py` (보정·임계값), `src/monitor.py` (주간 모니터링), `src/drift.py` (주간 성능 드리프트), `src/holdout_2027.py` (2027 독립 홀드아웃 평가), `src/targets.py` (프로모션 후보), `src/assign.py` (A/B 배정), `src/log_promo.py` (모의 프로모션 로그), `src/pilot_outcome.py` (국가별 잔류 결과), `src/pilot_futility.py` (4·8주 futility), `src/build_report_html.py`
+- `data/processed/stay_scores_2026-12-13.csv` (최신 주 예측 결과, `pred_rank` 포함), `data/processed/stay_alerts_2026-12-13.csv` (경보 목록), `data/processed/promo_targets_2026-12-13.csv` (경계 후보 11개), `data/processed/promo_assignment_2026-12-06.csv` (작품×국가 386행), `data/processed/title_attributes.csv` (작품 속성표 2,864행), `data/processed/promo_log_2026-11-29.csv`·`pilot_outcomes_2026-11-29.csv` (모의 리허설 산출물)
+- `reports/report.md`·`reports/report.html` (최종 리포트), `reports/dashboard_2026-12-13.html` (정적 대시보드), `reports/rank_prediction.md` (순위 예측), `reports/model_calibration.md` (보정·임계값), `reports/data_quality_report.md` (데이터 품질·고도화), `reports/monitoring_2026-12-13.md` (주간 점검), `reports/drift_2026-12-13.md` (주간 성능 드리프트), `reports/next_cycle_plan.md` (다음 사이클), `references/holdout_2027_protocol.md` (2027 독립 시험 사전 등록), `reports/pilot_rehearsal_2026-12-11.md`·`reports/pilot_futility_2026-11-29.md`·`reports/pilot_futility_8week_2026-11-29.md` (모의 리허설·futility), `references/promo_log_schema.md` (A/B 로그), `references/pilot_approval.md`·`references/futility_agreement.md` (파일럿 승인·판정 합의), `references/experiment_protocol.md` (사전 분석계획), `reports/figures/` 그래프와 대시보드 캡처
 - `scripts/run_weekly.ps1` (원본 다운로드+배치+모니터링+드리프트+대시보드 실행), `scripts/register_weekly_task.ps1` (스케줄러 등록), `tests/test_pipeline.py`·`tests/test_holdout_2027.py` (회귀 테스트), `README.md` (7절 결과 요약과 동일 내용)
