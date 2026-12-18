@@ -19,7 +19,7 @@
 
 - `tests/`의 pytest 회귀 테스트를 먼저 돌린다. `python -m pytest` → 데이터 불변식·구간 경계·채점 파일 형식·드리프트 병합·부트스트랩 판정·업로드 검증·2027 홀드아웃 사전 등록 로직을 확인한다(17개, 원본·모델 파일이 없으면 일부 skip). `.gitlab-ci.yml`이 main과 MR에서 같은 테스트를 돌린다. 나머지 항목은 아래를 직접 실행해 확인한다.
 - `python -m src.score_latest` → 40행 CSV 생성, 구간(안정/경계/위험) 합 40. 2026-12-06 주는 16/11/13, 2026-11-29 주 재현 차이 ≤ 1e-9(기존 3.3e-16). Supabase 키가 있으면 업로드 후 검증까지 하고, 검증이 어긋나면 종료 코드 4.
-- `python -m src.build_dashboard --week 2026-12-06` → `reports/dashboard_2026-12-06.html` 생성. 40작품·경계 후보 11개, KPI 16/11/13, A/B 배정 우선순위 정렬·SHAP 상위 2개 요인 표시 확인.
+- `python -m src.build_dashboard --week 2026-12-06` → `reports/dashboard_2026-12-06.html` 생성. 40작품·경계 후보 11개, KPI 16/11/13, A/B 배정 우선순위 정렬·SHAP 상위 2개 요인 표시 확인. 작품명 클릭 시 오른쪽 상세 패널(출연진·감독·줄거리)이 열리는지 확인하고, 상세는 `python -m src.title_details --week <주>`가 채우는 `references/title_details.json`을 쓴다(TMDB 키 없으면 정보 없음).
 - `powershell -ExecutionPolicy Bypass -File scripts\deploy_dashboard.ps1 -DryRun` → 최신 `reports/dashboard_<주>.html`과 `deploy/vercel/index.html` 복사 대상만 출력. 실제 배포는 `-DryRun` 없이 실행한다.
 - `powershell -ExecutionPolicy Bypass -File scripts\commit_weekly.ps1 -DryRun` → 해당 주의 채점·경보·후보·대시보드·모니터링·드리프트·deploy index 커밋 대상만 출력. 실제 커밋은 `-DryRun` 없이 실행하며, staged 변경이 있으면 중단한다.
 - `python -m src.calibrate` → `models/stay_rf_v3_calibrated.joblib`과 `reports/model_calibration.md` 생성. 검증 2026 AUC 0.8926, ECE 0.0263.

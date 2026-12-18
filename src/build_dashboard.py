@@ -25,6 +25,8 @@ from pathlib import Path
 import pandas as pd
 
 from src.store import StoreNotConfigured, read_config
+from src.title_details import api_key as tmdb_api_key
+from src.title_details import details_for, fetch_missing, week_entries
 
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
@@ -186,6 +188,29 @@ td.title{font-weight:600;line-height:1.3}
 .thumb{width:34px;height:48px;object-fit:contain;border-radius:4px;border:1px solid var(--line);flex:none;background:var(--ctrl-bg);cursor:zoom-in}
 .lightbox{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.84);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
 .lightbox img{max-width:min(92vw,900px);max-height:88vh;width:auto;height:auto;border-radius:10px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+.detail-btn{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.detail-btn:hover{text-decoration:underline;text-underline-offset:2px}
+.detail-btn:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px;border-radius:4px}
+.detail-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55)}
+.detail-panel{position:fixed;top:0;right:0;bottom:0;z-index:95;width:min(420px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-18px 0 50px rgba(0,0,0,.35);transform:translateX(102%);transition:transform .22s ease;overflow-y:auto;padding:24px 22px 34px}
+.detail-panel.open{transform:none}
+.detail-close{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:8px;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);font-size:18px;line-height:1;cursor:pointer;font-family:inherit}
+.detail-close:hover{color:var(--fg)}
+.detail-close:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
+.detail-head{display:flex;gap:14px;align-items:flex-start;padding-right:34px}
+.detail-poster{width:110px;flex:none;border-radius:8px;border:1px solid var(--line);display:block;background:var(--ctrl-bg)}
+.detail-kicker{font-size:12px;color:var(--dim);margin-bottom:4px}
+.detail-title{font-size:20px;font-weight:800;line-height:1.3;letter-spacing:-.4px}
+.detail-sub{margin-top:6px;font-size:12.5px;color:var(--mut);line-height:1.55}
+.detail-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.detail-block{margin-top:18px}
+.detail-block h3{font-size:12.5px;color:var(--dim);font-weight:600;margin-bottom:6px;letter-spacing:.02em}
+.detail-block p{font-size:13.5px;line-height:1.65;color:var(--fg)}
+.detail-people{display:flex;flex-wrap:wrap;gap:6px}
+.detail-person{font-size:12.5px;padding:4px 9px;border-radius:999px;background:var(--ctrl-bg);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.detail-src{margin-top:20px;font-size:11.5px;color:var(--dim)}
+.detail-src a{color:var(--mut)}
+.detail-empty{font-size:13px;color:var(--mut);line-height:1.6}
 .season{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:4px;font-size:10.5px;font-weight:600;color:var(--mut);background:var(--ctrl-bg);border:1px solid var(--line);vertical-align:1px;white-space:nowrap}
 .mkt-pill{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:600;color:var(--amber-fg);background:rgba(245,197,24,.12);vertical-align:1px;white-space:nowrap}
 td.muted{color:var(--mut);font-size:13px}
@@ -408,6 +433,9 @@ applyTheme(themePref());
 function esc(s){
   return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 }
+function escA(s){
+  return esc(s).replace(/"/g,"&quot;");
+}
 function fmtViews(v){
   return Math.round(v/10000).toLocaleString("ko-KR") + "만";
 }
@@ -433,7 +461,7 @@ function render(){
     const cls = BAND_CLASS[r.band];
     return `<tr>
       <td><span class="chip ${cls}">${BAND_LABEL[r.band]}</span></td>
-      <td class="title"><div class="titlewrap">${r.poster ? `<img class="thumb" src="${r.poster}" data-full="${r.full}" alt="${esc(r.title)} 포스터" loading="lazy">` : ""}<div class="titlebody"><div class="title">${esc(r.title)}${r.season ? ` <span class="season">${esc(r.season)}</span>` : ""}</div></div></div></td>
+      <td class="title"><div class="titlewrap">${r.poster ? `<img class="thumb" src="${r.poster}" data-full="${r.full}" alt="${esc(r.title)} 포스터" loading="lazy">` : ""}<div class="titlebody"><button type="button" class="title detail-btn" data-detail-title="${escA(r.title)}" data-detail-category="${escA(r.category)}" title="출연진·줄거리 보기">${esc(r.title)}${r.season ? ` <span class="season">${esc(r.season)}</span>` : ""}</button></div></div></td>
       <td class="muted">${esc(r.cat_label || r.category)}</td>
       <td class="num">${r.rank}</td>
       <td class="num">${r.countries}개국</td>
@@ -771,7 +799,74 @@ document.addEventListener("click", e => {
   if (e.target.closest(".lightbox")) hidePoster();
 });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && !lightbox.hidden) hidePoster();
+  if (e.key !== "Escape") return;
+  if (!lightbox.hidden) hidePoster();
+  else closeDetail();
+});
+
+const detailPanel = document.getElementById("detail-panel");
+const detailBackdrop = document.getElementById("detail-backdrop");
+const detailBody = document.getElementById("detail-body");
+const detailCloseBtn = document.getElementById("detail-close");
+let detailFallback = null;
+function personChips(list){
+  if (!list || !list.length) return '<span class="detail-empty">정보 없음</span>';
+  return list.map(n => `<span class="detail-person">${esc(n)}</span>`).join("");
+}
+function openDetail(title, category){
+  if (!title) return;
+  const d = DETAILS[title + "||" + category];
+  const row = ROWS.find(r => r.title === title && r.category === category);
+  let html = "";
+  if (d) {
+    const bits = [];
+    if (d.name && d.name !== title) bits.push(esc(d.name));
+    if (d.year) bits.push(esc(d.year));
+    if (d.media === "movie" && d.runtime) bits.push(esc(d.runtime) + "분");
+    if (d.media === "tv" && d.seasons) bits.push("시즌 " + esc(d.seasons));
+    (d.genres || []).forEach(g => bits.push(esc(g)));
+    html += `<div class="detail-head">${d.poster ? `<img class="detail-poster" src="${escA(d.poster)}" alt="${escA(title)} 포스터" loading="lazy">` : ""}<div><div class="detail-kicker">${d.media === "movie" ? "영화" : "시리즈"}${d.country && d.country.length ? " · " + esc(d.country.join(", ")) : ""}</div><h2 class="detail-title" id="detail-title">${esc(title)}</h2>${bits.length ? `<div class="detail-sub">${bits.join(" · ")}</div>` : ""}</div></div>`;
+  } else {
+    html += `<div class="detail-head"><div><div class="detail-kicker">작품 정보</div><h2 class="detail-title" id="detail-title">${esc(title)}</h2><div class="detail-sub">${esc(category || "")}</div></div></div>`;
+  }
+  if (row) {
+    html += `<div class="detail-meta"><span class="chip ${BAND_CLASS[row.band]}">${BAND_LABEL[row.band]}</span>`
+      + `<span class="detail-person">${esc(row.cat_label || row.category)}</span>`
+      + `<span class="detail-person">Top 10 ${row.rank}위</span>`
+      + `<span class="detail-person">${row.countries}개국</span>`
+      + `<span class="detail-person">조회수 ${fmtViews(row.views)}</span>`
+      + `<span class="detail-person">남을 확률 ${(row.prob * 100).toFixed(1)}%</span></div>`;
+  }
+  if (d) {
+    html += `<div class="detail-block"><h3>출연</h3><div class="detail-people">${personChips(d.cast)}</div></div>`;
+    html += `<div class="detail-block"><h3>${d.media === "movie" ? "감독" : "연출"}</h3><div class="detail-people">${personChips(d.director)}</div></div>`;
+    html += `<div class="detail-block"><h3>줄거리</h3><p>${d.overview ? esc(d.overview) : '<span class="detail-empty">줄거리 정보가 없습니다.</span>'}</p></div>`;
+    html += `<div class="detail-src">출처: TMDB · <a href="${escA(d.tmdb_url)}" target="_blank" rel="noopener">상세 페이지</a></div>`;
+  } else {
+    html += `<div class="detail-block"><p class="detail-empty">출연진·줄거리 정보가 아직 없습니다. TMDB_API_KEY를 넣고 다시 생성하면 채워집니다.</p></div>`;
+  }
+  detailBody.innerHTML = html;
+  detailPanel.hidden = false;
+  detailBackdrop.hidden = false;
+  document.body.style.overflow = "hidden";
+  requestAnimationFrame(() => detailPanel.classList.add("open"));
+  detailCloseBtn.focus();
+}
+function closeDetail(){
+  if (!detailPanel || detailPanel.hidden) return;
+  detailPanel.classList.remove("open");
+  detailBackdrop.hidden = true;
+  document.body.style.overflow = "";
+  clearTimeout(detailFallback);
+  detailFallback = setTimeout(() => { detailPanel.hidden = true; }, 260);
+}
+if (detailCloseBtn) detailCloseBtn.addEventListener("click", closeDetail);
+if (detailBackdrop) detailBackdrop.addEventListener("click", closeDetail);
+document.addEventListener("click", e => {
+  const btn = e.target.closest("[data-detail-title]");
+  if (!btn) return;
+  e.preventDefault();
+  openDetail(btn.dataset.detailTitle, btn.dataset.detailCategory);
 });
 
 setView("both");
@@ -958,8 +1053,11 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None,
             f'<td class="num"><div class="rankcell"><span class="rank-cur">{priority:02d}</span>'
             f'<span class="rank-sub" hidden>기본 #{priority:02d}</span></div></td>'
             f'<td><div class="titlewrap">{poster_html}<div class="titlebody">'
-            f'<div class="title">{html.escape(title)}{season_html}'
-            f'<span class="mkt-pill" hidden>검토 {mkt_pct}점</span></div>'
+            f'<button type="button" class="title detail-btn" title="출연진·줄거리 보기" '
+            f'data-detail-title="{html.escape(title)}" '
+            f'data-detail-category="{html.escape(str(r["category"]))}">'
+            f'{html.escape(title)}{season_html}'
+            f'<span class="mkt-pill" hidden>검토 {mkt_pct}점</span></button>'
             f'<div class="muted">{html.escape(CATEGORY_LABELS.get(str(r["category"]), str(r["category"])))} · {int(r["weekly_rank"])}위 · '
             f'{int(r["n_countries"])}개국 · {fmt_man(float(r["weekly_views"]))}</div></div></div></td>'
             f'<td><div class="probcell"><div class="track"><i class="edge" '
@@ -1018,6 +1116,15 @@ def build(week: str, out: Path | None = None) -> Path:
         sb_url, sb_key = "", ""
     picks_cfg = {"url": sb_url, "key": sb_key, "week": week}
     picks_json = json.dumps(picks_cfg, ensure_ascii=False).replace("</", "<\\/")
+
+    try:
+        if tmdb_api_key():
+            fetch_missing(week_entries(week))
+        details = details_for(week)
+    except Exception as exc:  # 상세 정보가 없어도 대시보드는 만들어야 한다.
+        details = {}
+        print(f"작품 상세 생략: {exc}")
+    details_json = json.dumps(details, ensure_ascii=False).replace("</", "<\\/")
 
     posters = {}
     poster_full = {}
@@ -1193,14 +1300,19 @@ def build(week: str, out: Path | None = None) -> Path:
   <div class="foot">
     데이터: Netflix Tudum Top 10 · {week} 주 {total}작품 · 모델 {model_label}<br>
     포스터: Netflix<br>
-    확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 기본 정렬은 우선순위(남을 확률 50%에 가까운 순)이고, “홍보 검토 순위”는 보조 정렬입니다.
+    확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 기본 정렬은 우선순위(남을 확률 50%에 가까운 순)이고, “홍보 검토 순위”는 보조 정렬입니다. 작품명을 누르면 출연진·줄거리 상세가 열립니다.
   </div>
 </div>
+<div class="detail-backdrop" id="detail-backdrop" hidden></div>
+<aside class="detail-panel" id="detail-panel" hidden role="dialog" aria-modal="true" aria-labelledby="detail-title">
+  <button type="button" class="detail-close" id="detail-close" aria-label="닫기">×</button>
+  <div id="detail-body"></div>
+</aside>
 <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="포스터 크게 보기">
   <img id="lightbox-img" alt="">
 </div>
 """
-        "<script>\nconst ROWS = " + rows_json(scores, posters, poster_full) + ";\n" + JS.replace("__WEEK__", week).replace("__APP_URL__", APP_URL).replace("__PICKS_CFG__", picks_json) + "</script>\n</body>\n</html>\n"
+        "<script>\nconst ROWS = " + rows_json(scores, posters, poster_full) + ";\nconst DETAILS = " + details_json + ";\n" + JS.replace("__WEEK__", week).replace("__APP_URL__", APP_URL).replace("__PICKS_CFG__", picks_json) + "</script>\n</body>\n</html>\n"
     )
 
     out = out or (REPORTS / f"dashboard_{week}.html")
