@@ -182,25 +182,35 @@ td.title{font-weight:600;line-height:1.3}
 #cand-rows tr[data-id],#rows tr[data-title]{cursor:pointer}
 #cand-rows tr[data-id]:hover,#rows tr[data-title]:hover{background:var(--ctrl-bg)}
 .detail-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55)}
-.detail-panel{position:fixed;top:0;right:0;bottom:0;z-index:95;width:min(420px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-18px 0 50px rgba(0,0,0,.35);transform:translateX(102%);transition:transform .22s ease;overflow-y:auto;padding:24px 22px 34px}
+.detail-panel{position:fixed;top:0;right:0;bottom:0;z-index:95;width:min(470px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-18px 0 50px rgba(0,0,0,.35);transform:translateX(102%);transition:transform .22s ease;overflow-y:auto;padding:26px 24px 36px}
 .detail-panel.open{transform:none}
-.detail-close{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:8px;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);font-size:18px;line-height:1;cursor:pointer;font-family:inherit}
+.detail-close{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:8px;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);font-size:20px;line-height:1;cursor:pointer;font-family:inherit}
 .detail-close:hover{color:var(--fg)}
 .detail-close:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
-.detail-head{display:flex;gap:14px;align-items:flex-start;padding-right:34px}
-.detail-poster{width:110px;flex:none;border-radius:8px;border:1px solid var(--line);display:block;background:var(--ctrl-bg)}
-.detail-kicker{font-size:12px;color:var(--dim);margin-bottom:4px}
-.detail-title{font-size:20px;font-weight:800;line-height:1.3;letter-spacing:-.4px}
-.detail-sub{margin-top:6px;font-size:12.5px;color:var(--mut);line-height:1.55}
-.detail-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
-.detail-block{margin-top:18px}
-.detail-block h3{font-size:12.5px;color:var(--dim);font-weight:600;margin-bottom:6px;letter-spacing:.02em}
-.detail-block p{font-size:13.5px;line-height:1.65;color:var(--fg)}
-.detail-people{display:flex;flex-wrap:wrap;gap:6px}
-.detail-person{font-size:12.5px;padding:4px 9px;border-radius:999px;background:var(--ctrl-bg);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
-.detail-src{margin-top:20px;font-size:11.5px;color:var(--dim)}
+.detail-head{display:flex;gap:16px;align-items:flex-start;padding-right:40px}
+.detail-poster{width:124px;flex:none;border-radius:8px;border:1px solid var(--line);display:block;background:var(--ctrl-bg)}
+.detail-kicker{font-size:13px;color:var(--dim);margin-bottom:5px}
+.detail-title{font-size:24px;font-weight:800;line-height:1.3;letter-spacing:-.5px}
+.detail-sub{margin-top:7px;font-size:14px;color:var(--mut);line-height:1.55}
+.detail-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.detail-stat{background:var(--ctrl-bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:2px}
+.detail-stat span{font-size:11.5px;color:var(--dim)}
+.detail-stat b{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.detail-stat b.risk{color:var(--red-fg)}
+.detail-stat b.edge{color:var(--amber-fg)}
+.detail-stat b.stable{color:var(--green-fg)}
+.detail-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.detail-meta .chip{font-size:13px;padding:4px 10px}
+.detail-block{margin-top:20px}
+.detail-block h3{font-size:14px;color:var(--dim);font-weight:600;margin-bottom:7px;letter-spacing:.02em}
+.detail-block p{font-size:15.5px;line-height:1.75;color:var(--fg)}
+.detail-block p strong{font-weight:800;color:var(--fg)}
+.detail-people{display:flex;flex-wrap:wrap;gap:7px}
+.detail-person{font-size:13.5px;padding:5px 11px;border-radius:999px;background:var(--ctrl-bg);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.detail-person.lead{color:var(--fg);font-weight:700;border-color:var(--focus-border)}
+.detail-src{margin-top:22px;font-size:12.5px;color:var(--dim)}
 .detail-src a{color:var(--mut)}
-.detail-empty{font-size:13px;color:var(--mut);line-height:1.6}
+.detail-empty{font-size:14px;color:var(--mut);line-height:1.6}
 .season{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:4px;font-size:10.5px;font-weight:600;color:var(--mut);background:var(--ctrl-bg);border:1px solid var(--line);vertical-align:1px;white-space:nowrap}
 .mkt-pill{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:600;color:var(--amber-fg);background:rgba(245,197,24,.12);vertical-align:1px;white-space:nowrap}
 td.muted{color:var(--mut);font-size:13px}
@@ -807,9 +817,17 @@ let detailPinned = false;
 let hoverOpenTimer = null;
 let hoverCloseTimer = null;
 let hoverOpenKey = null;
-function personChips(list){
+function personChips(list, lead = 0){
   if (!list || !list.length) return '<span class="detail-empty">정보 없음</span>';
-  return list.map(n => `<span class="detail-person">${esc(n)}</span>`).join("");
+  return list.map((n, i) =>
+    `<span class="detail-person${i < lead ? " lead" : ""}">${esc(n)}</span>`).join("");
+}
+function overviewHtml(text){
+  if (!text) return '<span class="detail-empty">줄거리 정보가 없습니다.</span>';
+  const m = text.match(/^(.+?[.!?。！？])\\s*/s);
+  const head = m ? m[1] : text;
+  const rest = m ? text.slice(m[0].length) : "";
+  return `<strong>${esc(head)}</strong>${rest ? " " + esc(rest) : ""}`;
 }
 function countryNames(list){
   return (list || []).map(c => COUNTRY_KO[c]).filter(Boolean).join(", ");
@@ -832,17 +850,19 @@ function openDetail(title, category, trigger, pinned = true){
     html += `<div class="detail-head"><div><div class="detail-kicker">작품 정보</div><h2 class="detail-title" id="detail-title">${esc(title)}</h2><div class="detail-sub">${esc(category || "")}</div></div></div>`;
   }
   if (row) {
-    html += `<div class="detail-meta"><span class="chip ${BAND_CLASS[row.band]}">${BAND_LABEL[row.band]}</span>`
+    html += `<div class="detail-stats">`
+      + `<div class="detail-stat"><span>남을 확률</span><b class="${BAND_CLASS[row.band]}">${(row.prob * 100).toFixed(1)}%</b></div>`
+      + `<div class="detail-stat"><span>Top 10 순위</span><b>${row.rank}위</b></div>`
+      + `<div class="detail-stat"><span>Top 10 국가</span><b>${row.countries}개국</b></div>`
+      + `</div>`
+      + `<div class="detail-meta"><span class="chip ${BAND_CLASS[row.band]}">${BAND_LABEL[row.band]}</span>`
       + `<span class="detail-person">${esc(row.cat_label || row.category)}</span>`
-      + `<span class="detail-person">Top 10 ${row.rank}위</span>`
-      + `<span class="detail-person">${row.countries}개국</span>`
-      + `<span class="detail-person">조회수 ${fmtViews(row.views)}</span>`
-      + `<span class="detail-person">남을 확률 ${(row.prob * 100).toFixed(1)}%</span></div>`;
+      + `<span class="detail-person">이번 주 조회수 ${fmtViews(row.views)}</span></div>`;
   }
   if (d) {
-    html += `<div class="detail-block"><h3>출연</h3><div class="detail-people">${personChips(d.cast)}</div></div>`;
+    html += `<div class="detail-block"><h3>출연</h3><div class="detail-people">${personChips(d.cast, 2)}</div></div>`;
     html += `<div class="detail-block"><h3>${d.media === "movie" ? "감독" : "연출"}</h3><div class="detail-people">${personChips(d.director)}</div></div>`;
-    html += `<div class="detail-block"><h3>줄거리</h3><p>${d.overview ? esc(d.overview) : '<span class="detail-empty">줄거리 정보가 없습니다.</span>'}</p></div>`;
+    html += `<div class="detail-block"><h3>줄거리</h3><p>${overviewHtml(d.overview)}</p></div>`;
     html += `<div class="detail-src">출처: TMDB · <a href="${escA(d.tmdb_url)}" target="_blank" rel="noopener">상세 페이지</a></div>`;
   } else {
     html += `<div class="detail-block"><p class="detail-empty">출연진·줄거리 정보가 아직 없습니다. TMDB_API_KEY를 넣고 다시 생성하면 채워집니다.</p></div>`;
