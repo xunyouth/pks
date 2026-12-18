@@ -9,6 +9,7 @@ import argparse
 import json
 import os
 import re
+import sys
 import time
 import unicodedata
 import urllib.error
@@ -19,6 +20,10 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+
+# Windows 콘솔(cp949)에서 악센트가 있는 작품명을 출력하다 죽지 않게 한다.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(errors="replace")
 PROCESSED = ROOT / "data" / "processed"
 CACHE = ROOT / "references" / "title_details.json"
 API = "https://api.themoviedb.org/3"

@@ -118,6 +118,9 @@ def test_latest_scores_have_40_rows():
     assert df["band"].isin(["안정", "경계", "위험"]).all()
     assert df["prob"].between(0, 1).all()
     assert set(df.groupby("category").size()) == {10}
+    assert "pred_rank" in df.columns
+    assert df["pred_rank"].notna().all()
+    assert df["pred_rank"].between(1, 10).all()
 
 
 @pytest.mark.skipif(not LABELED.exists(), reason="정답 데이터가 없다")

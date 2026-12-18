@@ -85,6 +85,7 @@ ZIP_ENTRIES = [
     "src/monitor.py",
     "src/pilot_futility.py",
     "src/pilot_outcome.py",
+    "src/rank.py",
     "src/score_latest.py",
     "src/store.py",
     "src/targets.py",

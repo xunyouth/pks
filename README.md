@@ -35,16 +35,17 @@
 ├── app/                # Streamlit 대시보드 (app/app.py)
 ├── data/
 │   ├── interim/        # 전처리 중간 산출물
-│   ├── processed/      # 분석·모델링 데이터(top10_global_labeled.csv), 정제·고도화 데이터(top10_global_enriched.csv), 작품 속성표(title_attributes.csv·title_attributes_clean.csv), 주간 채점 결과(stay_scores_<날짜>.csv), 경보 목록(stay_alerts_<날짜>.csv), 프로모션 후보·배정(promo_targets_<날짜>.csv·promo_assignment_<날짜>.csv), 드리프트 주별 지표(drift_metrics_<날짜>.csv)
+│   ├── processed/      # 분석·모델링 데이터(top10_global_labeled.csv), 정제·고도화 데이터(top10_global_enriched.csv), 작품 속성표(title_attributes.csv·title_attributes_clean.csv), 주간 채점 결과(stay_scores_<날짜>.csv, 잔류 확률·예상 순위), 경보 목록(stay_alerts_<날짜>.csv), 프로모션 후보·배정(promo_targets_<날짜>.csv·promo_assignment_<날짜>.csv), 드리프트 주별 지표(drift_metrics_<날짜>.csv)
 │   └── raw/            # 넷플릭스 공식 TSV 원본 데이터 (수정 금지)
-├── models/             # 학습한 모델 파일 (stay_logistic.joblib, stay_rf_v2.joblib, stay_rf_v3.joblib, 운영용 stay_rf_v3_calibrated.joblib)
+├── models/             # 학습한 모델 파일 (stay_logistic.joblib, stay_rf_v2.joblib, stay_rf_v3.joblib, 운영용 stay_rf_v3_calibrated.joblib, 순위 예측 rank_hgb.joblib)
 ├── notebooks/          # 단계별 분석 및 모델링 노트북
 │   ├── 1.0-data-understanding.ipynb
 │   ├── 2.0-eda.ipynb
 │   ├── 3.0-modeling.ipynb
 │   ├── 4.0-insight.ipynb
 │   ├── 5.0-model-experiments.ipynb
-│   └── 6.0-data-cleaning-enrichment.ipynb
+│   ├── 6.0-data-cleaning-enrichment.ipynb
+│   └── 7.0-rank-prediction.ipynb # (선택) 다음 주 순위 예측 실험
 ├── references/
 │   ├── column_dictionary.md # 컬럼 설명표
 │   ├── experiment_protocol.md # 프로모션 A/B 사전 분석계획 템플릿
@@ -58,6 +59,7 @@
 │   ├── eda_report.html # 위 리포트의 그림 내장 버전(브라우저용)
 │   ├── dashboard_<날짜>.html # 주간 채점 정적 대시보드 (경계 후보·마케팅 우선순위)
 │   ├── model_calibration.md # v3 확률 보정·임계값 리포트
+│   ├── rank_prediction.md # 다음 주 순위 예측 실험 (7.0)
 │   ├── monitoring_<날짜>.md  # 주간 데이터 품질·전주 대비 경보
 │   ├── drift_<날짜>.md # 주간 모델 성능(AUC·ECE) 드리프트 점검
 │   ├── pilot_futility_<날짜>.md # 4·8주 futility 분석 (모의 리허설 포함)
@@ -105,11 +107,11 @@ pip install -r requirements.txt
 2. `python -m src.fetch_raw`로 데이터 파일 2개(`all-weeks-global.tsv`, `all-weeks-countries.tsv`)를 `data/raw/`에 내려받는다. 수동으로 Tudum에서 받아 넣어도 된다.
 3. `notebooks/` 안의 노트북을 번호 순서대로 실행한다.
 4. Streamlit 대시보드: `streamlit run app/app.py` → 브라우저에서 http://localhost:8501. 공개 앱은 https://netflix-top10.streamlit.app/ 이다.
-5. 운영 모델 재생성: `notebooks/6.0-data-cleaning-enrichment.ipynb`로 `models/stay_rf_v3.joblib`을 만든 뒤 `python -m src.calibrate` → `models/stay_rf_v3_calibrated.joblib`(Git 제외). v2 실험 모델은 `notebooks/5.0-model-experiments.ipynb`로 재생성한다.
-6. 최신 주 배치 채점: `python -m src.score_latest` → `data/processed/stay_scores_<날짜>.csv` (`--week 2026-12-13`로 특정 주 지정). 기본 모델은 v3+Platt다.
+5. 운영 모델 재생성: `notebooks/6.0-data-cleaning-enrichment.ipynb`로 `models/stay_rf_v3.joblib`을 만든 뒤 `python -m src.calibrate` → `models/stay_rf_v3_calibrated.joblib`(Git 제외). v2 실험 모델은 `notebooks/5.0-model-experiments.ipynb`로 재생성한다. 순위 예측 `models/rank_hgb.joblib`은 `notebooks/7.0-rank-prediction.ipynb`로 만든다(없으면 배치는 `pred_rank`만 비워 두고 계속).
+6. 최신 주 배치 채점: `python -m src.score_latest` → `data/processed/stay_scores_<날짜>.csv` (`--week 2026-12-13`로 특정 주 지정). 기본 모델은 v3+Platt이고, 잔류 시 예상 순위(`pred_rank`)도 함께 저장한다. 순위를 빼려면 `--no-rank`.
 7. 주간 모니터링: `python -m src.monitor` → `reports/monitoring_<날짜>.md`, `data/processed/stay_alerts_<날짜>.csv`, `promo_targets_<날짜>.csv`. 품질 실패는 종료 코드 2, `--strict`는 악화 경보·신규 위험이 있으면 1. 작업 스케줄러에서는 `scripts/run_weekly.ps1`이 원본 TSV 다운로드 후 채점·Supabase 업로드, `--no-score` 모니터링, 드리프트 점검, 정적 대시보드 생성, 최신 주 Vercel production 배포, 주간 산출물 자동 커밋까지 차례로 실행한다(`-NoFetch`로 다운로드 생략, `-NoDeploy`로 배포 생략, `-NoCommit`으로 커밋 생략). 최신 원본 주가 이미 채점돼 있으면 다시 채점하지 않고 종료 코드 3으로 끝난다(재채점은 `-Week` 지정).
    - 후보 목록만 다시 만들려면 `python -m src.targets` (`--week`, `--top`). 작품×국가 1:1 배정은 `python -m src.assign` (`--week`, `--seed`, `--placement`).
-    - 주간 정적 대시보드: `scripts/run_weekly.ps1`이 자동 생성한다. 수동 실행은 `python -m src.build_dashboard --week 2026-12-13` → `reports/dashboard_<날짜>.html` (경계 후보·A/B 배정 우선순위(50% 근접)·SHAP 요인, 마케팅 우선순위는 보조 정렬, `--week` 생략 시 최신 주). 기본 화면은 후보·전체를 함께 보여 주고, 후보/전체 탭은 해당 섹션으로 이동한다. 「주간 채점」 탭은 `data/processed/stay_scores_*.csv`의 최근 12주를 빌드 시 HTML에 넣어 두고, 주차를 고르면 그 주의 작품·구간·잔류 확률 표를 보여 준다(인터넷 없이 동작). 후보 표의 '선정' 체크는 브라우저에 저장되어 발표·검토 중 선택 목록을 바로 확인할 수 있고, 선정한 줄은 상세 패널에서 v1 확률을 서버 API(`netflix-top10-api`)로 계산해 보여 준다. 두 개 이상 선정하면 '일괄 계산' 버튼으로 선정 작품 전체 확률을 API로 받아 오른쪽 패널에 표로 보여 준다. 후보·전체 표 작품 칸에는 TMDB 포스터를 34×48 썸네일(96px)로 표시하고, 클릭하면 520px 큰 이미지를 라이트박스로 띄운다(포스터 출처: TMDB). 처음 만드는 주에 `assets/posters/tmdb-<id>.jpg`(썸네일)와 `full/tmdb-<id>.jpg`(라이트박스용)로 내려받아 저장하고 HTML에 넣으므로, 인터넷 없이 열어도 전체 작품 포스터가 보인다(파일 약 2.4MB). 작품명에 마우스를 올리면 오른쪽 상세 패널이 열리고(벗어나면 닫힘), 작품명이나 줄을 클릭하면 고정된다. 패널에는 출연진·감독(연출)·줄거리·장르·TMDB 링크가 나온다. 상세 정보는 `python -m src.title_details`(`--week`, `--force`)로 `references/title_details.json`에 모아 두며, 키는 `.streamlit/secrets.toml`의 `TMDB_API_KEY`(또는 환경 변수)를 쓴다. 키가 없으면 대시보드는 상세 정보 없이 만들어진다.
+    - 주간 정적 대시보드: `scripts/run_weekly.ps1`이 자동 생성한다. 수동 실행은 `python -m src.build_dashboard --week 2026-12-13` → `reports/dashboard_<날짜>.html` (경계 후보·A/B 배정 우선순위(50% 근접)·SHAP 요인, 마케팅 우선순위는 보조 정렬, `--week` 생략 시 최신 주). 기본 화면은 후보·전체를 함께 보여 주고, 후보/전체 탭은 해당 섹션으로 이동한다. 후보·전체 표에는 잔류 시 예상 순위(`pred_rank`, 순위 모델)를 함께 표시하고, 상세 패널에도 예상 순위를 보여 준다. 「주간 채점」 탭은 `data/processed/stay_scores_*.csv`의 최근 12주를 빌드 시 HTML에 넣어 두고, 주차를 고르면 그 주의 작품·구간·잔류 확률 표를 보여 준다(인터넷 없이 동작). 후보 표의 '선정' 체크는 브라우저에 저장되어 발표·검토 중 선택 목록을 바로 확인할 수 있고, 선정한 줄은 상세 패널에서 v1 확률을 서버 API(`netflix-top10-api`)로 계산해 보여 준다. 두 개 이상 선정하면 '일괄 계산' 버튼으로 선정 작품 전체 확률을 API로 받아 오른쪽 패널에 표로 보여 준다. 후보·전체 표 작품 칸에는 TMDB 포스터를 34×48 썸네일(96px)로 표시하고, 클릭하면 520px 큰 이미지를 라이트박스로 띄운다(포스터 출처: TMDB). 처음 만드는 주에 `assets/posters/tmdb-<id>.jpg`(썸네일)와 `full/tmdb-<id>.jpg`(라이트박스용)로 내려받아 저장하고 HTML에 넣으므로, 인터넷 없이 열어도 전체 작품 포스터가 보인다(파일 약 2.4MB). 작품명에 마우스를 올리면 오른쪽 상세 패널이 열리고(벗어나면 닫힘), 작품명이나 줄을 클릭하면 고정된다. 패널에는 출연진·감독(연출)·줄거리·장르·TMDB 링크가 나온다. 상세 정보는 `python -m src.title_details`(`--week`, `--force`)로 `references/title_details.json`에 모아 두며, 키는 `.streamlit/secrets.toml`의 `TMDB_API_KEY`(또는 환경 변수)를 쓴다. 키가 없으면 대시보드는 상세 정보 없이 만들어진다.
     - Vercel 배포: `powershell -ExecutionPolicy Bypass -File scripts\deploy_dashboard.ps1 -DryRun`으로 대상만 확인한 뒤, `-DryRun` 없이 실행한다. `run_weekly.ps1`의 최신 주 실행은 자동 배포하며, `-Week` 수동 재채점은 배포하지 않는다.
     - v1 계산 API: `serverless/`(Vercel Node 함수)가 `models/stay_logistic.joblib` 계수를 `python scripts/export_model_json.py`로 뽑은 `model.json`으로 확률을 계산한다. 배포는 `npx vercel deploy serverless --prod --yes --project netflix-top10-api --create-if-missing`, 주소는 https://netflix-top10-api.vercel.app/api/predict (GET 단건, POST `{items:[...]}` 일괄). 대시보드 상세 패널과 '일괄 계산'이 이 API를 쓴다.
     - API 자동 배포: `.github/workflows/deploy_api.yml`이 `serverless/**` 변경 시 Vercel로 배포한다. GitHub 저장소 시크릿 `VERCEL_TOKEN`이 필요하며, 없으면 배포를 건너뛴다.
@@ -140,6 +142,7 @@ pip install -r requirements.txt
 7. Streamlit 대시보드·배치 채점: `app/app.py`, `src/score_latest.py` (완료)
 8. 데이터 클리닝·고도화 후보 실험: `notebooks/6.0-data-cleaning-enrichment.ipynb` (완료)
 9. v3 운영 전환·확률 보정·주간 모니터링: `src/calibrate.py`, `src/monitor.py`, `scripts/run_weekly.ps1` (완료)
+10. 다음 주 순위 예측: `notebooks/7.0-rank-prediction.ipynb` (배치·대시보드 연결)
 
 **완료 기준 (모두 충족)**
 - 시간 순서 검증에서 로지스틱 회귀 AUC 0.8342 > 기준 모델(순위만) 0.8166
@@ -209,6 +212,11 @@ pip install -r requirements.txt
 - Platt 보정은 학습 구간 OOF(TimeSeriesSplit 5폴드)로 적합했다. 검증 2026에서 Brier 0.1343 → 0.1330, ECE 0.0444 → 0.0263, AUC는 0.8926 유지
 - 보정 후 구간: 위험 32.1%(실제 잔류 13.3%) / 경계 23.4%(47.4%) / 안정 44.5%(87.6%). 상세 표는 `reports/model_calibration.md`
 - 운영 bundle: `models/stay_rf_v3_calibrated.joblib`. 상세 수치와 비용 최소 임계값(1:1 0.49, 1:2 0.35, 1:3 0.30)은 같은 리포트에 있다
+
+#### 다음 주 순위 예측 (7.0, 배치·대시보드 연결)
+- 잔류한 작품의 다음 주 순위를 HistGradientBoosting(절대오차)으로 예측한다. 검증 2026 MAE 1.53(현재 순위 유지 2.27), ±1 이내 58.5%, 정확히 일치 22.7%
+- 검증 창 3개(2025 상·하반기, 2026) 모두 MAE가 0.45~0.74 낮았다. 8위→2위 같은 큰 변동은 놓친다
+- `python -m src.score_latest`가 `pred_rank`를 채우고, 대시보드 후보·전체 표와 상세 패널에 "잔류 시 예상 순위"로 표시한다. 모델은 `models/rank_hgb.joblib`(Git 제외), 상세는 `reports/rank_prediction.md`
 
 ### 7-4. 비즈니스 인사이트 (4.0-insight)
 - 잔류 확률 구간별 실행 제안 (v3 보정, 검증 2026, 1,920행):

@@ -1,5 +1,5 @@
 ﻿넷플릭스 Top 10 잔류 예측 — 분석 코드
-생성일: 2026-12-17
+생성일: 2026-12-18
 
 구성
   PART 1. 노트북 분석 코드 (1.0 → 6.0, 코드 셀만 수록)
@@ -1435,6 +1435,307 @@ print("운영 반영 전 후보 모델이다. score_latest.py와 대시보드 �
 - 고도화 변수를 더한 v3 랜덤포레스트는 검증 AUC **0.8769 → 0.8926**, F1 **0.8177 → 0.8337**(seed 42)로 올랐고, 검증 창 3개에서 모두 v2보다 높았다.
 - **운영은 아직 v2다.** v3를 배치에 쓰려면 `src/score_latest.py`의 모델·변수 로딩과 문서를 함께 바꾸는 후속 작업이 필요하다. 확률은 여전히 개입 없는 자연 잔류 확률이며 인과 효과가 아니다.
 
+====================================================================================================
+## notebooks/7.0-rank-prediction.ipynb
+====================================================================================================
+
+# 7.0 다음 주 순위 예측
+
+- 질문: 다음 주 Top 10에 남는 작품의 **다음 주 순위**를 얼마나 맞힐 수 있나
+- 지금 운영 모델(v3)은 잔류 확률만 낸다. 순위는 타깃이 달라서 같은 검증 창에서 따로 실험한다.
+- 검증: 시간 순서 분할(학습 ≤ 2025-12-28, 검증 2026-01-04~2026-11-29). 무작위 분할 금지.
+- 순위는 1~10위 안에서만 보인다. 다음 주 Top 10 밖으로 나간 작품은 타깃이 없으므로 "잔류한 작품의 다음 주 순위"로 정의한다.
+
+# --- cell 1 ---
+from pathlib import Path
+import sys
+
+import joblib
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
+from sklearn.inspection import permutation_importance
+from sklearn.linear_model import Ridge
+from sklearn.metrics import mean_absolute_error, mean_squared_error
+from sklearn.preprocessing import StandardScaler
+
+ROOT = Path("..")
+sys.path.insert(0, str(ROOT.resolve()))
+
+from src.features import add_canonical_key, build_matrix
+
+plt.rcParams["font.family"] = "Malgun Gothic"
+plt.rcParams["axes.unicode_minus"] = False
+
+## 1. 타깃 만들기
+
+- 현재 주(`week`) 행에 다음 주(`week + 7일`)의 `weekly_rank`를 붙인다.
+- 고도화 데이터는 2026-11-29까지라, 그 주의 다음 주 순위는 원본 TSV(2026-12-06)에서 가져온다.
+- `stay=1`인 행만 남는다. 검증 2026에는 48주, 1,043행이 들어간다.
+
+# --- cell 2 ---
+g = pd.read_csv(ROOT / "data/processed/top10_global_enriched.csv",
+                encoding="utf-8-sig", parse_dates=["week"])
+raw = pd.read_csv(ROOT / "data/raw/all-weeks-global.tsv", sep="\t")
+raw["week"] = pd.to_datetime(raw["week"])
+raw = add_canonical_key(raw)
+
+nxt = raw[["week", "category", "key_norm", "weekly_rank"]].copy()
+nxt["week"] = nxt["week"] - pd.Timedelta(days=7)
+nxt = nxt.rename(columns={"weekly_rank": "rank_next"})
+d = g.merge(nxt, on=["week", "category", "key_norm"], how="inner")
+
+assert len(d) == int(g["stay"].sum())
+print("분석 행:", len(d), "/ 잔류 행:", int(g["stay"].sum()))
+print("기간:", d["week"].min().date(), "~", d["week"].max().date(),
+      f"({d['week'].nunique()}주)")
+print("타깃 결측:", int(d["rank_next"].isna().sum()))
+
+## 2. 변수와 모델 비교
+
+- 변수는 v3와 같게 둔다. 이번 주 순위·조회수·국가 분포·이력·시즌·시기·보정 런타임을 쓴다.
+- 결측은 6.0과 같은 규칙으로 채운다(국가 미매칭 0/11, 첫 등장 -1 등).
+- 비교 모델: 현재 순위 유지, Ridge, 랜덤포레스트, HistGradientBoosting(제곱오차·절대오차).
+- 지표: MAE(순위 오차), ±1 이내 비율, 정확히 일치 비율, Spearman 순위 상관.
+
+# --- cell 3 ---
+v3_num = ["weekly_rank", "log_views", "n_countries", "rank_prev_fill",
+          "rank_delta", "log_views_ratio", "log_streak",
+          "best_country_rank", "median_country_rank", "std_country_rank",
+          "share_top3", "share_top5", "n_countries_rank1",
+          "n_countries_prev", "best_country_rank_prev", "median_country_rank_prev",
+          "weeks_since_prev", "true_cum_weeks", "best_rank_before", "prior_stay_rate",
+          "entry_no", "season_no", "is_limited", "is_multi_part", "is_raw",
+          "month", "week_of_year", "runtime_clean"]
+fill_values = {
+    "best_country_rank": 11, "median_country_rank": 11, "std_country_rank": 0,
+    "share_top3": 0, "share_top5": 0, "n_countries_rank1": 0,
+    "n_countries_prev": 0, "best_country_rank_prev": 11, "median_country_rank_prev": 11,
+    "weeks_since_prev": 0, "best_rank_before": 11, "prior_stay_rate": -1,
+    "season_no": 0,
+}
+model_df = d.copy()
+for col in v3_num:
+    model_df[col] = model_df[col].fillna(fill_values.get(col, -1))
+
+bundle = {
+    "num_cols": v3_num,
+    "dummy_cols": list(pd.get_dummies(model_df["category"], drop_first=True).columns),
+    "cum_bins": [0, 1, 3, 7, 15, 69],
+    "cum_labels": ["c1", "c2_3", "c4_7", "c8_15", "c16p"],
+    "fill_values": fill_values,
+}
+X = build_matrix(model_df, bundle)
+y = model_df["rank_next"].to_numpy()
+tr = (model_df["week"] <= "2025-12-28").to_numpy()
+print("입력:", X.shape, "/ 학습", int(tr.sum()), "검증", int((~tr).sum()))
+
+# --- cell 4 ---
+def rank_metrics(name, pred, mask):
+    p = np.clip(pred, 1, 10)
+    yy = y[mask]
+    return {
+        "모델": name,
+        "MAE": mean_absolute_error(yy, p),
+        "RMSE": np.sqrt(mean_squared_error(yy, p)),
+        "Spearman": pd.Series(yy).corr(pd.Series(p), method="spearman"),
+        "±1 이내": float((np.abs(np.rint(p) - yy) <= 1).mean()),
+        "정확히 일치": float((np.rint(p) == yy).mean()),
+    }
+
+
+rows = [rank_metrics("현재 순위 유지", X[~tr][:, 0], ~tr)]
+
+sc = StandardScaler().fit(X[tr])
+ridge = Ridge(alpha=1.0).fit(sc.transform(X[tr]), y[tr])
+rows.append(rank_metrics("Ridge", ridge.predict(sc.transform(X[~tr])), ~tr))
+
+rf = RandomForestRegressor(n_estimators=500, min_samples_leaf=3, max_features="sqrt",
+                           random_state=42, n_jobs=-1).fit(X[tr], y[tr])
+rows.append(rank_metrics("랜덤포레스트", rf.predict(X[~tr]), ~tr))
+
+hgb_sq = HistGradientBoostingRegressor(
+    max_iter=500, learning_rate=0.05, max_leaf_nodes=31,
+    min_samples_leaf=20, random_state=42).fit(X[tr], y[tr])
+rows.append(rank_metrics("HistGB (제곱오차)", hgb_sq.predict(X[~tr]), ~tr))
+
+hgb_abs = HistGradientBoostingRegressor(
+    max_iter=500, learning_rate=0.05, max_leaf_nodes=31,
+    min_samples_leaf=20, loss="absolute_error",
+    random_state=42).fit(X[tr], y[tr])
+pred = np.clip(hgb_abs.predict(X[~tr]), 1, 10)
+rows.append(rank_metrics("HistGB (절대오차)", pred, ~tr))
+
+rank_df = pd.DataFrame(rows).set_index("모델")
+rank_df.round(4)
+
+### 2-1. 관찰
+
+- 현재 순위를 그대로 쓰면 MAE 2.27, ±1 이내 44.1%, 정확히 일치 17.4%다.
+- HistGB(절대오차)가 MAE **1.53**, ±1 이내 **58.5%**, 정확히 일치 **22.7%**, Spearman **0.72**로 가장 좋다.
+- 현재 순위보다 MAE가 0.74줄었다. 순위 자체는 여전히 어렵지만, 현재 순위만 보는 것보다는 낫다.
+
+## 3. 검증 창을 바꿔도 같은가
+
+- 2025 상반기, 2025 하반기, 2026에서 과거로 학습하고 다음 반기를 검증한다.
+- 각 창에서 현재 순위 유지와 HistGB(절대오차)를 비교한다.
+
+# --- cell 5 ---
+folds = [("2025 상반기", "2024-12-29", "2025-06-29"),
+         ("2025 하반기", "2025-06-29", "2025-12-28"),
+         ("2026", "2025-12-28", "2026-12-31")]
+fold_rows = []
+for name, end, vstart in folds:
+    tr_f = (model_df["week"] <= pd.Timestamp(end)).to_numpy()
+    va_f = ((model_df["week"] > pd.Timestamp(end))
+            & (model_df["week"] <= pd.Timestamp(vstart))).to_numpy()
+    mf = HistGradientBoostingRegressor(
+        max_iter=500, learning_rate=0.05, max_leaf_nodes=31,
+        min_samples_leaf=20, loss="absolute_error",
+        random_state=42).fit(X[tr_f], y[tr_f])
+    pf = np.clip(mf.predict(X[va_f]), 1, 10)
+    base = np.clip(X[va_f][:, 0], 1, 10)
+    fold_rows.append({
+        "검증 창": name,
+        "행 수": int(va_f.sum()),
+        "현재 순위 유지 MAE": mean_absolute_error(y[va_f], base),
+        "모델 MAE": mean_absolute_error(y[va_f], pf),
+        "Spearman": pd.Series(y[va_f]).corr(pd.Series(pf), method="spearman"),
+        "±1 이내": float((np.abs(np.rint(pf) - y[va_f]) <= 1).mean()),
+    })
+
+fold_df = pd.DataFrame(fold_rows).set_index("검증 창")
+print(fold_df.round(4).to_string())
+
+fig, ax = plt.subplots(figsize=(7, 4))
+x = np.arange(len(fold_df))
+ax.bar(x - 0.2, fold_df["현재 순위 유지 MAE"], width=0.4,
+       label="현재 순위 유지", color="lightsteelblue")
+ax.bar(x + 0.2, fold_df["모델 MAE"], width=0.4,
+       label="HistGB (절대오차)", color="seagreen")
+ax.set_xticks(x, fold_df.index)
+ax.set_ylim(1.2, 2.4)
+ax.set_ylabel("MAE (낮을수록 좋음)")
+ax.set_title("검증 창별 순위 오차")
+ax.legend(loc="upper right")
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/rank_mae_folds.png", dpi=150)
+plt.show()
+
+### 3-1. 관찰
+
+- 2025 상반기 2.03 → 1.56, 2025 하반기 1.98 → 1.48, 2026 2.27 → 1.53.
+- 세 창 모두 MAE가 0.45~0.74 줄었다. 특정 기간의 우연은 아니다.
+
+## 4. 오차가 어디서 나나
+
+- 실제 다음 주 순위와 예측 순위를 겹쳐 보고, 현재 순위 구간별 MAE를 나눈다.
+
+# --- cell 6 ---
+va = model_df[~tr].copy()
+va["pred"] = pred
+va["err"] = va["pred"] - va["rank_next"]
+va["rank_bin"] = pd.cut(va["weekly_rank"], [0, 3, 6, 10],
+                        labels=["1~3위", "4~6위", "7~10위"])
+
+by_bin = (va.assign(abs_err=va["err"].abs())
+            .groupby("rank_bin", observed=True)["abs_err"]
+            .agg(["count", "mean"])
+            .rename(columns={"count": "행 수", "mean": "MAE"}))
+print(by_bin.round(3).to_string())
+
+fig, axes = plt.subplots(1, 2, figsize=(11, 4.5))
+ax = axes[0]
+ax.scatter(va["rank_next"], va["pred"], alpha=0.25, s=18, color="seagreen")
+ax.plot([1, 10], [1, 10], "--", color="gray", linewidth=1)
+ax.set_xlim(0.5, 10.5)
+ax.set_ylim(0.5, 10.5)
+ax.set_xticks(range(1, 11))
+ax.set_yticks(range(1, 11))
+ax.set_xlabel("실제 다음 주 순위")
+ax.set_ylabel("예측 순위")
+ax.set_title("검증 2026: 실제 vs 예측")
+
+ax = axes[1]
+ax.bar(by_bin.index.astype(str), by_bin["MAE"], color="seagreen", width=0.55)
+for i, v in enumerate(by_bin["MAE"]):
+    ax.text(i, v + 0.03, f"{v:.2f}", ha="center", fontsize=9)
+ax.set_ylim(0, 2.0)
+ax.set_ylabel("MAE")
+ax.set_title("현재 순위 구간별 오차")
+
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/rank_prediction_errors.png", dpi=150)
+plt.show()
+
+### 4-1. 관찰
+
+- 1~3위는 MAE 1.38, 4~6위 1.66, 7~10위 1.70로 위쪽 순위가 조금 더 잘 맞는다.
+- 큰 점프는 놓친다. 예를 들어 8위에서 다음 주 2위로 오른 작품을 5.2위로 예측했다.
+- 순위는 조회수·국가 수만으로 설명되지 않는 주별 변동이 크다. 정확한 순위 하나를 맞히기보다 "대략 어느 구간"으로 읽는 편이 낫다.
+
+## 5. 어떤 변수가 순위를 움직이나
+
+- 검증 2026에서 변수를 하나씩 섞었을 때 MAE가 얼마나 나빠지는지(순열 중요도) 본다.
+
+# --- cell 7 ---
+cum_cols = [f"cum_{lab}" for lab in bundle["cum_labels"][1:]]
+feat_names = v3_num + bundle["dummy_cols"] + cum_cols
+
+pi = permutation_importance(hgb_abs, X[~tr], y[~tr],
+                            scoring="neg_mean_absolute_error",
+                            n_repeats=10, random_state=42, n_jobs=-1)
+imp = pd.Series(pi.importances_mean, index=feat_names).sort_values(ascending=False)
+print("MAE를 가장 크게 흔드는 변수 상위 15:")
+print(imp.head(15).round(4).to_string())
+
+fig, ax = plt.subplots(figsize=(7, 6))
+imp.head(15).sort_values().plot.barh(color="seagreen", ax=ax)
+ax.set_title("HistGB 순위 예측 변수 중요도 (상위 15)")
+ax.set_xlabel("변수를 섞었을 때 MAE 증가")
+plt.tight_layout()
+plt.savefig(ROOT / "reports/figures/rank_prediction_importance.png", dpi=150)
+plt.show()
+
+### 5-1. 관찰
+
+- 이번 주 순위가 압도적이고, 그다음이 조회수와 국가 수다.
+- 전주 국가 수·국가별 중위 순위도 순위 유지 여부와 별개로 다음 주 순위에 정보를 준다.
+- 카테고리 더미는 중요도가 낮다. 순위 예측에서는 장르보다 현재 성과와 국가 분포가 먼저다.
+
+## 6. 마지막 검증 주 예시
+
+- 2026-11-22 → 2026-11-29 순위를 실제와 예측으로 나란히 본다.
+
+# --- cell 8 ---
+last = va[va["week"] == va["week"].max()].sort_values("rank_next")
+last[["show_title", "weekly_rank", "rank_next", "pred"]].head(10).round(2)
+
+## 7. 정리
+
+- 순위 예측은 가능하다. 다만 잔류 확률만큼 깔끔하지 않다. 정확히 맞히는 비율은 22.7%, ±1 이내가 58.5%다.
+- 현재 순위 유지(MAE 2.27)보다 HistGB 절대오차(1.53)가 낫고, 검증 창 3개에서 모두 같은 방향이다.
+- 이 모델은 **다음 주에도 남은 작품의 순위**만 예측한다. 이탈 가능성은 기존 v3 잔류 확률을 따로 봐야 한다.
+- 대시보드에는 "잔류 시 예상 순위"로 참고값을 붙였다. 단정하지 않고, 홍보 후보 정렬은 지금처럼 50% 근접도를 중심으로 둔다.
+- 배치 `src/score_latest`가 이 모델을 읽어 `pred_rank`를 채우고, 대시보드 후보·전체 표와 상세 패널에 '잔류 시 예상 순위'로 보여 준다. 모델 파일이 없으면 순위만 생략한다.
+
+# --- cell 9 ---
+candidate = {
+    "model": hgb_abs,
+    "num_cols": v3_num,
+    "dummy_cols": bundle["dummy_cols"],
+    "cum_bins": bundle["cum_bins"],
+    "cum_labels": bundle["cum_labels"],
+    "fill_values": fill_values,
+    "train_end": pd.Timestamp("2025-12-28"),
+    "version": "rank_hgb",
+}
+model_path = ROOT / "models/rank_hgb.joblib"
+joblib.dump(candidate, model_path)
+print("저장:", model_path.name)
+print("배치 채점과 대시보드가 이 모델을 읽는다. 없으면 순위 예측만 생략한다.")
+
 
 ====================================================================================================
 PART 2. 재사용 모듈·배치·대시보드·스크립트
@@ -1632,16 +1933,30 @@ if __name__ == "__main__":
 from __future__ import annotations
 
 import argparse
+import base64
 import html
 import json
 import re
+import sys
+import urllib.request
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import pandas as pd
 
+from src.store import StoreNotConfigured, read_config
+from src.title_details import api_key as tmdb_api_key
+from src.title_details import details_for, fetch_missing, week_entries
+
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
 REPORTS = ROOT / "reports"
+APP_URL = "https://netflix-top10.streamlit.app"
+POSTER_DIR = ROOT / "assets" / "posters"
+
+# Windows 콘솔(cp949)에서 악센트가 있는 작품명을 출력하다 죽지 않게 한다.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(errors="replace")
 
 # 홍보 검토 순위: 경계 후보 안에서 순위·조회수·국가 수·50% 근접도의 백분위 가중합.
 WEIGHTS = {"rank": 0.30, "views": 0.30, "countries": 0.25, "uncertainty": 0.15}
@@ -1698,8 +2013,9 @@ CSS = """
 :root{--bg:#0B0B0D;--panel:#121216;--input-bg:#121216;--ctrl-bg:#17171C;--line:#26262B;--line-soft:#1B1B20;--ctrl-border:#2A2A30;--focus-border:#4A4A52;--track-bg:#2A2A30;--sort-fg:#D0D2D6;--fg:#F3F3F4;--mut:#9AA0A6;--dim:#858B93;--red:#E50914;--amber:#F5C518;--green:#4CC38A;--red-fg:#FF7A7A;--amber-fg:#F5C518;--green-fg:#6FE0AC;color-scheme:dark}
 :root[data-theme=light]{--bg:#F7F7F8;--panel:#FFFFFF;--input-bg:#FFFFFF;--ctrl-bg:#FFFFFF;--line:#E3E3E7;--line-soft:#EDEDF0;--ctrl-border:#D4D4D9;--focus-border:#9A9AA2;--track-bg:#E4E4E8;--sort-fg:#3A3D42;--fg:#111114;--mut:#5A5F66;--dim:#8A8F96;--red:#E50914;--amber:#C08400;--green:#2E9E68;--red-fg:#B3121B;--amber-fg:#7A5A00;--green-fg:#0F7A46;color-scheme:light}
 *{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none !important}
 body{background:var(--bg);color:var(--fg);font-family:"Noto Sans KR","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}
-.wrap{max-width:1160px;margin:0 auto;padding:28px 24px 48px}
+.wrap{max-width:1160px;margin:0 auto;padding:24px 24px 148px}
 .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);letter-spacing:.02em}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--fg)}
 .logo{width:26px;height:26px;background:var(--red);border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:15px}
@@ -1709,65 +2025,44 @@ body{background:var(--bg);color:var(--fg);font-family:"Noto Sans KR","Malgun Got
 .themebtn{background:none;border:0;color:var(--mut);padding:4px 10px;border-radius:999px;font-size:11.5px;font-family:inherit;cursor:pointer}
 .themebtn:hover{color:var(--fg)}
 .themebtn.active{background:var(--fg);color:var(--bg);font-weight:700}
-.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:28px;margin-top:20px}
-h1{font-size:32px;line-height:1.25;letter-spacing:-.8px;font-weight:800;max-width:600px}
-.hero p{margin-top:8px;color:var(--mut);font-size:14px;line-height:1.6}
-.hero-stats{display:flex;gap:28px;text-align:right}
-.hero-stats b{display:block;font-size:30px;font-weight:800;letter-spacing:-.8px;color:var(--red)}
-.hero-stats span{display:block;margin-top:2px;font-size:12px;color:var(--mut)}
-.summary{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:12px;align-items:stretch}
+.themebtn:focus-visible,.viewbtn:focus-visible,.chipbtn:focus-visible,.pagebtn:focus-visible,.weights summary:focus-visible,.exp-note summary:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-top:16px}
+h1{font-size:30px;line-height:1.25;letter-spacing:-.8px;font-weight:800;max-width:600px}
+.hero p{margin-top:6px;color:var(--mut);font-size:14px;line-height:1.55}
+.guide-stats{display:flex;align-items:flex-start;gap:22px;flex:none;min-width:0;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);white-space:nowrap}
+.guide-stats .stat{display:flex;flex-direction:column;gap:2px}
+.guide-stats span{font-size:11px;color:var(--dim)}
+.guide-stats b{font-size:21px;line-height:1.1;color:var(--red);font-weight:800;font-variant-numeric:tabular-nums}
+.summary{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:14px;align-items:stretch}
 .kpis{display:grid;grid-template-columns:repeat(4,auto);background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .kpi{background:none;border:0;border-left:1px solid var(--line);padding:8px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;font-family:inherit;color:inherit;cursor:pointer;transition:background .15s}
 .kpi:hover{background:var(--ctrl-bg)}
 .kpi:focus-visible{outline:2px solid var(--focus-border);outline-offset:-2px}
 .kpi:first-child{border-left:0}
-.kpi .label{font-size:11.5px;color:var(--mut);white-space:nowrap}
+.kpi .label{font-size:12.5px;color:var(--mut);white-space:nowrap}
 .kpi b{font-size:22px;font-weight:800;letter-spacing:-.6px;line-height:1.1;white-space:nowrap}
 .kpi small{font-size:11.5px;color:var(--dim);margin-left:2px;font-weight:400}
 .bandsec{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
-.bandhead{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;color:var(--mut)}
+.bandhead{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--mut)}
 .bandbar{display:flex;height:6px;border-radius:999px;overflow:hidden;background:var(--line)}
 .bandbar i{display:block;height:100%}
 .bandbar .risk{background:var(--red)}
 .bandbar .edge{background:var(--amber)}
 .bandbar .stable{background:var(--green)}
-.bandnote{margin-top:6px;font-size:11.5px;color:var(--mut);line-height:1.45}
+.bandnote{margin-top:4px;font-size:12.5px;color:var(--mut);line-height:1.5;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.bandnote .sep-dot{color:var(--dim)}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
 .dot.risk{background:var(--red)}
 .dot.edge{background:var(--amber)}
 .dot.stable{background:var(--green)}
-.sortnote{margin:2px 0 10px;font-size:13.5px;font-weight:500;color:var(--sort-fg);line-height:1.6}
+.sortnote{margin:2px 0 10px;font-size:13px;font-weight:500;color:var(--sort-fg);line-height:1.55}
 .viewbar{display:inline-flex;gap:2px;margin-top:14px;border-bottom:1px solid var(--line);max-width:100%;overflow-x:auto}
 .viewbtn{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:6px 12px;font-size:13px;font-family:inherit;color:var(--mut);cursor:pointer;white-space:nowrap}
 .viewbtn:hover{color:var(--fg)}
 .viewbtn.active{color:var(--fg);font-weight:700;border-bottom-color:var(--fg)}
-.guide{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.guide > div{padding:8px 14px;border-left:1px solid var(--line)}
-.guide > div:first-child{border-left:0;padding-left:0}
-.guide span{display:block;font-size:11.5px;color:var(--dim)}
-.guide b{display:block;margin-top:2px;font-size:13.5px;font-weight:600}
 section{margin-top:16px}
 .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:8px}
 h2{font-size:19px;font-weight:700;letter-spacing:-.3px}
-.sec-head .note{font-size:12px;color:var(--mut)}
-table{width:100%;border-collapse:collapse}
-th{font-size:12px;color:var(--dim);font-weight:500;text-align:left;padding:0 8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:9px 8px;border-bottom:1px solid var(--line-soft);font-size:14px;vertical-align:middle}
-td.num{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
-td.title{font-weight:600;line-height:1.3}
-.season{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:4px;font-size:10.5px;font-weight:600;color:var(--mut);background:var(--ctrl-bg);border:1px solid var(--line);vertical-align:1px;white-space:nowrap}
-td.muted{color:var(--mut);font-size:13px}
-.probcell{display:flex;align-items:center;gap:8px;justify-content:flex-end}
-.track{width:80px;height:6px;background:var(--track-bg);border-radius:3px;overflow:hidden;flex:none}
-.track i{display:block;height:100%;border-radius:3px;background:var(--mut)}
-.track i.risk{background:var(--red)}
-.track i.edge{background:var(--amber)}
-.track i.stable{background:var(--green)}
-.probcell b{font-variant-numeric:tabular-nums;font-size:13.5px;min-width:48px;text-align:right}
-.chip{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
-.chip.risk{color:var(--red-fg);background:rgba(229,9,20,.13)}
-.chip.edge{color:var(--amber-fg);background:rgba(245,197,24,.12)}
-.chip.stable{color:var(--green-fg);background:rgba(76,195,138,.12)}
 .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .weights{position:relative}
 .weights summary{list-style:none;cursor:pointer;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);padding:7px 11px;border-radius:8px;font-size:12.5px;font-weight:600;white-space:nowrap;user-select:none}
@@ -1786,33 +2081,219 @@ td.muted{color:var(--mut);font-size:13px}
 .chipbtn.active{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700}
 input,select{background:var(--input-bg);border:1px solid var(--ctrl-border);color:var(--fg);padding:7px 11px;border-radius:8px;font-size:12.5px;font-family:inherit;outline:none}
 option{background:var(--panel);color:var(--fg)}
-#cand-sort{min-width:230px;padding-right:28px}
+#cand-sort{min-width:270px;padding-right:28px}
 input{width:160px}
 input::placeholder{color:var(--dim)}
 input:focus,select:focus{border-color:var(--focus-border)}
 .tblwrap{overflow-x:auto}
-.pager{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;color:var(--mut)}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:var(--dim);font-weight:500;text-align:left;padding:0 8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line-soft);font-size:14px;vertical-align:middle}
+td.num{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
+.rankcell{display:flex;flex-direction:column;gap:2px;line-height:1.15}
+.rank-sub{font-size:10.5px;color:var(--dim);font-weight:500}
+td.title{font-weight:600;line-height:1.3}
+.titlewrap{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.titlebody{min-width:0}
+.titlebody > .title{font-weight:600;line-height:1.3}
+.thumb{width:34px;height:48px;object-fit:contain;border-radius:4px;border:1px solid var(--line);flex:none;background:var(--ctrl-bg);cursor:zoom-in}
+.lightbox{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.84);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+.lightbox img{max-width:min(92vw,900px);max-height:88vh;width:auto;height:auto;border-radius:10px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+.detail-btn{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.detail-btn:hover{text-decoration:underline;text-underline-offset:2px}
+.detail-btn:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px;border-radius:4px}
+#cand-rows tr[data-id],#rows tr[data-title]{cursor:pointer}
+#cand-rows tr[data-id]:hover,#rows tr[data-title]:hover{background:var(--ctrl-bg)}
+.detail-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55)}
+.detail-panel{position:fixed;top:0;right:0;bottom:0;z-index:95;width:min(470px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-18px 0 50px rgba(0,0,0,.35);transform:translateX(102%);transition:transform .22s ease;overflow-y:auto;padding:26px 24px 36px}
+.detail-panel.open{transform:none}
+.detail-close{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:8px;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);font-size:20px;line-height:1;cursor:pointer;font-family:inherit}
+.detail-close:hover{color:var(--fg)}
+.detail-close:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
+.detail-head{display:flex;gap:16px;align-items:flex-start;padding-right:40px}
+.detail-poster{width:124px;flex:none;border-radius:8px;border:1px solid var(--line);display:block;background:var(--ctrl-bg)}
+.detail-kicker{font-size:13px;color:var(--dim);margin-bottom:5px}
+.detail-title{font-size:24px;font-weight:800;line-height:1.3;letter-spacing:-.5px}
+.detail-sub{margin-top:7px;font-size:14px;color:var(--mut);line-height:1.55}
+.detail-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.detail-stat{background:var(--ctrl-bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:2px}
+.detail-stat span{font-size:11.5px;color:var(--dim)}
+.detail-stat b{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.detail-stat b.risk{color:var(--red-fg)}
+.detail-stat b.edge{color:var(--amber-fg)}
+.detail-stat b.stable{color:var(--green-fg)}
+.detail-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.detail-meta .chip{font-size:13px;padding:4px 10px}
+.detail-block{margin-top:20px}
+.detail-block h3{font-size:14px;color:var(--dim);font-weight:600;margin-bottom:7px;letter-spacing:.02em}
+.detail-block p{font-size:15.5px;line-height:1.75;color:var(--fg)}
+.detail-block p strong{font-weight:800;color:var(--fg)}
+.detail-people{display:flex;flex-wrap:wrap;gap:7px}
+.detail-person{font-size:13.5px;padding:5px 11px;border-radius:999px;background:var(--ctrl-bg);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.detail-person.lead{color:var(--fg);font-weight:700;border-color:var(--focus-border)}
+.detail-src{margin-top:22px;font-size:12.5px;color:var(--dim)}
+.detail-src a{color:var(--mut)}
+.detail-empty{font-size:14px;color:var(--mut);line-height:1.6}
+.detail-v1row{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+.detail-v1row b{font-size:30px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.detail-v1row b.risk{color:var(--red-fg)}
+.detail-v1row b.edge{color:var(--amber-fg)}
+.detail-v1row b.stable{color:var(--green-fg)}
+.detail-v1row span{font-size:13px;color:var(--mut)}
+.batch-list{margin-top:14px}
+.batch-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line-soft);font-size:14.5px}
+.batch-item .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.batch-item b{font-size:15px;font-variant-numeric:tabular-nums}
+.batch-item b.risk{color:var(--red-fg)}
+.batch-item b.edge{color:var(--amber-fg)}
+.batch-item b.stable{color:var(--green-fg)}
+.batch-item .chip{font-size:11.5px}
+.season{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:4px;font-size:10.5px;font-weight:600;color:var(--mut);background:var(--ctrl-bg);border:1px solid var(--line);vertical-align:1px;white-space:nowrap}
+.mkt-pill{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:600;color:var(--amber-fg);background:rgba(245,197,24,.12);vertical-align:1px;white-space:nowrap}
+td.muted{color:var(--mut);font-size:13px}
+.probcell{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.track{width:80px;height:6px;background:var(--track-bg);border-radius:3px;overflow:hidden;flex:none}
+.track i{display:block;height:100%;border-radius:3px;background:var(--mut)}
+.track i.risk{background:var(--red)}
+.track i.edge{background:var(--amber)}
+.track i.stable{background:var(--green)}
+.probcell b{font-variant-numeric:tabular-nums;font-size:13.5px;min-width:48px;text-align:right}
+.chip{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.chip.risk{color:var(--red-fg);background:rgba(229,9,20,.13)}
+.chip.edge{color:var(--amber-fg);background:rgba(245,197,24,.12)}
+.chip.stable{color:var(--green-fg);background:rgba(76,195,138,.12)}
+.pager{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;color:var(--mut)}
 .pager .pages{display:flex;gap:6px}
 .pagebtn{min-width:30px;height:30px;padding:0 9px;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);border-radius:8px;font-size:12.5px;font-family:inherit;font-variant-numeric:tabular-nums;cursor:pointer}
 .pagebtn:hover:not(:disabled){color:var(--fg)}
 .pagebtn.active{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700}
 .pagebtn:disabled{opacity:.35;cursor:default}
+#sec-all th{font-size:13px}
+#sec-all td{font-size:15px}
+#sec-all td.muted{font-size:14px}
+#sec-all .probcell b{font-size:14.5px}
+#sec-all .chip{font-size:12.5px}
+#sec-all .chipbtn{font-size:13px;padding:7px 12px}
+#sec-all input,#sec-all select{font-size:13px}
+#sec-all .pager{font-size:13px}
+#sec-all .pagebtn{font-size:13px;min-width:32px;height:32px}
+#sec-cand th{font-size:13px}
+#sec-cand td{font-size:14.5px}
+#sec-cand td.muted{font-size:13.5px}
+#sec-cand .probcell b{font-size:14px}
+#sec-cand .sortnote{font-size:14px}
+#sec-cand select,#sec-cand .weights summary{font-size:13px}
+#sec-cand .pick-summary{font-size:13px}
+#sec-cand .pick-reset{font-size:12px}
+#sec-cand .pick-btn{font-size:13px}
+#sec-cand .factor{font-size:13px}
+#sec-cand .cand-notes-lead{font-size:13.5px}
 .empty{padding:28px;text-align:center;color:var(--dim);font-size:13px}
+.weekmeta{margin:0 0 12px;font-size:13px;color:var(--mut)}
+.weekmeta b{color:var(--fg);font-variant-numeric:tabular-nums}
 .factors{display:flex;flex-wrap:wrap;gap:5px}
 .factor{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:6px;font-size:11.5px;white-space:nowrap}
 .factor.up{color:var(--green-fg);background:rgba(76,195,138,.10)}
 .factor.down{color:var(--red-fg);background:rgba(229,9,20,.10)}
 .factor b{font-weight:700;font-variant-numeric:tabular-nums}
+.pick-summary{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--mut);white-space:nowrap}
+.pick-summary b{color:var(--fg);font-variant-numeric:tabular-nums}
+.pick-reset{background:none;border:0;color:var(--dim);font-size:11.5px;font-family:inherit;cursor:pointer;padding:0 2px;text-decoration:underline}
+.pick-reset:hover{color:var(--fg)}
+.pick-all{background:none;border:0;color:var(--dim);font-size:11.5px;font-family:inherit;cursor:pointer;padding:0 2px;text-decoration:underline}
+.pick-all:hover{color:var(--fg)}
+.pick-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.pick-btn:hover{color:var(--fg);border-color:var(--focus-border)}
+.pick-btn:focus-visible,.pick-reset:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
+.pick-box{width:13px;height:13px;border-radius:3px;border:1.5px solid var(--dim);display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:10px;line-height:1}
+.pick-btn[aria-pressed="true"]{background:rgba(245,197,24,.14);border-color:var(--amber);color:var(--amber-fg)}
+.pickcell{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.st-link{background:none;border:0;padding:0;font:inherit;font-size:12.5px;font-weight:600;color:var(--amber-fg);text-decoration:none;border-bottom:1px solid currentColor;white-space:nowrap;cursor:pointer}
+.st-link:hover{color:var(--fg)}
+.pick-btn[aria-pressed="true"] .pick-box{background:var(--amber);border-color:var(--amber);color:#111}
+.pick-btn[aria-pressed="true"] .pick-box::after{content:"✓";font-weight:900}
+#cand-rows tr.is-picked{background:rgba(245,197,24,.04)}
+.cand-notes{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.cand-notes-lead{font-size:13px;color:var(--mut);line-height:1.5}
+.exp-note{font-size:12.5px;color:var(--mut)}
+.exp-note summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--sort-fg);font-weight:600;list-style:none;user-select:none}
+.exp-note summary::-webkit-details-marker{display:none}
+.exp-note summary::after{content:"▾";font-size:10px;color:var(--dim)}
+.exp-note[open] summary::after{content:"▴"}
+.exp-note-body{margin-top:6px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut);line-height:1.55}
 .foot{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);line-height:1.7}
 .foot a{color:var(--mut)}
+.top{font-size:13px}
+.logo{font-size:16px}
+.themebtn{font-size:12.5px}
+h1{font-size:32px}
+.hero p{font-size:15px}
+.guide-stats span{font-size:12px}
+.guide-stats b{font-size:23px}
+.kpi .label{font-size:13.5px}
+.kpi b{font-size:24px}
+.kpi small{font-size:12.5px}
+.bandhead{font-size:13.5px}
+.bandnote{font-size:13.5px}
+.sortnote{font-size:14px}
+.viewbtn{font-size:14px}
+h2{font-size:21px}
+.weights summary{font-size:13.5px}
+.weightbox .weighthead{font-size:12.5px}
+.weightbox .wrow{font-size:13.5px}
+.weightbox p{font-size:12.5px}
+.chipbtn{font-size:13px}
+input,select{font-size:13.5px}
+th{font-size:13px}
+td{font-size:15px}
+.rank-sub{font-size:11.5px}
+.season{font-size:11.5px}
+.mkt-pill{font-size:12px}
+td.muted{font-size:14px}
+.probcell b{font-size:14.5px}
+.chip{font-size:12.5px}
+.pager{font-size:13.5px}
+.pagebtn{font-size:13.5px}
+.empty{font-size:14px}
+.factor{font-size:12.5px}
+.pick-summary{font-size:13px}
+.pick-reset{font-size:12.5px}
+.pick-all{font-size:12.5px}
+.pick-btn{font-size:13px}
+.pick-box{width:14px;height:14px;font-size:11px}
+.cand-notes-lead{font-size:14px}
+.exp-note{font-size:13.5px}
+.exp-note-body{font-size:13.5px}
+.foot{font-size:13px}
+#sec-all th{font-size:14px}
+#sec-all td{font-size:16px}
+#sec-all td.muted{font-size:15px}
+#sec-all .probcell b{font-size:15.5px}
+#sec-all .chip{font-size:13.5px}
+#sec-all .chipbtn{font-size:14px}
+#sec-all input,#sec-all select{font-size:14px}
+#sec-all .pager{font-size:14px}
+#sec-all .pagebtn{font-size:14px;min-width:34px;height:34px}
+#sec-cand th{font-size:14px}
+#sec-cand td{font-size:15.5px}
+#sec-cand td.muted{font-size:14px}
+#sec-cand .probcell b{font-size:15px}
+#sec-cand .sortnote{font-size:15px}
+#sec-cand select,#sec-cand .weights summary{font-size:14px}
+#sec-cand .pick-summary{font-size:14px}
+#sec-cand .pick-reset{font-size:13px}
+#sec-cand .pick-all{font-size:13px}
+#sec-cand .pick-btn{font-size:14px}
+#sec-cand .factor{font-size:13.5px}
+#sec-cand .cand-notes-lead{font-size:14.5px}
 @media (max-width:900px){
  .wrap{padding:14px 14px 28px}
  .top{flex-direction:column;align-items:flex-start;gap:6px;font-size:11px}
  .hero{flex-direction:column;align-items:flex-start;gap:12px;margin-top:14px;width:100%;max-width:100%}
  .hero > div{width:100%;max-width:100%;min-width:0}
- .hero-stats{text-align:left;gap:20px}
- .hero-stats b{font-size:26px}
+ .guide-stats{width:100%;justify-content:space-between;white-space:normal;flex-wrap:wrap}
  .summary{grid-template-columns:1fr}
+ .bandnote .sep-dot{display:none}
  .kpis{grid-template-columns:repeat(2,1fr)}
  .kpi{padding:8px 10px}
  .kpi:nth-child(3){border-left:0}
@@ -1825,24 +2306,23 @@ input:focus,select:focus{border-color:var(--focus-border)}
  .weights{width:100%}
  .weightbox{position:static;width:100%;margin-top:6px;box-shadow:none}
  input{flex:1;min-width:120px}
- .guide{grid-template-columns:1fr}
- .guide > div{border-left:0;padding:8px 0}
- .guide > div + div{border-top:1px solid var(--line)}
  .tblwrap{overflow-x:visible}
  table,thead,tbody,tr,td{display:block;width:100%}
  thead{display:none}
  tbody tr{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
  tbody td{border-bottom:0;padding:3px 0}
- #cand-rows tr{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center}
- #cand-rows td:nth-child(1){grid-column:1;grid-row:1;font-size:12px}
- #cand-rows td:nth-child(2){grid-column:2 / -1;grid-row:1}
+ #cand-rows tr{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:start}
+ #cand-rows td:nth-child(1){grid-column:1;grid-row:1;font-size:12px;padding-top:2px}
+ #cand-rows td:nth-child(2){grid-column:2;grid-row:1}
+ #cand-rows td:nth-child(7){grid-column:3;grid-row:1;width:auto;justify-self:end;padding-top:0}
  #cand-rows td:nth-child(3){grid-column:1 / -1;grid-row:2;padding-top:6px}
  #cand-rows td:nth-child(3) .probcell{justify-content:flex-start}
  #cand-rows td:nth-child(3) .track{flex:1;max-width:none}
  #cand-rows td:nth-child(3) b{min-width:auto}
  #cand-rows td:nth-child(4){grid-column:1 / -1;grid-row:3;padding-top:6px}
- #cand-rows td:nth-child(5){grid-column:1 / -1;grid-row:4}
- #cand-rows td:nth-child(6){grid-column:1 / -1;grid-row:5;padding-top:6px}
+ #cand-rows td:nth-child(5){grid-column:1 / -1;grid-row:4;padding-top:4px}
+ #cand-rows td:nth-child(6){grid-column:1 / -1;grid-row:5;padding-top:4px}
+ #cand-rows td[data-label]::before{content:attr(data-label);display:block;font-size:11px;font-weight:600;color:var(--dim);margin-bottom:4px}
  #rows tr{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
  #rows td:nth-child(1){order:1;width:auto}
  #rows td:nth-child(2){order:2;flex:1;min-width:0}
@@ -1850,6 +2330,8 @@ input:focus,select:focus{border-color:var(--focus-border)}
  #rows td:nth-child(4),#rows td:nth-child(5),#rows td:nth-child(6){order:4;width:auto;font-size:12px}
  #rows td:nth-child(4)::after{content:"위"}
  #rows td:nth-child(6)::before{content:"조회 "}
+ #rows td:nth-child(8){order:4;width:auto;font-size:12px}
+ #rows td:nth-child(8)::before{content:"잔류 시 예상 "}
  #rows td:nth-child(7){order:5;flex:0 0 100%;padding-top:4px}
  #rows td:nth-child(7) .probcell{justify-content:flex-start}
  #rows td:nth-child(7) .track{flex:1;max-width:none}
@@ -1861,6 +2343,7 @@ JS = """
 const CAT_ORDER = {"Films (English)":0,"Films (Non-English)":1,"TV (English)":2,"TV (Non-English)":3};
 const BAND_CLASS = {"위험":"risk","경계":"edge","안정":"stable"};
 const BAND_LABEL = {"위험":"위험","경계":"후보","안정":"안정"};
+const COUNTRY_KO = {"US":"미국","GB":"영국","KR":"한국","JP":"일본","FR":"프랑스","DE":"독일","ES":"스페인","IT":"이탈리아","SE":"스웨덴","NO":"노르웨이","DK":"덴마크","NL":"네덜란드","BE":"벨기에","CA":"캐나다","AU":"호주","IN":"인도","BR":"브라질","MX":"멕시코","CO":"콜롬비아","PL":"폴란드","AR":"아르헨티나","TR":"튀르키예","TH":"태국","PH":"필리핀","ID":"인도네시아","CN":"중국","TW":"대만","HK":"홍콩","SG":"싱가포르","MY":"말레이시아","IL":"이스라엘","IE":"아일랜드","AT":"오스트리아","CH":"스위스","FI":"핀란드","PT":"포르투갈","GR":"그리스","RU":"러시아","UA":"우크라이나","CZ":"체코","HU":"헝가리","RO":"루마니아","ZA":"남아프리카공화국","NG":"나이지리아","EG":"이집트","SA":"사우디아라비아","AE":"아랍에미리트","NZ":"뉴질랜드","CL":"칠레","PE":"페루","VE":"베네수엘라","CU":"쿠바","PR":"푸에르토리코"};
 const state = {band:"all", q:"", sort:"default", page:1};
 const PAGE_SIZE = 10;
 const tbody = document.getElementById("rows");
@@ -1869,6 +2352,10 @@ const pager = document.getElementById("pager");
 const qInput = document.getElementById("q");
 const secCand = document.getElementById("sec-cand");
 const secAll = document.getElementById("sec-all");
+const secWeek = document.getElementById("sec-week");
+const weekPick = document.getElementById("week-pick");
+const weekRows = document.getElementById("week-rows");
+const weekMeta = document.getElementById("week-meta");
 const viewBtns = document.querySelectorAll(".viewbtn");
 
 const themeBtns = document.querySelectorAll(".themebtn");
@@ -1893,6 +2380,9 @@ applyTheme(themePref());
 function esc(s){
   return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 }
+function escA(s){
+  return esc(s).replace(/"/g,"&quot;");
+}
 function fmtViews(v){
   return Math.round(v/10000).toLocaleString("ko-KR") + "만";
 }
@@ -1916,14 +2406,15 @@ function render(){
 
   tbody.innerHTML = view.map(r => {
     const cls = BAND_CLASS[r.band];
-    return `<tr>
+    return `<tr data-title="${escA(r.title)}" data-category="${escA(r.category)}">
       <td><span class="chip ${cls}">${BAND_LABEL[r.band]}</span></td>
-      <td class="title">${esc(r.title)}${r.season ? ` <span class="season">${esc(r.season)}</span>` : ""}</td>
+      <td class="title"><div class="titlewrap">${r.poster ? `<img class="thumb" src="${r.poster}" data-full="${r.full}" alt="${esc(r.title)} 포스터" loading="lazy">` : ""}<div class="titlebody"><button type="button" class="title detail-btn" data-detail-title="${escA(r.title)}" data-detail-category="${escA(r.category)}" title="출연진·줄거리 보기">${esc(r.title)}${r.season ? ` <span class="season">${esc(r.season)}</span>` : ""}</button></div></div></td>
       <td class="muted">${esc(r.cat_label || r.category)}</td>
       <td class="num">${r.rank}</td>
       <td class="num">${r.countries}개국</td>
       <td class="num">${fmtViews(r.views)}</td>
       <td><div class="probcell"><div class="track"><i class="${cls}" style="width:${(r.prob*100).toFixed(1)}%"></i></div><b>${(r.prob*100).toFixed(1)}%</b></div></td>
+      <td class="num" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 평균 오차 약 1.5위">${r.pred_rank == null ? "-" : "≈" + Math.round(r.pred_rank) + "위"}</td>
     </tr>`;
   }).join("");
   empty.hidden = list.length > 0;
@@ -1945,6 +2436,25 @@ pager.addEventListener("click", e => {
   state.page = Number(btn.dataset.page);
   render();
 });
+function renderWeek(){
+  const rows = HISTORY[weekPick.value] || [];
+  const counts = {"위험":0, "경계":0, "안정":0};
+  rows.forEach(r => { if (counts[r.band] !== undefined) counts[r.band]++; });
+  weekMeta.innerHTML = `<b>${weekPick.value}</b> 주 · 작품 ${rows.length}개 · 위험 ${counts["위험"]} · 후보 ${counts["경계"]} · 안정 ${counts["안정"]}`;
+  weekRows.innerHTML = rows.map(r => {
+    const cls = BAND_CLASS[r.band];
+    return `<tr>
+      <td><span class="chip ${cls}">${BAND_LABEL[r.band]}</span></td>
+      <td class="title"><div class="titlewrap"><div class="titlebody">${esc(r.title)}${r.season ? ` <span class="season">${esc(r.season)}</span>` : ""}</div></div></td>
+      <td class="muted">${esc(r.cat)}</td>
+      <td class="num">${r.rank}</td>
+      <td class="num">${r.countries}개국</td>
+      <td class="num">${fmtViews(r.views)}</td>
+      <td><div class="probcell"><div class="track"><i class="${cls}" style="width:${(r.prob*100).toFixed(1)}%"></i></div><b>${(r.prob*100).toFixed(1)}%</b></div></td>
+    </tr>`;
+  }).join("");
+}
+weekPick.addEventListener("change", renderWeek);
 const chipBtns = document.querySelectorAll(".chipbtn");
 function setBand(band){
   chipBtns.forEach(b => b.classList.toggle("active", b.dataset.band === band));
@@ -1970,25 +2480,42 @@ function setView(v){
     b.classList.toggle("active", on);
     b.setAttribute("aria-selected", on ? "true" : "false");
   });
-  secCand.hidden = v === "all";
-  secAll.hidden = v === "cand";
+  secCand.hidden = !(v === "both" || v === "cand");
+  secAll.hidden = !(v === "both" || v === "all");
+  secWeek.hidden = v !== "week";
+}
+function scrollToSection(el){
+  if (!el) return;
+  const top = el.getBoundingClientRect().top + window.scrollY - 12;
+  window.scrollTo({top: Math.max(0, top), behavior: "auto"});
 }
 function clearSearch(){
   state.q = "";
   if (qInput) qInput.value = "";
 }
 viewBtns.forEach(b => b.addEventListener("click", () => {
-  if (b.dataset.view === "all") {
-    clearSearch();
-    setBand("all");
+  if (b.classList.contains("active")) {
+    setView("both");
+    return;
   }
-  setView(b.dataset.view);
+  const v = b.dataset.view;
+  setView(v);
+  if (v === "cand") scrollToSection(secCand);
+  else if (v === "all") scrollToSection(secAll);
+  else if (v === "week") scrollToSection(secWeek);
 }));
 document.querySelectorAll(".kpi[data-kpi-band]").forEach(btn => {
   btn.addEventListener("click", () => {
+    const band = btn.dataset.kpiBand;
+    if (band === "경계") {
+      setView("cand");
+      scrollToSection(secCand);
+      return;
+    }
     clearSearch();
-    setBand(btn.dataset.kpiBand);
+    setBand(band);
     setView("all");
+    scrollToSection(secAll);
   });
 });
 
@@ -2007,7 +2534,17 @@ candSort.addEventListener("change", () => {
     if (key === "countries-desc") return Number(b.dataset.countries) - Number(a.dataset.countries);
     return 0;
   });
-  rows.forEach(r => candBody.appendChild(r));
+  const isBase = key === "ab-asc";
+  const isMkt = key === "mkt-desc";
+  rows.forEach((r, idx) => {
+    const cur = r.querySelector(".rank-cur");
+    const sub = r.querySelector(".rank-sub");
+    const mktPill = r.querySelector(".mkt-pill");
+    if (cur) cur.textContent = String(idx + 1).padStart(2, "0");
+    if (sub) sub.hidden = isBase;
+    if (mktPill) mktPill.hidden = !isMkt;
+    candBody.appendChild(r);
+  });
 });
 
 const weights = document.querySelector(".weights");
@@ -2020,8 +2557,434 @@ if (weights) {
   });
 }
 
-setView("cand");
+const APP_URL = "__APP_URL__";
+const API_URL = "https://netflix-top10-api.vercel.app";
+const PICKS_CFG = __PICKS_CFG__;
+const PICK_KEY = "dashboard-picks-__WEEK__";
+const pickCountEl = document.getElementById("pick-count");
+const pickResetEl = document.getElementById("pick-reset");
+const pickAllEl = document.getElementById("pick-all");
+function loadPicks(){
+  try {
+    const raw = localStorage.getItem(PICK_KEY);
+    return raw ? new Set(JSON.parse(raw)) : new Set();
+  } catch(e) { return new Set(); }
+}
+function savePicks(set){
+  try { localStorage.setItem(PICK_KEY, JSON.stringify(Array.from(set))); } catch(e) {}
+}
+const picks = loadPicks();
+function pickKey(tr){
+  return (tr.dataset.title || "") + "\u0000" + (tr.dataset.category || "");
+}
+function dbOn(){
+  return Boolean(PICKS_CFG.url && PICKS_CFG.key);
+}
+function dbHeaders(extra){
+  return Object.assign({
+    "apikey": PICKS_CFG.key,
+    "Authorization": "Bearer " + PICKS_CFG.key,
+    "Content-Type": "application/json"
+  }, extra || {});
+}
+function dbUrl(path){
+  return PICKS_CFG.url.replace(/\\/$/, "") + path;
+}
+function pickUser(){
+  try { return localStorage.getItem("dashboard-user") || "dashboard"; } catch(e) { return "dashboard"; }
+}
+async function dbFetchPicks(){
+  const q = dbUrl("/rest/v1/promo_picks?week=eq." + encodeURIComponent(PICKS_CFG.week) + "&select=show_title,category");
+  const res = await fetch(q, {headers: dbHeaders()});
+  if (!res.ok) throw new Error("pick fetch " + res.status);
+  const rows = await res.json();
+  return new Set(rows.map(r => String(r.show_title || "") + "\u0000" + String(r.category || "")));
+}
+async function dbAdd(tr){
+  const body = [{
+    week: PICKS_CFG.week,
+    show_title: tr.dataset.title || "",
+    category: tr.dataset.category || "",
+    season_title: tr.dataset.season || null,
+    selected_by: pickUser()
+  }];
+  const res = await fetch(dbUrl("/rest/v1/promo_picks"), {
+    method: "POST",
+    headers: dbHeaders({"Prefer": "resolution=ignore-duplicates,return=minimal"}),
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error("pick add " + res.status);
+}
+async function dbRemove(tr){
+  const q = dbUrl("/rest/v1/promo_picks?week=eq." + encodeURIComponent(PICKS_CFG.week)
+    + "&show_title=eq." + encodeURIComponent(tr.dataset.title || "")
+    + "&category=eq." + encodeURIComponent(tr.dataset.category || ""));
+  const res = await fetch(q, {
+    method: "DELETE",
+    headers: dbHeaders({"Prefer": "return=minimal"})
+  });
+  if (!res.ok) throw new Error("pick remove " + res.status);
+}
+async function dbClear(){
+  const res = await fetch(dbUrl("/rest/v1/promo_picks?week=eq." + encodeURIComponent(PICKS_CFG.week)), {
+    method: "DELETE",
+    headers: dbHeaders({"Prefer": "return=minimal"})
+  });
+  if (!res.ok) throw new Error("pick clear " + res.status);
+}
+function syncPick(tr, on){
+  if (!dbOn()) return;
+  const job = on ? dbAdd(tr) : dbRemove(tr);
+  job.catch(e => console.warn(e));
+}
+function syncPicks(){
+  const rows = candBody.querySelectorAll("tr[data-id]");
+  rows.forEach(tr => {
+    const on = picks.has(tr.dataset.id);
+    tr.classList.toggle("is-picked", on);
+    const btn = tr.querySelector(".pick-btn");
+    const txt = tr.querySelector(".pick-txt");
+    if (btn) btn.setAttribute("aria-pressed", on ? "true" : "false");
+    if (txt) txt.textContent = on ? "선정됨" : "선택";
+  });
+  if (pickCountEl) pickCountEl.textContent = String(picks.size);
+  if (pickResetEl) pickResetEl.hidden = picks.size === 0;
+  const allIds = Array.from(candBody.querySelectorAll("tr[data-id]")).map(tr => tr.dataset.id);
+  if (pickAllEl) {
+    pickAllEl.hidden = allIds.length === 0;
+    pickAllEl.textContent = allIds.length && picks.size === allIds.length ? "전체 해제" : "전체 선택";
+  }
+  const bulk = document.getElementById("st-bulk");
+  if (bulk) bulk.hidden = picks.size === 0;
+}
+function pickedItems(){
+  return Array.from(candBody.querySelectorAll("tr[data-id]"))
+    .filter(tr => picks.has(tr.dataset.id))
+    .map(tr => ({
+      title: tr.dataset.title || "",
+      category: tr.dataset.category || "",
+      rank: Number(tr.dataset.rank),
+      views: Number(tr.dataset.views),
+      countries: Number(tr.dataset.countries),
+    }));
+}
+async function loadSharedPicks(){
+  if (!dbOn()) return;
+  try {
+    const shared = await dbFetchPicks();
+    const all = Array.from(candBody.querySelectorAll("tr[data-id]"));
+    if (!shared.size && picks.size) {
+      await Promise.all(all.filter(tr => picks.has(tr.dataset.id)).map(dbAdd));
+      return;
+    }
+    picks.clear();
+    all.forEach(tr => { if (shared.has(pickKey(tr))) picks.add(tr.dataset.id); });
+    savePicks(picks);
+    syncPicks();
+  } catch(e) { console.warn(e); }
+}
+candBody.addEventListener("click", e => {
+  const btn = e.target.closest(".pick-btn");
+  if (!btn) return;
+  const tr = btn.closest("tr[data-id]");
+  if (!tr) return;
+  const id = tr.dataset.id;
+  const on = !picks.has(id);
+  if (on) picks.add(id);
+  else picks.delete(id);
+  savePicks(picks);
+  syncPicks();
+  syncPick(tr, on);
+});
+if (pickResetEl) {
+  pickResetEl.addEventListener("click", () => {
+    picks.clear();
+    savePicks(picks);
+    syncPicks();
+    if (dbOn()) dbClear().catch(e => console.warn(e));
+  });
+}
+if (pickAllEl) {
+  pickAllEl.addEventListener("click", () => {
+    const all = Array.from(candBody.querySelectorAll("tr[data-id]"));
+    const allIds = all.map(tr => tr.dataset.id);
+    if (!allIds.length) return;
+    const clear = picks.size === allIds.length;
+    picks.clear();
+    if (!clear) allIds.forEach(id => picks.add(id));
+    savePicks(picks);
+    syncPicks();
+    if (dbOn()) {
+      dbClear()
+        .then(() => clear ? null : Promise.all(all.map(dbAdd)))
+        .catch(e => console.warn(e));
+    }
+  });
+}
+syncPicks();
+loadSharedPicks();
+
+const bulkBtn = document.getElementById("st-bulk");
+if (bulkBtn) {
+  bulkBtn.addEventListener("click", () => {
+    const items = pickedItems();
+    if (items.length) openBatch(items, bulkBtn);
+  });
+}
+
+const lightbox = document.getElementById("lightbox");
+const lightboxImg = document.getElementById("lightbox-img");
+function showPoster(src, alt){
+  if (!src) return;
+  lightboxImg.src = src;
+  lightboxImg.alt = alt || "포스터";
+  lightbox.hidden = false;
+}
+function hidePoster(){
+  lightbox.hidden = true;
+  lightboxImg.removeAttribute("src");
+}
+document.addEventListener("click", e => {
+  const img = e.target.closest("img.thumb");
+  if (img) {
+    e.preventDefault();
+    showPoster(img.dataset.full || img.src, img.alt);
+    return;
+  }
+  if (e.target.closest(".lightbox")) hidePoster();
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (!lightbox.hidden) hidePoster();
+  else closeDetail();
+});
+
+const detailPanel = document.getElementById("detail-panel");
+const detailBackdrop = document.getElementById("detail-backdrop");
+const detailBody = document.getElementById("detail-body");
+const detailCloseBtn = document.getElementById("detail-close");
+const pageWrap = document.querySelector(".wrap");
+const hoverCapable = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+let detailFallback = null;
+let detailReturnFocus = null;
+let detailPinned = false;
+let hoverOpenTimer = null;
+let hoverCloseTimer = null;
+let hoverOpenKey = null;
+function personChips(list, lead = 0){
+  if (!list || !list.length) return '<span class="detail-empty">정보 없음</span>';
+  return list.map((n, i) =>
+    `<span class="detail-person${i < lead ? " lead" : ""}">${esc(n)}</span>`).join("");
+}
+function overviewHtml(text){
+  if (!text) return '<span class="detail-empty">줄거리 정보가 없습니다.</span>';
+  const m = text.match(/^(.+?[.!?。！？])\\s*/s);
+  const head = m ? m[1] : text;
+  const rest = m ? text.slice(m[0].length) : "";
+  return `<strong>${esc(head)}</strong>${rest ? " " + esc(rest) : ""}`;
+}
+function countryNames(list){
+  return (list || []).map(c => COUNTRY_KO[c]).filter(Boolean).join(", ");
+}
+function openDetail(title, category, trigger, pinned = true){
+  if (!title) return;
+  const d = DETAILS[title + "||" + category];
+  const row = ROWS.find(r => r.title === title && r.category === category);
+  const country = d ? countryNames(d.country) : "";
+  let html = "";
+  if (d) {
+    const bits = [];
+    if (d.name && d.name !== title) bits.push(esc(d.name));
+    if (d.year) bits.push(esc(d.year));
+    if (d.media === "movie" && d.runtime) bits.push(esc(d.runtime) + "분");
+    if (d.media === "tv" && d.seasons) bits.push("시즌 " + esc(d.seasons));
+    (d.genres || []).forEach(g => bits.push(esc(g)));
+    html += `<div class="detail-head">${d.poster ? `<img class="detail-poster" src="${escA(d.poster)}" alt="${escA(title)} 포스터" loading="lazy">` : ""}<div><div class="detail-kicker">${d.media === "movie" ? "영화" : "시리즈"}${country ? " · " + esc(country) : ""}</div><h2 class="detail-title" id="detail-title">${esc(title)}</h2>${bits.length ? `<div class="detail-sub">${bits.join(" · ")}</div>` : ""}</div></div>`;
+  } else {
+    html += `<div class="detail-head"><div><div class="detail-kicker">작품 정보</div><h2 class="detail-title" id="detail-title">${esc(title)}</h2><div class="detail-sub">${esc(category || "")}</div></div></div>`;
+  }
+  if (row) {
+    html += `<div class="detail-stats">`
+      + `<div class="detail-stat"><span>주간 채점 확률</span><b class="${BAND_CLASS[row.band]}">${(row.prob * 100).toFixed(1)}%</b></div>`
+      + `<div class="detail-stat"><span>Top 10 순위</span><b>${row.rank}위</b></div>`
+      + `<div class="detail-stat"><span>Top 10 국가</span><b>${row.countries}개국</b></div>`
+      + `</div>`
+      + `<div class="detail-meta"><span class="chip ${BAND_CLASS[row.band]}">${BAND_LABEL[row.band]}</span>`
+      + `<span class="detail-person">${esc(row.cat_label || row.category)}</span>`
+      + `<span class="detail-person">이번 주 조회수 ${fmtViews(row.views)}</span></div>`;
+    if (row.pred_rank != null) {
+      html += `<div class="detail-block"><h3>잔류 시 예상 순위</h3>`
+        + `<div class="detail-v1row"><b>${row.pred_rank.toFixed(1)}위</b><span>다음 주 · 참고</span></div>`
+        + `<p class="detail-empty">다음 주에도 Top 10에 남았을 때의 예상 순위입니다. 이탈 가능성은 위 주간 채점 확률을 보세요. 검증 2026 평균 오차는 약 1.5위입니다.</p></div>`;
+    }
+    html += `<div class="detail-block" id="detail-v1"><h3>v1 로지스틱 계산</h3><p class="detail-empty">계산 중…</p></div>`;
+  }
+  if (d) {
+    html += `<div class="detail-block"><h3>출연</h3><div class="detail-people">${personChips(d.cast, 2)}</div></div>`;
+    html += `<div class="detail-block"><h3>${d.media === "movie" ? "감독" : "연출"}</h3><div class="detail-people">${personChips(d.director)}</div></div>`;
+    html += `<div class="detail-block"><h3>줄거리</h3><p>${overviewHtml(d.overview)}</p></div>`;
+    html += `<div class="detail-src">출처: TMDB · <a href="${escA(d.tmdb_url)}" target="_blank" rel="noopener">상세 페이지</a></div>`;
+  } else {
+    html += `<div class="detail-block"><p class="detail-empty">출연진·줄거리 정보가 아직 없습니다. TMDB_API_KEY를 넣고 다시 생성하면 채워집니다.</p></div>`;
+  }
+  detailBody.innerHTML = html;
+  detailPanel.dataset.key = title + "||" + category;
+  showPanel(trigger, pinned);
+  if (row) fetchV1(row, detailPanel.dataset.key);
+}
+function showPanel(trigger, pinned){
+  detailPinned = pinned;
+  detailReturnFocus = pinned ? (trigger || document.activeElement) : null;
+  detailPanel.hidden = false;
+  detailBackdrop.hidden = !pinned;
+  if (pinned) {
+    if (pageWrap) pageWrap.inert = true;
+    document.body.style.overflow = "hidden";
+  }
+  requestAnimationFrame(() => detailPanel.classList.add("open"));
+  if (pinned) detailCloseBtn.focus();
+}
+const v1Cache = new Map();
+function bandInfo(prob){
+  if (prob < 0.3) return {label: "위험", cls: "risk"};
+  if (prob < 0.7) return {label: "경계", cls: "edge"};
+  return {label: "안정", cls: "stable"};
+}
+function v1Key(row){
+  return [row.title, row.category, row.rank, row.views, row.countries].join("|");
+}
+async function fetchV1(row, key){
+  const box = document.getElementById("detail-v1");
+  if (!box) return;
+  const ck = v1Key(row);
+  let result = v1Cache.get(ck);
+  if (!result) {
+    try {
+      const url = `${API_URL}/api/predict?rank=${row.rank}&views=${Math.round(row.views)}`
+        + `&countries=${row.countries}&category=${encodeURIComponent(row.category)}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      result = await res.json();
+      v1Cache.set(ck, result);
+    } catch (e) {
+      if (detailPanel.dataset.key === key) {
+        box.innerHTML = '<h3>v1 로지스틱 계산</h3><p class="detail-empty">서버에 연결하지 못해 계산할 수 없습니다.</p>';
+      }
+      return;
+    }
+  }
+  if (detailPanel.dataset.key !== key) return;
+  const b = bandInfo(result.prob);
+  box.innerHTML = `<h3>v1 로지스틱 계산</h3><div class="detail-v1row"><b class="${b.cls}">${(result.prob * 100).toFixed(1)}%</b><span>${b.label} · 서버 API</span></div><p class="detail-empty">전주 이력 없이 계산하는 v1 기준입니다. 위 주간 채점(v3) 확률과 다를 수 있습니다.</p>`;
+}
+async function openBatch(items, trigger){
+  detailPanel.dataset.key = "batch";
+  detailBody.innerHTML = `<div class="detail-kicker">v1 로지스틱 · 서버 계산</div><h2 class="detail-title" id="detail-title">선정 ${items.length}개 확률</h2><div class="detail-sub">대시보드에서 선정한 작품을 API로 다시 계산했습니다.</div><div class="batch-list" id="batch-list"><p class="detail-empty">계산 중…</p></div>`;
+  showPanel(trigger, true);
+  try {
+    const res = await fetch(API_URL + "/api/predict", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({items}),
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (detailPanel.dataset.key !== "batch") return;
+    const list = document.getElementById("batch-list");
+    list.innerHTML = (data.results || []).map(r => {
+      const b = bandInfo(r.prob);
+      return `<div class="batch-item"><span class="t">${esc(r.title)}</span><b class="${b.cls}">${(r.prob * 100).toFixed(1)}%</b><span class="chip ${b.cls}">${b.label}</span></div>`;
+    }).join("");
+  } catch (e) {
+    const list = document.getElementById("batch-list");
+    if (list) list.innerHTML = '<p class="detail-empty">서버에 연결하지 못해 계산할 수 없습니다.</p>';
+  }
+}
+function closeDetail(){
+  if (!detailPanel || detailPanel.hidden) return;
+  detailPanel.classList.remove("open");
+  detailBackdrop.hidden = true;
+  detailPinned = false;
+  detailPanel.dataset.key = "";
+  hoverOpenKey = null;
+  clearTimeout(hoverOpenTimer);
+  clearTimeout(hoverCloseTimer);
+  if (pageWrap) pageWrap.inert = false;
+  document.body.style.overflow = "";
+  clearTimeout(detailFallback);
+  detailFallback = setTimeout(() => { detailPanel.hidden = true; }, 260);
+  if (detailReturnFocus && detailReturnFocus.focus) detailReturnFocus.focus();
+  detailReturnFocus = null;
+}
+function trapDetailTab(e){
+  if (e.key !== "Tab" || detailPanel.hidden) return;
+  const items = detailPanel.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])');
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}
+if (detailCloseBtn) detailCloseBtn.addEventListener("click", closeDetail);
+if (detailBackdrop) detailBackdrop.addEventListener("click", closeDetail);
+detailPanel.addEventListener("keydown", trapDetailTab);
+document.addEventListener("click", e => {
+  const btn = e.target.closest("[data-detail-title]");
+  if (btn) {
+    e.preventDefault();
+    openDetail(btn.dataset.detailTitle, btn.dataset.detailCategory, btn);
+    return;
+  }
+  const tr = e.target.closest("#cand-rows tr[data-id], #rows tr[data-title]");
+  if (!tr) return;
+  if (e.target.closest(".pick-btn, .st-link, a, button, img.thumb, input, select, label")) return;
+  openDetail(tr.dataset.title, tr.dataset.category, tr);
+});
+
+function detailRow(el){
+  return el && el.closest ? el.closest("#cand-rows tr[data-id], #rows tr[data-title]") : null;
+}
+function detailHotspot(el){
+  return el && el.closest ? el.closest("[data-detail-title]") : null;
+}
+function scheduleHoverClose(){
+  if (detailPinned || !hoverOpenKey) return;
+  clearTimeout(hoverCloseTimer);
+  hoverCloseTimer = setTimeout(() => {
+    if (!detailPinned && !detailPanel.matches(":hover")) closeDetail();
+  }, 260);
+}
+document.addEventListener("pointerover", e => {
+  if (!hoverCapable || detailPinned) return;
+  if (e.target.closest(".pick-btn, .st-link, img.thumb, input, select")) return;
+  const hot = detailHotspot(e.target);
+  if (!hot || (e.relatedTarget && hot.contains(e.relatedTarget))) return;
+  const tr = detailRow(hot);
+  if (!tr) return;
+  clearTimeout(hoverOpenTimer);
+  clearTimeout(hoverCloseTimer);
+  hoverOpenTimer = setTimeout(() => {
+    if (detailPinned) return;
+    const title = tr.dataset.title || "";
+    const category = tr.dataset.category || "";
+    if (!title) return;
+    openDetail(title, category, null, false);
+    hoverOpenKey = title + "||" + category;
+  }, 300);
+});
+document.addEventListener("pointerout", e => {
+  if (!hoverCapable) return;
+  const hot = detailHotspot(e.target);
+  if (!hot || (e.relatedTarget && hot.contains(e.relatedTarget))) return;
+  clearTimeout(hoverOpenTimer);
+  scheduleHoverClose();
+});
+detailPanel.addEventListener("pointerenter", () => { clearTimeout(hoverCloseTimer); });
+detailPanel.addEventListener("pointerleave", scheduleHoverClose);
+
+setView("both");
 render();
+renderWeek();
 """
 
 
@@ -2044,6 +3007,8 @@ def load_scores(week: str) -> pd.DataFrame:
     missing = required - set(df.columns)
     if missing:
         raise SystemExit(f"채점 CSV에 필요한 열이 없습니다: {', '.join(sorted(missing))}")
+    if "pred_rank" in df.columns:
+        df["pred_rank"] = pd.to_numeric(df["pred_rank"], errors="coerce")
     weeks = df["week"].astype(str).unique()
     if len(weeks) != 1 or weeks[0] != week:
         raise SystemExit(f"채점 CSV의 주가 맞지 않습니다: {weeks.tolist()}")
@@ -2118,6 +3083,58 @@ def fmt_prob(prob: float) -> str:
     return f"{prob * 100:.1f}%"
 
 
+def fmt_rank(value) -> str:
+    """잔류 시 예상 순위를 한 자리 정수로 보여 준다. 없으면 '-'.
+
+    순위 모델은 1~10위 연속값을 내므로 표에서는 가까운 정수에 ≈를 붙인다.
+    """
+    if pd.isna(value):
+        return "-"
+    return f"≈{int(float(value) + 0.5)}위"
+
+
+def download_poster(url: str, path: Path, max_side: int, quality: int = 80) -> Path | None:
+    """TMDB 포스터를 받아 필요한 크기로 줄여 저장한다. 이미 있으면 다시 받지 않는다."""
+    if not url:
+        return None
+    if path.exists():
+        return path
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "netflix-top10-dashboard"})
+        with urllib.request.urlopen(req, timeout=20) as res:
+            data = res.read()
+        from io import BytesIO
+
+        from PIL import Image
+
+        with Image.open(BytesIO(data)) as im:
+            im = im.convert("RGB")
+            im.thumbnail((max_side, max_side))
+            path.parent.mkdir(parents=True, exist_ok=True)
+            im.save(path, "JPEG", quality=quality, optimize=True)
+        return path
+    except Exception:
+        return None
+
+
+def poster_data_uri(path: Path, max_side: int, quality: int = 82) -> str:
+    """포스터를 표시에 필요한 크기로 줄여 base64 data URI로 만든다. HTML 용량을 줄인다."""
+    try:
+        from io import BytesIO
+
+        from PIL import Image
+
+        with Image.open(path) as im:
+            im = im.convert("RGB")
+            im.thumbnail((max_side, max_side))
+            buf = BytesIO()
+            im.save(buf, "JPEG", quality=quality, optimize=True)
+        data = buf.getvalue()
+    except Exception:  # Pillow가 없으면 원본 그대로 넣는다.
+        data = path.read_bytes()
+    return "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")
+
+
 def season_suffix(row: pd.Series) -> str:
     """작품명과 겹치지 않는 시즌 표기를 짧게 만든다."""
     show = str(row["show_title"]).strip()
@@ -2137,6 +3154,27 @@ def season_suffix(row: pd.Series) -> str:
     if pd.notna(dt):
         return f"{dt.month}월 {dt.day}일"
     return suffix
+
+
+def week_history(current: str, limit: int = 12) -> dict[str, list[dict]]:
+    """저장된 채점 CSV에서 최근 주차별 결과를 모아 표용 dict로 만든다."""
+    weeks = sorted((m.group(1) for p in PROCESSED.glob("stay_scores_*.csv")
+                    if (m := re.fullmatch(r"stay_scores_(\d{4}-\d{2}-\d{2})\.csv", p.name))),
+                   reverse=True)
+    history: dict[str, list[dict]] = {}
+    for w in [w for w in weeks if w <= current][:limit]:
+        df = load_scores(w).sort_values("weekly_rank")
+        history[w] = [{
+            "title": str(r["show_title"]),
+            "season": season_suffix(r),
+            "cat": CATEGORY_LABELS.get(str(r["category"]), str(r["category"])),
+            "rank": int(r["weekly_rank"]),
+            "countries": int(r["n_countries"]),
+            "views": float(r["weekly_views"]),
+            "prob": float(r["prob"]),
+            "band": str(r["band"]),
+        } for _, r in df.iterrows()]
+    return history
 
 
 def factor_cells(shap_row: pd.Series | None) -> tuple[str, str]:
@@ -2160,9 +3198,13 @@ def factor_cells(shap_row: pd.Series | None) -> tuple[str, str]:
     return chips(ups, "up"), chips(downs, "down")
 
 
-def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None) -> str:
+def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None,
+                   posters: dict[str, str] | None = None,
+                   full_posters: dict[str, str] | None = None) -> str:
     if edge.empty:
         return ""
+    posters = posters or {}
+    full_posters = full_posters or {}
     shap_lookup: dict[tuple[str, str, int], pd.Series] = {}
     shap_fallback: dict[tuple[str, str], pd.Series] = {}
     if shap is not None:
@@ -2180,31 +3222,63 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None) -> str:
         if shap_row is None:
             shap_row = shap_fallback.get(key)
         ups, downs = factor_cells(shap_row)
+        title = str(r["show_title"])
+        poster = posters.get(title) or posters.get(title.replace("’", "'")) or ""
+        poster_full = full_posters.get(title) or full_posters.get(title.replace("’", "'")) or poster
+        poster_html = (f'<img class="thumb" src="{poster}" data-full="{poster_full}" '
+                       f'alt="{html.escape(title)} 포스터" loading="lazy">' if poster else "")
         season = season_suffix(r)
         season_html = f' <span class="season">{html.escape(season)}</span>' if season else ""
+        priority = int(r["ab_priority"])
+        mkt_pct = (Decimal(f"{r['mkt']:.4f}") * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
         rows.append(
-            f'<tr data-ab="{int(r["ab_priority"])}" data-mkt="{r["mkt"]:.4f}" '
+            f'<tr data-id="cand-{priority}" data-ab="{priority}" data-mkt="{r["mkt"]:.4f}" '
             f'data-prob="{r["prob"]:.4f}" '
+            f'data-title="{html.escape(title)}" '
+            f'data-category="{html.escape(str(r["category"]))}" '
+            f'data-season="{html.escape(season)}" '
             f'data-rank="{int(r["weekly_rank"])}" data-views="{float(r["weekly_views"]):.0f}" '
             f'data-countries="{int(r["n_countries"])}">'
-            f'<td class="num">{int(r["ab_priority"]):02d}</td>'
-            f'<td><div class="title">{html.escape(str(r["show_title"]))}{season_html}</div>'
+            f'<td class="num"><div class="rankcell"><span class="rank-cur">{priority:02d}</span>'
+            f'<span class="rank-sub" hidden>기본 #{priority:02d}</span></div></td>'
+            f'<td><div class="titlewrap">{poster_html}<div class="titlebody">'
+            f'<button type="button" class="title detail-btn" title="출연진·줄거리 보기" '
+            f'data-detail-title="{html.escape(title)}" '
+            f'data-detail-category="{html.escape(str(r["category"]))}">'
+            f'{html.escape(title)}{season_html}'
+            f'<span class="mkt-pill" hidden>검토 {mkt_pct}점</span></button>'
             f'<div class="muted">{html.escape(CATEGORY_LABELS.get(str(r["category"]), str(r["category"])))} · {int(r["weekly_rank"])}위 · '
-            f'{int(r["n_countries"])}개국 · {fmt_man(float(r["weekly_views"]))}</div></td>'
+            f'{int(r["n_countries"])}개국 · {fmt_man(float(r["weekly_views"]))}</div></div></div></td>'
             f'<td><div class="probcell"><div class="track"><i class="edge" '
             f'style="width:{r["prob"] * 100:.1f}%"></i></div><b>{fmt_prob(float(r["prob"]))}</b></div></td>'
-            f'<td><div class="factors">{ups}</div></td>'
-            f'<td><div class="factors">{downs}</div></td></tr>\n')
+            f'<td class="num" data-label="잔류 시 예상 순위" '
+            f'title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 평균 오차 약 1.5위">{fmt_rank(r.get("pred_rank"))}</td>'
+            f'<td data-label="확률 올린 이유"><div class="factors">{ups}</div></td>'
+            f'<td data-label="확률 내린 이유"><div class="factors">{downs}</div></td>'
+            f'<td style="text-align:right"><div class="pickcell">'
+            f'<button type="button" class="pick-btn" aria-pressed="false">'
+            f'<span class="pick-box" aria-hidden="true"></span><span class="pick-txt">선택</span></button>'
+            f'</div></td></tr>\n')
     return "".join(rows)
 
 
-def rows_json(df: pd.DataFrame) -> str:
-    rows = [{"title": str(r["show_title"]), "season": season_suffix(r),
-             "category": str(r["category"]),
-             "cat_label": CATEGORY_LABELS.get(str(r["category"]), str(r["category"])),
-             "rank": int(r["weekly_rank"]), "countries": int(r["n_countries"]),
-             "views": float(r["weekly_views"]), "prob": float(r["prob"]),
-             "band": str(r["band"])} for _, r in df.iterrows()]
+def rows_json(df: pd.DataFrame, posters: dict[str, str] | None = None,
+              full_posters: dict[str, str] | None = None) -> str:
+    posters = posters or {}
+    full_posters = full_posters or {}
+    rows = []
+    for _, r in df.iterrows():
+        title = str(r["show_title"])
+        poster = posters.get(title) or posters.get(title.replace("’", "'")) or ""
+        full = full_posters.get(title) or full_posters.get(title.replace("’", "'")) or poster
+        rows.append({"title": title, "season": season_suffix(r),
+                     "category": str(r["category"]),
+                     "cat_label": CATEGORY_LABELS.get(str(r["category"]), str(r["category"])),
+                     "rank": int(r["weekly_rank"]), "countries": int(r["n_countries"]),
+                     "views": float(r["weekly_views"]), "prob": float(r["prob"]),
+                     "band": str(r["band"]),
+                     "pred_rank": None if pd.isna(r.get("pred_rank")) else float(r["pred_rank"]),
+                     "poster": poster, "full": full})
     return json.dumps(rows, ensure_ascii=False).replace("</", "<\\/")
 
 
@@ -2228,46 +3302,95 @@ def build(week: str, out: Path | None = None) -> Path:
     model_version = str(scores["model_version"].iloc[0])
     model_label = MODEL_LABELS.get(model_version, model_version)
 
-    hero_stats = ""
+    history = week_history(week)
+    week_options = "".join(f'<option value="{w}">{w}</option>' for w in history)
+    history_json = json.dumps(history, ensure_ascii=False).replace("</", "<\\/")
+
+    try:
+        sb_url, sb_key = read_config()
+    except StoreNotConfigured:
+        sb_url, sb_key = "", ""
+    picks_cfg = {"url": sb_url, "key": sb_key, "week": week}
+    picks_json = json.dumps(picks_cfg, ensure_ascii=False).replace("</", "<\\/")
+
+    try:
+        if tmdb_api_key():
+            fetch_missing(week_entries(week))
+        details = details_for(week)
+    except Exception as exc:  # 상세 정보가 없어도 대시보드는 만들어야 한다.
+        details = {}
+        print(f"작품 상세 생략: {exc}")
+    details_json = json.dumps(details, ensure_ascii=False).replace("</", "<\\/")
+
+    posters = {}
+    poster_full = {}
+    # 모든 작품 포스터를 TMDB에서 받아 압축해 넣는다(오프라인에서도 표시).
+    for cache_name, info in details.items():
+        title = cache_name.split("||", 1)[0]
+        url = str(info.get("poster") or "")
+        if not url:
+            continue
+        slug = f"tmdb-{info.get('tmdb_id')}"
+        if not posters.get(title):
+            thumb_path = download_poster(url, POSTER_DIR / f"{slug}.jpg", 96, 85)
+            posters[title] = poster_data_uri(thumb_path, 96, 85) if thumb_path else url
+        if not poster_full.get(title):
+            full_path = download_poster(url.replace("/w342/", "/w780/"),
+                                        POSTER_DIR / "full" / f"{slug}.jpg", 520, 78)
+            poster_full[title] = (poster_data_uri(full_path, 520, 78) if full_path
+                                  else url.replace("/w342/", "/w780/"))
+
+    guide_stats = ""
     if "accuracy" in stats:
-        hero_stats += f'<div title="전체 작품이 다음 주에 남을지 떠날지를 맞힌 비율"><b>{stats["accuracy"]:.1%}</b><span>2026년 검증 정확도</span></div>'
+        guide_stats += f'\n      <div class="stat"><b>{stats["accuracy"]:.1%}</b><span title="전체 작품이 다음 주에 남을지 떠날지를 맞힌 비율">2026년 검증 정확도</span></div>'
     if "auc" in stats:
-        hero_stats += f'<div title="AUC라고도 하며, 1에 가까울수록 남음/떠남을 잘 구분합니다"><b>{stats["auc"]:.4f}</b><span>예측 구분력(AUC)</span></div>'
-    hero_stats = f'<div class="hero-stats">{hero_stats}</div>' if hero_stats else ""
+        guide_stats += f'\n      <div class="stat"><b>{stats["auc"]:.4f}</b><span title="AUC라고도 하며, 1에 가까울수록 남음/떠남을 잘 구분합니다">예측 구분력(AUC)</span></div>'
+    if guide_stats:
+        guide_stats = f'\n    <div class="guide-stats">{guide_stats}\n    </div>'
 
     if "edge_stay" in stats:
-        edge_note = f' &nbsp;|&nbsp; 2026년 검증에서 후보가 실제로 남은 비율 {stats["edge_stay"]:.1%}'
+        edge_note = (f'<span class="sep-dot" aria-hidden="true">|</span>\n'
+                     f'        <span>2026년 검증에서 후보가 실제로 남은 비율 {stats["edge_stay"]:.1%}</span>')
     else:
         edge_note = ""
 
     if shap is None:
-        factor_note = "<div class=\"bandnote\">이번 주는 확률을 올리거나 내린 이유 데이터가 없어 표시하지 않습니다.</div>"
+        factor_lead = "이번 주는 확률을 올리거나 내린 이유 데이터가 없어 표시하지 않습니다."
     else:
-        factor_note = "<div class=\"bandnote\">이유는 확률을 조정하기 전 모델이 계산한 값 기준으로, 가장 크게 올린/내린 이유 2개입니다.</div>"
+        factor_lead = "이유는 확률을 조정하기 전 모델이 계산한 값 기준으로, 가장 크게 올린/내린 이유 2개입니다."
+
+    cand_notes = f"""
+    <div class="cand-notes">
+      <div class="cand-notes-lead">{factor_lead}</div>
+      <details class="exp-note">
+        <summary>실험 기준 및 운영 안내 보기</summary>
+        <div class="exp-note-body">
+          <div>• 실험 방법: 홈 화면 1자리 + 국가별 앱 알림 1회 (비교군: 기존 운영, 전 세계 SNS 미사용)</div>
+          <div>• 제외 범위: 홍보 강도나 국가별 SNS 채널을 나누는 것은 이번 실험 계획에 없습니다.</div>
+          <div>• 검증 일정: 홍보 효과와 '한 작품을 더 남게 할 때 드는 비용'은 12주 실험으로 확인할 예정입니다(현재는 가상 연습).</div>
+        </div>
+      </details>
+    </div>"""
 
     if edge_count:
         candidate_section = f"""
-    <div class="sortnote">기본 우선순위는 남을 확률 50%에 가까운 순입니다. “홍보 검토 순위”는 순위·조회수·국가 수·50% 근접도를 가중 합산합니다.</div>
+    <div class="sortnote" id="cand-sort-note">기본 우선순위는 남을 확률 50%에 가까운 순입니다. “홍보 검토 순위”는 순위·조회수·국가 수·50% 근접도를 가중 합산합니다. “잔류 시 순위”는 다음 주에도 남았을 때의 예상 순위이고, 검증 2026 평균 오차는 약 1.5위입니다.</div>
     <div class="tblwrap">
       <table>
-        <thead><tr><th>우선순위</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th></tr></thead>
+        <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 검증 2026 평균 오차 약 1.5위">잔류 시 순위</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선정</th></tr></thead>
         <tbody id="cand-rows">
-{candidate_rows(edge, shap)}        </tbody>
+{candidate_rows(edge, shap, posters, poster_full)}        </tbody>
       </table>
-    </div>
-    {factor_note}
-    <div class="bandnote">실험 방법: 홈 화면 1자리 + 국가별 앱 알림 1회. 비교군: 기존 운영. 전 세계 SNS는 쓰지 않습니다.</div>
-    <div class="bandnote">홍보 강도나 국가별 SNS 채널을 나누는 것은 이번 실험 계획에 없습니다.</div>
-    <div class="bandnote">홍보 효과와 '한 작품을 더 남게 할 때 드는 비용'은 12주 실험으로 확인할 예정입니다(현재는 가상 연습).</div>"""
+    </div>{cand_notes}"""
     else:
-        candidate_section = """
+        candidate_section = f"""
     <div class="tblwrap">
       <table>
-        <thead><tr><th>우선순위</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th></tr></thead>
+        <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 검증 2026 평균 오차 약 1.5위">잔류 시 순위</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선정</th></tr></thead>
         <tbody id="cand-rows"></tbody>
       </table>
     </div>
-    <div class="empty">이번 주는 후보(남을 확률 30~70%) 작품이 없습니다.</div>"""
+    <div class="empty">이번 주는 후보(남을 확률 30~70%) 작품이 없습니다.</div>{cand_notes}"""
 
     doc = (
         "<!DOCTYPE html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n"
@@ -2290,15 +3413,8 @@ def build(week: str, out: Path | None = None) -> Path:
   <div class="hero">
     <div>
       <h1>이번 주, 홍보는 어디에 먼저 쓸까</h1>
-      <p>다음 주에도 Top 10에 남을 확률을 계산했습니다. 남을 확률 30~70%인 후보 {edge_count}개를 먼저 봅니다.</p>
-    </div>
-    {hero_stats}
-  </div>
-
-  <div class="guide">
-    <div><span>무엇에 쓰나</span><b>월요일 홍보 후보 확인</b></div>
-    <div><span>언제 갱신되나</span><b>매주 새 Top 10 · 이 화면은 {week}</b></div>
-    <div><span>후보란</span><b>남을 확률 30~70%인 작품 {edge_count}개</b></div>
+      <p>매주 새 Top 10 기준({week})으로 다음 주 잔류 확률을 계산해, 월요일 홍보 후보 {edge_count}개(30~70%)를 먼저 추렸습니다.</p>
+    </div>{guide_stats}
   </div>
 
   <div class="summary">
@@ -2316,22 +3432,26 @@ def build(week: str, out: Path | None = None) -> Path:
         <i class="edge" style="width:{width_share(counts["경계"], total)}%"></i>
         <i class="stable" style="width:{width_share(counts["안정"], total)}%"></i>
       </div>
-      <div class="bandnote"><i class="dot risk" aria-hidden="true"></i>위험 {counts["위험"]} · <i class="dot edge" aria-hidden="true"></i>후보 {counts["경계"]} · <i class="dot stable" aria-hidden="true"></i>안정 {counts["안정"]}{edge_note}</div>
+      <div class="bandnote">
+        <span><i class="dot risk" aria-hidden="true"></i>위험 {counts["위험"]} · <i class="dot edge" aria-hidden="true"></i>후보 {counts["경계"]} · <i class="dot stable" aria-hidden="true"></i>안정 {counts["안정"]}</span>
+        {edge_note}
+      </div>
     </div>
   </div>
 
   <div class="viewbar" role="tablist" aria-label="섹션 보기">
-    <button class="viewbtn active" role="tab" aria-selected="true" aria-controls="sec-cand" data-view="cand">홍보 후보 {edge_count}</button>
+    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-cand" data-view="cand">홍보 후보 {edge_count}</button>
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-all" data-view="all">전체 {total}작품</button>
-    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-cand sec-all" data-view="both">함께 보기</button>
+    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-week" data-view="week">주간 채점 {len(history)}주</button>
   </div>
 
   <section id="sec-cand">
     <div class="sec-head">
       <h2>홍보 후보 {edge_count}개, 확률과 이유</h2>
       <div class="tools">
+        <span class="pick-summary" id="pick-summary">선정 <b id="pick-count">0</b> / {edge_count} <button type="button" class="pick-all" id="pick-all">전체 선택</button> <button type="button" class="pick-reset" id="pick-reset" hidden>초기화</button> <button type="button" class="st-link" id="st-bulk" hidden title="선정 작품을 한 번에 계산">일괄 계산</button></span>
         <select id="cand-sort" aria-label="홍보 후보 정렬">
-          <option value="ab-asc">우선순위(기본)</option>
+          <option value="ab-asc">기본 우선순위 (50% 근접 순)</option>
           <option value="mkt-desc">홍보 검토 순위</option>
           <option value="prob-desc">남을 확률 높은 순</option>
           <option value="prob-asc">남을 확률 낮은 순</option>
@@ -2354,7 +3474,7 @@ def build(week: str, out: Path | None = None) -> Path:
     </div>{candidate_section}
   </section>
 
-  <section id="sec-all" hidden>
+  <section id="sec-all">
     <div class="sec-head">
       <h2>전체 {total}작품</h2>
       <div class="tools">
@@ -2374,7 +3494,7 @@ def build(week: str, out: Path | None = None) -> Path:
     </div>
     <div class="tblwrap">
       <table>
-        <thead><tr><th>상태</th><th>작품</th><th>종류</th><th>순위</th><th>국가</th><th>이번 주 조회수</th><th style="text-align:right">남을 확률</th></tr></thead>
+        <thead><tr><th>상태</th><th>작품</th><th>종류</th><th>순위</th><th>국가</th><th>이번 주 조회수</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 검증 2026 평균 오차 약 1.5위">잔류 시 순위</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -2382,13 +3502,40 @@ def build(week: str, out: Path | None = None) -> Path:
     <div class="pager" id="pager"></div>
   </section>
 
+  <section id="sec-week" hidden>
+    <div class="sec-head">
+      <h2>주간 채점</h2>
+      <div class="tools">
+        <select id="week-pick" aria-label="주차 선택">
+{week_options}
+        </select>
+      </div>
+    </div>
+    <div class="weekmeta" id="week-meta"></div>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>상태</th><th>작품</th><th>종류</th><th>순위</th><th>국가</th><th>이번 주 조회수</th><th style="text-align:right">남을 확률</th></tr></thead>
+        <tbody id="week-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
   <div class="foot">
     데이터: Netflix Tudum Top 10 · {week} 주 {total}작품 · 모델 {model_label}<br>
-    확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 기본 정렬은 우선순위(남을 확률 50%에 가까운 순)이고, “홍보 검토 순위”는 보조 정렬입니다.
+    포스터: Netflix · TMDB<br>
+    확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 예상 순위는 다음 주에도 남았을 때(잔류 시) 기준이고 평균 오차는 약 1.5위입니다. 기본 정렬은 우선순위(남을 확률 50%에 가까운 순)이고, “홍보 검토 순위”는 보조 정렬입니다. 작품명을 누르면 출연진·줄거리 상세가 열립니다.
   </div>
 </div>
+<div class="detail-backdrop" id="detail-backdrop" hidden></div>
+<aside class="detail-panel" id="detail-panel" hidden role="dialog" aria-modal="true" aria-labelledby="detail-title">
+  <button type="button" class="detail-close" id="detail-close" aria-label="닫기">×</button>
+  <div id="detail-body"></div>
+</aside>
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="포스터 크게 보기">
+  <img id="lightbox-img" alt="">
+</div>
 """
-        "<script>\nconst ROWS = " + rows_json(scores) + ";\n" + JS + "</script>\n</body>\n</html>\n"
+        "<script>\nconst ROWS = " + rows_json(scores, posters, poster_full) + ";\nconst HISTORY = " + history_json + ";\nconst DETAILS = " + details_json + ";\n" + JS.replace("__WEEK__", week).replace("__APP_URL__", APP_URL).replace("__PICKS_CFG__", picks_json) + "</script>\n</body>\n</html>\n"
     )
 
     out = out or (REPORTS / f"dashboard_{week}.html")
@@ -4791,6 +5938,40 @@ if __name__ == "__main__":
     main(args.week, Path(args.assignment) if args.assignment else None)
 
 ====================================================================================================
+## src/rank.py
+====================================================================================================
+
+"""다음 주 순위(잔류 시) 예측 모델을 읽고 계산한다.
+
+운영 모델: `models/rank_hgb.joblib` (`notebooks/7.0-rank-prediction.ipynb`).
+타깃이 "다음 주에도 Top 10에 남았을 때의 순위"라서, 배치·대시보드에서는
+잔류 확률과 함께 참고값으로 보여 준다. 이탈 가능성은 v3 잔류 확률이 담당한다.
+"""
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+
+from src.features import build_matrix
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_RANK_MODEL = ROOT / "models" / "rank_hgb.joblib"
+
+
+def load_rank_model(path: Path = DEFAULT_RANK_MODEL) -> dict | None:
+    """순위 모델 bundle을 읽는다. 파일이 없으면 None을 돌려주고 잔류 채점은 계속한다."""
+    if not path.exists():
+        return None
+    return joblib.load(path)
+
+
+def predict_rank(bundle: dict, df: pd.DataFrame) -> np.ndarray:
+    """작품 행별 다음 주 예상 순위(1~10). 다음 주에도 남은 경우를 가정한다."""
+    pred = bundle["model"].predict(build_matrix(df, bundle))
+    return np.clip(pred, 1.0, 10.0)
+
+====================================================================================================
 ## src/score_latest.py
 ====================================================================================================
 
@@ -4800,24 +5981,33 @@ if __name__ == "__main__":
     python -m src.score_latest                    # 가장 최근 주
     python -m src.score_latest --week 2026-12-06  # 특정 주
     python -m src.score_latest --no-upload        # Supabase 업로드 생략
+    python -m src.score_latest --no-rank          # 순위 예측 생략
 
 결과: data/processed/stay_scores_<날짜>.csv, Supabase netflix_weekly_scores
 운영 모델: v3 랜덤포레스트 + Platt 확률 보정 (models/stay_rf_v3_calibrated.joblib)
+순위 예측: models/rank_hgb.joblib (없으면 pred_rank를 비워 두고 계속한다)
 업로드 후 행 수·구간·모델 버전을 다시 읽어 검증하고, 어긋나면 종료 코드 4로 멈춘다.
 """
 import argparse
+import sys
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 
 from src.features import build_enriched_data, build_matrix, load_raw_data
 from src.modeling import band_of, model_version, predict_prob
+from src.rank import DEFAULT_RANK_MODEL, load_rank_model, predict_rank
 from src.store import (StoreError, StoreNotConfigured, upload_run, upload_scores,
                        verify_week)
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MODEL = ROOT / "models" / "stay_rf_v3_calibrated.joblib"
+
+# Windows 콘솔(cp949)에서 악센트가 있는 작품명을 출력하다 죽지 않게 한다.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(errors="replace")
 
 
 def load_scoring_data(raw_dir: Path) -> pd.DataFrame:
@@ -4827,7 +6017,8 @@ def load_scoring_data(raw_dir: Path) -> pd.DataFrame:
 
 
 def main(week: str | None = None, upload: bool = True,
-         model_path: Path = DEFAULT_MODEL) -> Path:
+         model_path: Path = DEFAULT_MODEL,
+         rank_model_path: Path | None = DEFAULT_RANK_MODEL) -> Path:
     if not model_path.exists():
         raise SystemExit(
             f"모델 파일이 없다: {model_path}\n"
@@ -4848,8 +6039,19 @@ def main(week: str | None = None, upload: bool = True,
     cur["band"] = cur["prob"].map(band_of)
     cur["model_version"] = version
 
+    rank_bundle = load_rank_model(rank_model_path) if rank_model_path else None
+    if rank_model_path is None:
+        cur["pred_rank"] = np.nan
+        print("순위 예측 생략: --no-rank")
+    elif rank_bundle is None:
+        cur["pred_rank"] = np.nan
+        print("순위 예측 생략: 모델 파일이 없다. `notebooks/7.0-rank-prediction.ipynb`로 만든다.")
+    else:
+        cur["pred_rank"] = predict_rank(rank_bundle, cur)
+
     cols = ["week", "category", "weekly_rank", "show_title", "season_title",
-            "n_countries", "weekly_views", "prob", "band", "model_version"]
+            "n_countries", "weekly_views", "prob", "band", "pred_rank",
+            "model_version"]
     out = cur[cols].sort_values(["category", "weekly_rank"]).reset_index(drop=True)
 
     out_path = ROOT / "data" / "processed" / f"stay_scores_{target.date()}.csv"
@@ -4857,6 +6059,11 @@ def main(week: str | None = None, upload: bool = True,
 
     print(f"{target.date()} 주 {len(out)}개 작품 채점 ({version}) -> {out_path}")
     print(out["band"].value_counts().reindex(["안정", "경계", "위험"]).to_string())
+    if out["pred_rank"].notna().any():
+        print("\n잔류 시 예상 순위 상위 5:")
+        for _, r in out.nsmallest(5, "pred_rank").iterrows():
+            print(f"  {r['category']} {int(r['weekly_rank'])}위 {r['show_title']} "
+                  f"(예상 {r['pred_rank']:.1f}위, 남을 확률 {r['prob']:.1%})")
 
     if upload:
         try:
@@ -4889,8 +6096,13 @@ if __name__ == "__main__":
     parser.add_argument("--no-upload", action="store_true", help="Supabase 업로드 생략")
     parser.add_argument("--model", default=str(DEFAULT_MODEL),
                         help="모델 bundle 경로 (기본: v3 보정 모델)")
+    parser.add_argument("--rank-model", default=str(DEFAULT_RANK_MODEL),
+                        help="순위 모델 bundle 경로 (기본: rank_hgb)")
+    parser.add_argument("--no-rank", action="store_true",
+                        help="잔류 시 예상 순위 계산 생략")
     args = parser.parse_args()
-    main(args.week, upload=not args.no_upload, model_path=Path(args.model))
+    main(args.week, upload=not args.no_upload, model_path=Path(args.model),
+         rank_model_path=None if args.no_rank else Path(args.rank_model))
 
 ====================================================================================================
 ## src/store.py
@@ -4913,7 +6125,12 @@ import pandas as pd
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_URL = "https://cqnscrbnetcxbzktyliv.supabase.co"
+DEFAULT_URL = "https://zllwdonvvqzujwujeeem.supabase.co"
+# 예전 프로젝트 URL이 환경변수에 남아 있어도 실제 프로젝트로 연결한다.
+LEGACY_PROJECTS = {
+    "https://cqnscrbnetcxbzktyliv.supabase.co",
+    "https://zlwdqonwqzujwjeem.supabase.co",
+}
 SCORES_TABLE = "netflix_weekly_scores"
 RUNS_TABLE = "netflix_scoring_runs"
 PAGE_SIZE = 1000
@@ -4947,7 +6164,8 @@ def _get(name: str, secrets: dict) -> str | None:
 
 
 def _url(secrets: dict) -> str:
-    return (_get("SUPABASE_URL", secrets) or DEFAULT_URL).rstrip("/")
+    url = (_get("SUPABASE_URL", secrets) or DEFAULT_URL).rstrip("/")
+    return DEFAULT_URL if url in LEGACY_PROJECTS else url
 
 
 def _headers(key: str) -> dict:
@@ -5239,6 +6457,265 @@ if __name__ == "__main__":
     main(args.week, args.scores, args.top)
 
 ====================================================================================================
+## src/title_details.py
+====================================================================================================
+
+"""TMDB에서 작품 상세(출연진·감독·줄거리)를 받아 references/title_details.json에 모은다.
+
+키는 환경 변수 TMDB_API_KEY 또는 .streamlit/secrets.toml의 TMDB_API_KEY에서 읽는다.
+네트워크가 없거나 키가 없으면 저장된 캐시만 쓴다(대시보드는 정보 없음으로 표시).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+import time
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# Windows 콘솔(cp949)에서 악센트가 있는 작품명을 출력하다 죽지 않게 한다.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(errors="replace")
+PROCESSED = ROOT / "data" / "processed"
+CACHE = ROOT / "references" / "title_details.json"
+API = "https://api.themoviedb.org/3"
+IMAGE = "https://image.tmdb.org/t/p/w342"
+CAST_LIMIT = 6
+
+# 넷플릭스 표기와 TMDB 영문 제목이 달라 자동 검색으로 잡히지 않는 작품.
+OVERRIDES: dict[str, tuple[str, int]] = {
+    "Dr. Seuss' The Grinch": ("movie", 360920),
+    "Prahaar - The Nikam Story": ("movie", 1081010),
+    "O Saathi Re: The Shape of Desire": ("tv", 281722),
+}
+
+
+def api_key() -> str:
+    key = os.environ.get("TMDB_API_KEY", "").strip()
+    if key:
+        return key
+    path = ROOT / ".streamlit" / "secrets.toml"
+    if not path.exists():
+        return ""
+    text = path.read_text(encoding="utf-8", errors="ignore")
+    m = re.search(r'TMDB_API_KEY\s*=\s*"([^"]+)"', text)
+    return m.group(1).strip() if m else ""
+
+
+def load_cache() -> dict[str, dict]:
+    if not CACHE.exists():
+        return {}
+    try:
+        return json.loads(CACHE.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return {}
+
+
+def save_cache(data: dict[str, dict]) -> None:
+    CACHE.parent.mkdir(parents=True, exist_ok=True)
+    CACHE.write_text(json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
+                     encoding="utf-8")
+
+
+def cache_key(title: str, category: str) -> str:
+    return f"{title}||{category}"
+
+
+def _get(path: str, key: str, **params) -> dict:
+    params["api_key"] = key
+    url = API + path + "?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=20) as res:
+        return json.loads(res.read().decode("utf-8"))
+
+
+def _norm(text: str) -> str:
+    text = unicodedata.normalize("NFKC", str(text)).casefold()
+    text = text.replace("&", " and ")
+    return re.sub(r"[^0-9a-z가-힣]+", " ", text).strip()
+
+
+def _pick_result(results: list[dict], title: str) -> dict | None:
+    """이름이 정확히 같은 후보 중 인기 높은 것을 고른다. 없으면 None(잘못된 작품보다 빈칸이 낫다)."""
+    want = _norm(title)
+    if not want:
+        return None
+
+    def exact(r: dict) -> bool:
+        names = {_norm(r.get(k, "")) for k in ("title", "name", "original_title", "original_name")}
+        return want in names
+
+    hits = [r for r in results if exact(r)]
+    if not hits:
+        return None
+    return max(hits, key=lambda r: float(r.get("popularity") or 0))
+
+
+def _search(key: str, title: str, media: str) -> dict | None:
+    # 이름 매칭은 영문 기준으로 한다. ko-KR 검색은 한국어 제목으로 바뀌어 넷플릭스 영문 제목과 어긋난다.
+    path = "/search/movie" if media == "movie" else "/search/tv"
+    results: list[dict] = []
+    for page in (1, 2):
+        data = _get(path, key, query=title, language="en-US",
+                    include_adult="false", page=page)
+        results.extend(data.get("results", []))
+        if page >= int(data.get("total_pages") or 1):
+            break
+    return _pick_result(results, title)
+
+
+def _overview_fallback(key: str, media: str, tmdb_id: int) -> str:
+    path = f"/{media}/{tmdb_id}"
+    data = _get(path, key, language="en-US")
+    return str(data.get("overview") or "").strip()
+
+
+def _detail(key: str, hit: dict, media: str) -> dict:
+    tmdb_id = int(hit["id"])
+    path = f"/{media}/{tmdb_id}"
+    if media == "movie":
+        data = _get(path, key, language="ko-KR", append_to_response="credits")
+        crew = data.get("credits", {}).get("crew", [])
+        cast = [c.get("name", "") for c in data.get("credits", {}).get("cast", [])[:CAST_LIMIT]]
+        directors = [c.get("name", "") for c in crew if c.get("job") == "Director"]
+        name = data.get("title") or hit.get("title") or ""
+        original = data.get("original_title") or hit.get("original_title") or ""
+        year = str(data.get("release_date") or "")[:4]
+        runtime = data.get("runtime")
+        seasons = None
+    else:
+        data = _get(path, key, language="ko-KR", append_to_response="aggregate_credits")
+        credits = data.get("aggregate_credits", {})
+        cast = [c.get("name", "") for c in credits.get("cast", [])[:CAST_LIMIT]]
+        directors = [c.get("name", "") for c in data.get("created_by", [])]
+        name = data.get("name") or hit.get("name") or ""
+        original = data.get("original_name") or hit.get("original_name") or ""
+        year = str(data.get("first_air_date") or "")[:4]
+        runtime = (data.get("episode_run_time") or [None])[0]
+        seasons = data.get("number_of_seasons")
+
+    overview = str(data.get("overview") or "").strip()
+    if not overview:
+        try:
+            overview = _overview_fallback(key, media, tmdb_id)
+        except Exception:
+            overview = ""
+    poster = data.get("poster_path") or hit.get("poster_path") or ""
+    genres = [g.get("name", "") for g in data.get("genres", [])]
+    return {
+        "tmdb_id": tmdb_id,
+        "media": media,
+        "name": name,
+        "original_name": original,
+        "year": year,
+        "popularity": float(hit.get("popularity") or 0),
+        "cast": [c for c in cast if c],
+        "director": [d for d in directors if d],
+        "overview": overview,
+        "poster": (IMAGE + poster) if poster else "",
+        "genres": [g for g in genres if g],
+        "runtime": runtime,
+        "seasons": seasons,
+        "country": data.get("origin_country") or ([data["production_countries"][0]["iso_3166_1"]]
+                                                   if data.get("production_countries") else []),
+        "tmdb_url": f"https://www.themoviedb.org/{media}/{tmdb_id}",
+    }
+
+
+def fetch_missing(entries: list[tuple[str, str]], key: str | None = None,
+                  force: bool = False) -> dict[str, dict]:
+    """(제목, 카테고리) 목록에서 캐시에 없는 작품만 TMDB에서 받아 저장한다."""
+    key = key or api_key()
+    cache = load_cache()
+    if not key:
+        return cache
+    todo = []
+    seen = set()
+    for title, category in entries:
+        ck = cache_key(title, category)
+        if ck in seen:
+            continue
+        seen.add(ck)
+        if ck in cache and not force:
+            continue
+        todo.append((title, category))
+    for i, (title, category) in enumerate(todo, start=1):
+        media = "movie" if category.startswith("Films") else "tv"
+        try:
+            override = OVERRIDES.get(title)
+            hit = ({"id": override[1]} if override and override[0] == media
+                   else _search(key, title, media))
+            if hit is None:
+                if force:
+                    cache.pop(cache_key(title, category), None)
+                print(f"[{i}/{len(todo)}] {title} ({media}) → 일치하는 작품 없음")
+                continue
+            cache[cache_key(title, category)] = _detail(key, hit, media)
+            print(f"[{i}/{len(todo)}] {title} ({media}) → TMDB {hit['id']}")
+        except urllib.error.HTTPError as exc:
+            print(f"[{i}/{len(todo)}] {title} 실패: HTTP {exc.code}")
+            if exc.code == 401:
+                break
+        except Exception as exc:  # 네트워크 오류는 나머지 작품에 영향 주지 않게 넘어간다.
+            print(f"[{i}/{len(todo)}] {title} 실패: {exc}")
+        time.sleep(0.05)
+    if todo:
+        save_cache(cache)
+    return cache
+
+
+def week_entries(week: str) -> list[tuple[str, str]]:
+    path = PROCESSED / f"stay_scores_{week}.csv"
+    if not path.exists():
+        raise SystemExit(f"채점 결과가 없습니다: {path}")
+    df = pd.read_csv(path, encoding="utf-8-sig")
+    pairs = df[["show_title", "category"]].dropna().drop_duplicates()
+    return [(str(t), str(c)) for t, c in pairs.itertuples(index=False)]
+
+
+def details_for(week: str) -> dict[str, dict]:
+    """해당 주 작품의 캐시 항목만 골라 돌려준다."""
+    cache = load_cache()
+    return {cache_key(t, c): cache[cache_key(t, c)]
+            for t, c in week_entries(week) if cache_key(t, c) in cache}
+
+
+def latest_week() -> str:
+    weeks = [m.group(1) for p in PROCESSED.glob("stay_scores_*.csv")
+             if (m := re.fullmatch(r"stay_scores_(\d{4}-\d{2}-\d{2})\.csv", p.name))]
+    if not weeks:
+        raise SystemExit("stay_scores_<날짜>.csv가 없습니다. 먼저 python -m src.score_latest를 실행하세요.")
+    return max(weeks)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="TMDB 작품 상세 수집")
+    parser.add_argument("--week", default=None, help="주 (예: 2026-12-13). 생략하면 최신 주")
+    parser.add_argument("--force", action="store_true", help="캐시가 있어도 다시 받는다")
+    args = parser.parse_args()
+    if not api_key():
+        raise SystemExit("TMDB_API_KEY가 없습니다. .streamlit/secrets.toml 또는 환경 변수에 넣어 주세요.")
+    week = args.week or latest_week()
+    entries = week_entries(week)
+    cache = fetch_missing(entries, force=args.force)
+    have = sum(1 for t, c in entries if cache_key(t, c) in cache)
+    print(f"{week}: {have}/{len(entries)}작품 캐시 저장 → {CACHE}")
+
+
+if __name__ == "__main__":
+    main()
+
+====================================================================================================
 ## app/app.py
 ====================================================================================================
 
@@ -5246,6 +6723,7 @@ if __name__ == "__main__":
 
 실행: streamlit run app/app.py
 """
+import json
 import sys
 from pathlib import Path
 
@@ -5288,10 +6766,10 @@ plt.rcParams.update({
 
 CATEGORIES = ["Films (English)", "Films (Non-English)", "TV (English)", "TV (Non-English)"]
 CATEGORY_LABELS = {
-    "Films (English)": "Films · EN",
-    "Films (Non-English)": "Films · Non-EN",
-    "TV (English)": "TV · EN",
-    "TV (Non-English)": "TV · Non-EN",
+    "Films (English)": "영화(영어)",
+    "Films (Non-English)": "영화(비영어)",
+    "TV (English)": "드라마(영어)",
+    "TV (Non-English)": "드라마(비영어)",
 }
 
 BANDS = {
@@ -5349,6 +6827,24 @@ def load_data():
 
 
 @st.cache_data
+def latest_scored_week() -> str:
+    """data/processed에 있는 최신 채점 주(파일명 기준)."""
+    weeks = [p.stem.removeprefix("stay_scores_")
+             for p in (ROOT / "data" / "processed").glob("stay_scores_*.csv")]
+    return max(weeks) if weeks else ""
+
+
+@st.cache_data
+def load_title_details() -> dict:
+    """대시보드가 모아 둔 TMDB 상세(포스터 주소 포함)."""
+    path = ROOT / "references" / "title_details.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+@st.cache_data
 def validation_with_prob():
     bundle = load_bundle()
     model, scaler = bundle["model"], bundle["scaler"]
@@ -5376,22 +6872,150 @@ def predict_prob(rank, views, n_countries, category):
     row = pd.DataFrame([{"weekly_rank": rank, "log_views": np.log1p(views),
                          "n_countries": n_countries, "category": category}])
     Xn = scaler.transform(row[num_cols])
-    dum = pd.get_dummies(row["category"], drop_first=True).reindex(
-        columns=dummy_cols, fill_value=0)
+    # 한 행만 넣으면 get_dummies(drop_first)가 더미를 모두 지우므로 학습 열에 맞춰 직접 만든다.
+    dum = pd.DataFrame([[1 if category == col else 0 for col in dummy_cols]],
+                       columns=dummy_cols)
     return float(model.predict_proba(np.hstack([Xn, dum.to_numpy()]))[:, 1][0])
 
 
+def parse_items(raw: str | None) -> list[dict]:
+    if not raw:
+        return []
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError):
+        return []
+    if not isinstance(data, list):
+        return []
+    items = []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        category = item.get("category")
+        if category not in CATEGORIES:
+            continue
+        try:
+            rank = int(item.get("rank", 5))
+            countries = int(item.get("countries", 0))
+            views = int(float(item.get("views", 0)))
+        except (TypeError, ValueError):
+            continue
+        items.append({
+            "title": str(item.get("title", "")),
+            "category": category,
+            "rank": max(1, min(10, rank)),
+            "countries": max(0, min(94, countries)),
+            "views": max(100_000, min(100_000_000, views)),
+        })
+    return items
+
+
 def render_prediction_tab():
+    qp = st.query_params
+    items = parse_items(qp.get("items"))
+    first = items[0] if items else {}
+    title_details = load_title_details()
+
+    def poster_of(title: str, category: str) -> str:
+        return str((title_details.get(f"{title}||{category}") or {}).get("poster") or "")
+
+    def qp_int(name: str, default: int, lo: int, hi: int) -> int:
+        try:
+            value = int(float(qp.get(name, default)))
+        except (TypeError, ValueError):
+            value = default
+        return max(lo, min(hi, value))
+
+    category_default = qp.get("category") or first.get("category", CATEGORIES[0])
+    if category_default not in CATEGORIES:
+        category_default = CATEGORIES[0]
+    picked_title = qp.get("title") or first.get("title", "")
+    rank_default = qp_int("rank", int(first.get("rank", 5)), 1, 10)
+    countries_default = qp_int("countries", int(first.get("countries", 30)), 0, 94)
+    views_default = qp_int("views", int(first.get("views", 5_000_000)), 100_000, 100_000_000)
+
+    def apply_values(source: dict) -> None:
+        """계산기 위젯 값을 링크·선택 작품에 맞춘다(위젯 생성 전에 호출)."""
+        st.session_state["category"] = source.get("category", CATEGORIES[0])
+        st.session_state["rank"] = int(source.get("rank", 5))
+        st.session_state["n_countries"] = int(source.get("countries", 30))
+        st.session_state["views"] = int(source.get("views", 5_000_000))
+
+    # 대시보드에서 넘어온 링크가 바뀌면 입력값도 새 링크 기준으로 맞춘다.
+    signature = (qp.get("title"), qp.get("items"), qp.get("category"))
+    if st.session_state.get("predict_source") != signature:
+        st.session_state["predict_source"] = signature
+        apply_values({"category": category_default, "rank": rank_default,
+                      "countries": countries_default, "views": views_default})
+    for key, value in (("category", category_default), ("rank", rank_default),
+                       ("n_countries", countries_default), ("views", views_default)):
+        st.session_state.setdefault(key, value)
+
+    if items:
+        rows = []
+        for item in items:
+            prob = predict_prob(item["rank"], item["views"], item["countries"], item["category"])
+            rows.append({
+                "작품": item["title"],
+                "카테고리": CATEGORY_LABELS[item["category"]],
+                "순위": item["rank"],
+                "잔류 확률": prob,
+                "구간": band_of(prob),
+            })
+        st.subheader(f"대시보드 선정 {len(items)}개 일괄 계산", icon=":material/checklist:")
+        st.caption("정적 대시보드에서 선정한 작품을 v1 로지스틱으로 다시 계산했습니다. v3 주간 확률과 다를 수 있습니다.")
+        st.dataframe(
+            pd.DataFrame(rows),
+            hide_index=True,
+            column_config={
+                "작품": st.column_config.TextColumn("작품"),
+                "카테고리": st.column_config.TextColumn("카테고리"),
+                "순위": st.column_config.NumberColumn("순위", format="%d"),
+                "잔류 확률": st.column_config.ProgressColumn(
+                    "잔류 확률", min_value=0.0, max_value=1.0, format="percent"),
+                "구간": st.column_config.TextColumn("구간"),
+            },
+            alt=f"대시보드에서 선정한 {len(items)}개 작품의 v1 잔류 확률",
+        )
+        st.divider()
+
+    selected_item = first
+    if len(items) > 1:
+        labels = [f"{item['title']} · {CATEGORY_LABELS[item['category']]}" for item in items]
+        choice = st.selectbox(
+            "계산할 작품",
+            labels,
+            key="picked_item",
+            help="대시보드에서 선정한 작품 중 하나를 골라 아래 계산기에 채웁니다.",
+        )
+        selected_item = items[labels.index(choice)]
+        if st.session_state.get("picked_item_applied") != choice:
+            st.session_state["picked_item_applied"] = choice
+            apply_values(selected_item)
+
     input_col, result_col = st.columns([1.05, 1], gap="large")
 
     with input_col:
         with st.container(border=True, height="stretch"):
             st.subheader("작품 조건", icon=":material/tune:")
             st.caption("카테고리와 이번 주 성과를 입력하면 다음 주 잔류 확률을 계산합니다.")
+            chosen_title = selected_item.get("title") or picked_title
+            chosen_category = selected_item.get("category") or qp.get("category") or ""
+            if chosen_title:
+                label = f"대시보드에서 선정한 {len(items)}개 중 선택" if items else "대시보드에서 선택"
+                cat_label = CATEGORY_LABELS.get(chosen_category, "")
+                suffix = f" · {cat_label}" if cat_label else ""
+                text = f"{label}: **{chosen_title}**{suffix}"
+                poster_url = poster_of(chosen_title, chosen_category)
+                if poster_url:
+                    pic, info_col = st.columns([1, 4], vertical_alignment="center")
+                    pic.image(poster_url, width=84)
+                    info_col.caption(text)
+                else:
+                    st.caption(text)
             category = st.segmented_control(
                 "카테고리",
                 CATEGORIES,
-                default=CATEGORIES[0],
                 required=True,
                 format_func=lambda value: CATEGORY_LABELS[value],
                 help="영화/시리즈와 영어/비영어 조합입니다.",
@@ -5402,17 +7026,17 @@ def render_prediction_tab():
 
             rank_col, country_col = st.columns(2)
             with rank_col:
-                rank = st.slider("이번 주 순위", 1, 10, 5)
+                rank = st.slider("이번 주 순위", 1, 10, key="rank")
             with country_col:
-                n_countries = st.slider("Top 10 국가 수", 0, 94, 30)
+                n_countries = st.slider("Top 10 국가 수", 0, 94, key="n_countries")
 
             views = st.number_input(
                 "주간 조회수 (회)",
                 min_value=100_000,
                 max_value=100_000_000,
-                value=5_000_000,
                 step=500_000,
                 format="%d",
+                key="views",
             )
             st.caption(f"약 {views / 10_000:.0f}만 회")
 
@@ -5464,7 +7088,9 @@ def render_prediction_tab():
         st.pyplot(fig2, alt="1위 잔류율은 약 98%이고 10위로 갈수록 20%까지 내려간다")
         plt.close(fig2)
 
-    st.caption("데이터: Netflix Top 10 (2026-12-14 다운로드) · 모델: `models/stay_logistic.joblib` · "
+    data_week = latest_scored_week()
+    when = f"기준 {data_week} 주" if data_week else "최신 데이터"
+    st.caption(f"데이터: Netflix Top 10 · {when} · 모델: `models/stay_logistic.joblib` · "
                "예측은 카테고리 평균 패턴 기준이라 팬덤형 작품은 과소평가될 수 있습니다(4.0 KPop 사례).")
 
 
@@ -5615,6 +7241,8 @@ $candidates = @(
     "reports\monitoring_$Week.md",
     "reports\drift_$Week.md",
     "data\processed\drift_metrics_$Week.csv",
+    "references\title_details.json",
+    "assets\posters",
     "deploy\vercel\index.html"
 )
 $files = @($candidates | Where-Object { Test-Path -LiteralPath (Join-Path $root $_) })
@@ -6063,6 +7691,9 @@ def test_latest_scores_have_40_rows():
     assert df["band"].isin(["안정", "경계", "위험"]).all()
     assert df["prob"].between(0, 1).all()
     assert set(df.groupby("category").size()) == {10}
+    assert "pred_rank" in df.columns
+    assert df["pred_rank"].notna().all()
+    assert df["pred_rank"].between(1, 10).all()
 
 
 @pytest.mark.skipif(not LABELED.exists(), reason="정답 데이터가 없다")

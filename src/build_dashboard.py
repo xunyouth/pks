@@ -19,6 +19,7 @@ import base64
 import html
 import json
 import re
+import sys
 import urllib.request
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
@@ -34,6 +35,10 @@ PROCESSED = ROOT / "data" / "processed"
 REPORTS = ROOT / "reports"
 APP_URL = "https://netflix-top10.streamlit.app"
 POSTER_DIR = ROOT / "assets" / "posters"
+
+# Windows 콘솔(cp949)에서 악센트가 있는 작품명을 출력하다 죽지 않게 한다.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(errors="replace")
 
 # 홍보 검토 순위: 경계 후보 안에서 순위·조회수·국가 수·50% 근접도의 백분위 가중합.
 WEIGHTS = {"rank": 0.30, "views": 0.30, "countries": 0.25, "uncertainty": 0.15}
@@ -391,13 +396,14 @@ td.muted{font-size:14px}
  #cand-rows tr{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:start}
  #cand-rows td:nth-child(1){grid-column:1;grid-row:1;font-size:12px;padding-top:2px}
  #cand-rows td:nth-child(2){grid-column:2;grid-row:1}
- #cand-rows td:nth-child(6){grid-column:3;grid-row:1;width:auto;justify-self:end;padding-top:0}
+ #cand-rows td:nth-child(7){grid-column:3;grid-row:1;width:auto;justify-self:end;padding-top:0}
  #cand-rows td:nth-child(3){grid-column:1 / -1;grid-row:2;padding-top:6px}
  #cand-rows td:nth-child(3) .probcell{justify-content:flex-start}
  #cand-rows td:nth-child(3) .track{flex:1;max-width:none}
  #cand-rows td:nth-child(3) b{min-width:auto}
  #cand-rows td:nth-child(4){grid-column:1 / -1;grid-row:3;padding-top:6px}
  #cand-rows td:nth-child(5){grid-column:1 / -1;grid-row:4;padding-top:4px}
+ #cand-rows td:nth-child(6){grid-column:1 / -1;grid-row:5;padding-top:4px}
  #cand-rows td[data-label]::before{content:attr(data-label);display:block;font-size:11px;font-weight:600;color:var(--dim);margin-bottom:4px}
  #rows tr{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
  #rows td:nth-child(1){order:1;width:auto}
@@ -406,6 +412,8 @@ td.muted{font-size:14px}
  #rows td:nth-child(4),#rows td:nth-child(5),#rows td:nth-child(6){order:4;width:auto;font-size:12px}
  #rows td:nth-child(4)::after{content:"위"}
  #rows td:nth-child(6)::before{content:"조회 "}
+ #rows td:nth-child(8){order:4;width:auto;font-size:12px}
+ #rows td:nth-child(8)::before{content:"잔류 시 예상 "}
  #rows td:nth-child(7){order:5;flex:0 0 100%;padding-top:4px}
  #rows td:nth-child(7) .probcell{justify-content:flex-start}
  #rows td:nth-child(7) .track{flex:1;max-width:none}
@@ -488,6 +496,7 @@ function render(){
       <td class="num">${r.countries}개국</td>
       <td class="num">${fmtViews(r.views)}</td>
       <td><div class="probcell"><div class="track"><i class="${cls}" style="width:${(r.prob*100).toFixed(1)}%"></i></div><b>${(r.prob*100).toFixed(1)}%</b></div></td>
+      <td class="num" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 평균 오차 약 1.5위">${r.pred_rank == null ? "-" : "≈" + Math.round(r.pred_rank) + "위"}</td>
     </tr>`;
   }).join("");
   empty.hidden = list.length > 0;
@@ -878,13 +887,18 @@ function openDetail(title, category, trigger, pinned = true){
   }
   if (row) {
     html += `<div class="detail-stats">`
-      + `<div class="detail-stat"><span>남을 확률</span><b class="${BAND_CLASS[row.band]}">${(row.prob * 100).toFixed(1)}%</b></div>`
+      + `<div class="detail-stat"><span>주간 채점 확률</span><b class="${BAND_CLASS[row.band]}">${(row.prob * 100).toFixed(1)}%</b></div>`
       + `<div class="detail-stat"><span>Top 10 순위</span><b>${row.rank}위</b></div>`
       + `<div class="detail-stat"><span>Top 10 국가</span><b>${row.countries}개국</b></div>`
       + `</div>`
       + `<div class="detail-meta"><span class="chip ${BAND_CLASS[row.band]}">${BAND_LABEL[row.band]}</span>`
       + `<span class="detail-person">${esc(row.cat_label || row.category)}</span>`
       + `<span class="detail-person">이번 주 조회수 ${fmtViews(row.views)}</span></div>`;
+    if (row.pred_rank != null) {
+      html += `<div class="detail-block"><h3>잔류 시 예상 순위</h3>`
+        + `<div class="detail-v1row"><b>${row.pred_rank.toFixed(1)}위</b><span>다음 주 · 참고</span></div>`
+        + `<p class="detail-empty">다음 주에도 Top 10에 남았을 때의 예상 순위입니다. 이탈 가능성은 위 주간 채점 확률을 보세요. 검증 2026 평균 오차는 약 1.5위입니다.</p></div>`;
+    }
     html += `<div class="detail-block" id="detail-v1"><h3>v1 로지스틱 계산</h3><p class="detail-empty">계산 중…</p></div>`;
   }
   if (d) {
@@ -943,7 +957,7 @@ async function fetchV1(row, key){
   }
   if (detailPanel.dataset.key !== key) return;
   const b = bandInfo(result.prob);
-  box.innerHTML = `<h3>v1 로지스틱 계산</h3><div class="detail-v1row"><b class="${b.cls}">${(result.prob * 100).toFixed(1)}%</b><span>${b.label} · 서버 API</span></div><p class="detail-empty">주간 채점(v3)과 다른 계산기 기준입니다.</p>`;
+  box.innerHTML = `<h3>v1 로지스틱 계산</h3><div class="detail-v1row"><b class="${b.cls}">${(result.prob * 100).toFixed(1)}%</b><span>${b.label} · 서버 API</span></div><p class="detail-empty">전주 이력 없이 계산하는 v1 기준입니다. 위 주간 채점(v3) 확률과 다를 수 있습니다.</p>`;
 }
 async function openBatch(items, trigger){
   detailPanel.dataset.key = "batch";
@@ -1075,6 +1089,8 @@ def load_scores(week: str) -> pd.DataFrame:
     missing = required - set(df.columns)
     if missing:
         raise SystemExit(f"채점 CSV에 필요한 열이 없습니다: {', '.join(sorted(missing))}")
+    if "pred_rank" in df.columns:
+        df["pred_rank"] = pd.to_numeric(df["pred_rank"], errors="coerce")
     weeks = df["week"].astype(str).unique()
     if len(weeks) != 1 or weeks[0] != week:
         raise SystemExit(f"채점 CSV의 주가 맞지 않습니다: {weeks.tolist()}")
@@ -1147,6 +1163,16 @@ def fmt_man(views: float) -> str:
 
 def fmt_prob(prob: float) -> str:
     return f"{prob * 100:.1f}%"
+
+
+def fmt_rank(value) -> str:
+    """잔류 시 예상 순위를 한 자리 정수로 보여 준다. 없으면 '-'.
+
+    순위 모델은 1~10위 연속값을 내므로 표에서는 가까운 정수에 ≈를 붙인다.
+    """
+    if pd.isna(value):
+        return "-"
+    return f"≈{int(float(value) + 0.5)}위"
 
 
 def download_poster(url: str, path: Path, max_side: int, quality: int = 80) -> Path | None:
@@ -1307,6 +1333,8 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None,
             f'{int(r["n_countries"])}개국 · {fmt_man(float(r["weekly_views"]))}</div></div></div></td>'
             f'<td><div class="probcell"><div class="track"><i class="edge" '
             f'style="width:{r["prob"] * 100:.1f}%"></i></div><b>{fmt_prob(float(r["prob"]))}</b></div></td>'
+            f'<td class="num" data-label="잔류 시 예상 순위" '
+            f'title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 평균 오차 약 1.5위">{fmt_rank(r.get("pred_rank"))}</td>'
             f'<td data-label="확률 올린 이유"><div class="factors">{ups}</div></td>'
             f'<td data-label="확률 내린 이유"><div class="factors">{downs}</div></td>'
             f'<td style="text-align:right"><div class="pickcell">'
@@ -1330,7 +1358,9 @@ def rows_json(df: pd.DataFrame, posters: dict[str, str] | None = None,
                      "cat_label": CATEGORY_LABELS.get(str(r["category"]), str(r["category"])),
                      "rank": int(r["weekly_rank"]), "countries": int(r["n_countries"]),
                      "views": float(r["weekly_views"]), "prob": float(r["prob"]),
-                     "band": str(r["band"]), "poster": poster, "full": full})
+                     "band": str(r["band"]),
+                     "pred_rank": None if pd.isna(r.get("pred_rank")) else float(r["pred_rank"]),
+                     "poster": poster, "full": full})
     return json.dumps(rows, ensure_ascii=False).replace("</", "<\\/")
 
 
@@ -1426,10 +1456,10 @@ def build(week: str, out: Path | None = None) -> Path:
 
     if edge_count:
         candidate_section = f"""
-    <div class="sortnote" id="cand-sort-note">기본 우선순위는 남을 확률 50%에 가까운 순입니다. “홍보 검토 순위”는 순위·조회수·국가 수·50% 근접도를 가중 합산합니다.</div>
+    <div class="sortnote" id="cand-sort-note">기본 우선순위는 남을 확률 50%에 가까운 순입니다. “홍보 검토 순위”는 순위·조회수·국가 수·50% 근접도를 가중 합산합니다. “잔류 시 순위”는 다음 주에도 남았을 때의 예상 순위이고, 검증 2026 평균 오차는 약 1.5위입니다.</div>
     <div class="tblwrap">
       <table>
-        <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선정</th></tr></thead>
+        <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 검증 2026 평균 오차 약 1.5위">잔류 시 순위</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선정</th></tr></thead>
         <tbody id="cand-rows">
 {candidate_rows(edge, shap, posters, poster_full)}        </tbody>
       </table>
@@ -1438,7 +1468,7 @@ def build(week: str, out: Path | None = None) -> Path:
         candidate_section = f"""
     <div class="tblwrap">
       <table>
-        <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선정</th></tr></thead>
+        <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 검증 2026 평균 오차 약 1.5위">잔류 시 순위</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선정</th></tr></thead>
         <tbody id="cand-rows"></tbody>
       </table>
     </div>
@@ -1546,7 +1576,7 @@ def build(week: str, out: Path | None = None) -> Path:
     </div>
     <div class="tblwrap">
       <table>
-        <thead><tr><th>상태</th><th>작품</th><th>종류</th><th>순위</th><th>국가</th><th>이번 주 조회수</th><th style="text-align:right">남을 확률</th></tr></thead>
+        <thead><tr><th>상태</th><th>작품</th><th>종류</th><th>순위</th><th>국가</th><th>이번 주 조회수</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 검증 2026 평균 오차 약 1.5위">잔류 시 순위</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -1575,7 +1605,7 @@ def build(week: str, out: Path | None = None) -> Path:
   <div class="foot">
     데이터: Netflix Tudum Top 10 · {week} 주 {total}작품 · 모델 {model_label}<br>
     포스터: Netflix · TMDB<br>
-    확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 기본 정렬은 우선순위(남을 확률 50%에 가까운 순)이고, “홍보 검토 순위”는 보조 정렬입니다. 작품명을 누르면 출연진·줄거리 상세가 열립니다.
+    확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 예상 순위는 다음 주에도 남았을 때(잔류 시) 기준이고 평균 오차는 약 1.5위입니다. 기본 정렬은 우선순위(남을 확률 50%에 가까운 순)이고, “홍보 검토 순위”는 보조 정렬입니다. 작품명을 누르면 출연진·줄거리 상세가 열립니다.
   </div>
 </div>
 <div class="detail-backdrop" id="detail-backdrop" hidden></div>
