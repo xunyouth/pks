@@ -2,7 +2,6 @@
 
 실행: streamlit run app/app.py
 """
-import html
 import json
 import sys
 from pathlib import Path
@@ -265,13 +264,12 @@ def render_prediction_tab():
             st.subheader("작품 조건", icon=":material/tune:")
             st.caption("카테고리와 이번 주 성과를 입력하면 다음 주 잔류 확률을 계산합니다.")
             chosen_title = selected_item.get("title") or picked_title
+            chosen_category = selected_item.get("category") or qp.get("category") or ""
             if chosen_title:
-                source = f"대시보드 선정 {len(items)}개 중" if items else "대시보드에서 선택"
-                st.markdown(
-                    f"**{html.escape(chosen_title)}** "
-                    f"<span style='color:#8A8F96;font-size:12px'>· {source}</span>",
-                    unsafe_allow_html=True,
-                )
+                label = f"대시보드에서 선정한 {len(items)}개 중 선택" if items else "대시보드에서 선택"
+                cat_label = CATEGORY_LABELS.get(chosen_category, "")
+                suffix = f" · {cat_label}" if cat_label else ""
+                st.caption(f"{label}: **{chosen_title}**{suffix}")
             category = st.segmented_control(
                 "카테고리",
                 CATEGORIES,
@@ -306,8 +304,6 @@ def render_prediction_tab():
     with result_col:
         with st.container(border=True, height="stretch"):
             st.subheader("예측 결과", icon=":material/insights:")
-            if chosen_title:
-                st.caption(f"{chosen_title} · {CATEGORY_LABELS[category]}")
             result_col1, result_col2 = st.columns(2)
             result_col1.metric("잔류 확률", f"{prob:.1%}")
             result_col2.metric("구간", band)
