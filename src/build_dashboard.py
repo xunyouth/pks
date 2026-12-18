@@ -812,8 +812,13 @@ const detailBackdrop = document.getElementById("detail-backdrop");
 const detailBody = document.getElementById("detail-body");
 const detailCloseBtn = document.getElementById("detail-close");
 const pageWrap = document.querySelector(".wrap");
+const hoverCapable = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 let detailFallback = null;
 let detailReturnFocus = null;
+let detailPinned = false;
+let hoverOpenTimer = null;
+let hoverCloseTimer = null;
+let hoverOpenKey = null;
 function personChips(list){
   if (!list || !list.length) return '<span class="detail-empty">정보 없음</span>';
   return list.map(n => `<span class="detail-person">${esc(n)}</span>`).join("");
@@ -821,7 +826,7 @@ function personChips(list){
 function countryNames(list){
   return (list || []).map(c => COUNTRY_KO[c]).filter(Boolean).join(", ");
 }
-function openDetail(title, category, trigger){
+function openDetail(title, category, trigger, pinned = true){
   if (!title) return;
   const d = DETAILS[title + "||" + category];
   const row = ROWS.find(r => r.title === title && r.category === category);
@@ -855,18 +860,25 @@ function openDetail(title, category, trigger){
     html += `<div class="detail-block"><p class="detail-empty">출연진·줄거리 정보가 아직 없습니다. TMDB_API_KEY를 넣고 다시 생성하면 채워집니다.</p></div>`;
   }
   detailBody.innerHTML = html;
-  detailReturnFocus = trigger || document.activeElement;
+  detailPinned = pinned;
+  detailReturnFocus = pinned ? (trigger || document.activeElement) : null;
   detailPanel.hidden = false;
-  detailBackdrop.hidden = false;
-  if (pageWrap) pageWrap.inert = true;
-  document.body.style.overflow = "hidden";
+  detailBackdrop.hidden = !pinned;
+  if (pinned) {
+    if (pageWrap) pageWrap.inert = true;
+    document.body.style.overflow = "hidden";
+  }
   requestAnimationFrame(() => detailPanel.classList.add("open"));
-  detailCloseBtn.focus();
+  if (pinned) detailCloseBtn.focus();
 }
 function closeDetail(){
   if (!detailPanel || detailPanel.hidden) return;
   detailPanel.classList.remove("open");
   detailBackdrop.hidden = true;
+  detailPinned = false;
+  hoverOpenKey = null;
+  clearTimeout(hoverOpenTimer);
+  clearTimeout(hoverCloseTimer);
   if (pageWrap) pageWrap.inert = false;
   document.body.style.overflow = "";
   clearTimeout(detailFallback);
@@ -898,6 +910,42 @@ document.addEventListener("click", e => {
   if (e.target.closest(".pick-btn, .st-link, a, button, img.thumb, input, select, label")) return;
   openDetail(tr.dataset.title, tr.dataset.category, tr);
 });
+
+function detailRow(el){
+  return el && el.closest ? el.closest("#cand-rows tr[data-id], #rows tr[data-title]") : null;
+}
+function scheduleHoverClose(){
+  if (detailPinned || !hoverOpenKey) return;
+  clearTimeout(hoverCloseTimer);
+  hoverCloseTimer = setTimeout(() => {
+    if (!detailPinned && !detailPanel.matches(":hover")) closeDetail();
+  }, 260);
+}
+document.addEventListener("pointerover", e => {
+  if (!hoverCapable || detailPinned) return;
+  if (e.target.closest(".pick-btn, .st-link, img.thumb, input, select")) return;
+  const tr = detailRow(e.target);
+  if (!tr || (e.relatedTarget && tr.contains(e.relatedTarget))) return;
+  clearTimeout(hoverOpenTimer);
+  clearTimeout(hoverCloseTimer);
+  hoverOpenTimer = setTimeout(() => {
+    if (detailPinned) return;
+    const title = tr.dataset.title || "";
+    const category = tr.dataset.category || "";
+    if (!title) return;
+    openDetail(title, category, null, false);
+    hoverOpenKey = title + "||" + category;
+  }, 300);
+});
+document.addEventListener("pointerout", e => {
+  if (!hoverCapable) return;
+  const tr = detailRow(e.target);
+  if (!tr || (e.relatedTarget && tr.contains(e.relatedTarget))) return;
+  clearTimeout(hoverOpenTimer);
+  scheduleHoverClose();
+});
+detailPanel.addEventListener("pointerenter", () => { clearTimeout(hoverCloseTimer); });
+detailPanel.addEventListener("pointerleave", scheduleHoverClose);
 
 setView("both");
 render();
