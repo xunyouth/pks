@@ -211,6 +211,20 @@ td.title{font-weight:600;line-height:1.3}
 .detail-src{margin-top:22px;font-size:12.5px;color:var(--dim)}
 .detail-src a{color:var(--mut)}
 .detail-empty{font-size:14px;color:var(--mut);line-height:1.6}
+.detail-v1row{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+.detail-v1row b{font-size:30px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.detail-v1row b.risk{color:var(--red-fg)}
+.detail-v1row b.edge{color:var(--amber-fg)}
+.detail-v1row b.stable{color:var(--green-fg)}
+.detail-v1row span{font-size:13px;color:var(--mut)}
+.batch-list{margin-top:14px}
+.batch-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line-soft);font-size:14.5px}
+.batch-item .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.batch-item b{font-size:15px;font-variant-numeric:tabular-nums}
+.batch-item b.risk{color:var(--red-fg)}
+.batch-item b.edge{color:var(--amber-fg)}
+.batch-item b.stable{color:var(--green-fg)}
+.batch-item .chip{font-size:11.5px}
 .season{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:4px;font-size:10.5px;font-weight:600;color:var(--mut);background:var(--ctrl-bg);border:1px solid var(--line);vertical-align:1px;white-space:nowrap}
 .mkt-pill{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:600;color:var(--amber-fg);background:rgba(245,197,24,.12);vertical-align:1px;white-space:nowrap}
 td.muted{color:var(--mut);font-size:13px}
@@ -269,7 +283,7 @@ td.muted{color:var(--mut);font-size:13px}
 .pick-box{width:13px;height:13px;border-radius:3px;border:1.5px solid var(--dim);display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:10px;line-height:1}
 .pick-btn[aria-pressed="true"]{background:rgba(245,197,24,.14);border-color:var(--amber);color:var(--amber-fg)}
 .pickcell{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.st-link{font-size:12.5px;font-weight:600;color:var(--amber-fg);text-decoration:none;border-bottom:1px solid currentColor;white-space:nowrap}
+.st-link{background:none;border:0;padding:0;font:inherit;font-size:12.5px;font-weight:600;color:var(--amber-fg);text-decoration:none;border-bottom:1px solid currentColor;white-space:nowrap;cursor:pointer}
 .st-link:hover{color:var(--fg)}
 .pick-btn[aria-pressed="true"] .pick-box{background:var(--amber);border-color:var(--amber);color:#111}
 .pick-btn[aria-pressed="true"] .pick-box::after{content:"✓";font-weight:900}
@@ -590,6 +604,7 @@ if (weights) {
 }
 
 const APP_URL = "__APP_URL__";
+const API_URL = "https://netflix-top10-api.vercel.app";
 const PICKS_CFG = __PICKS_CFG__;
 const PICK_KEY = "dashboard-picks-__WEEK__";
 const pickCountEl = document.getElementById("pick-count");
@@ -677,23 +692,6 @@ function syncPicks(){
     const txt = tr.querySelector(".pick-txt");
     if (btn) btn.setAttribute("aria-pressed", on ? "true" : "false");
     if (txt) txt.textContent = on ? "선정됨" : "선택";
-    const link = tr.querySelector(".st-link");
-    if (link) {
-      if (on) {
-        const params = new URLSearchParams({
-          title: tr.dataset.title || "",
-          category: tr.dataset.category || "",
-          rank: tr.dataset.rank || "",
-          views: tr.dataset.views || "",
-          countries: tr.dataset.countries || "",
-        });
-        link.href = APP_URL + "/?" + params.toString();
-        link.hidden = false;
-      } else {
-        link.hidden = true;
-        link.removeAttribute("href");
-      }
-    }
   });
   if (pickCountEl) pickCountEl.textContent = String(picks.size);
   if (pickResetEl) pickResetEl.hidden = picks.size === 0;
@@ -703,24 +701,18 @@ function syncPicks(){
     pickAllEl.textContent = allIds.length && picks.size === allIds.length ? "전체 해제" : "전체 선택";
   }
   const bulk = document.getElementById("st-bulk");
-  if (bulk) {
-    const items = Array.from(candBody.querySelectorAll("tr[data-id]"))
-      .filter(tr => picks.has(tr.dataset.id))
-      .map(tr => ({
-        title: tr.dataset.title || "",
-        category: tr.dataset.category || "",
-        rank: Number(tr.dataset.rank),
-        views: Number(tr.dataset.views),
-        countries: Number(tr.dataset.countries),
-      }));
-    if (items.length) {
-      bulk.href = APP_URL + "/?items=" + encodeURIComponent(JSON.stringify(items));
-      bulk.hidden = false;
-    } else {
-      bulk.hidden = true;
-      bulk.removeAttribute("href");
-    }
-  }
+  if (bulk) bulk.hidden = picks.size === 0;
+}
+function pickedItems(){
+  return Array.from(candBody.querySelectorAll("tr[data-id]"))
+    .filter(tr => picks.has(tr.dataset.id))
+    .map(tr => ({
+      title: tr.dataset.title || "",
+      category: tr.dataset.category || "",
+      rank: Number(tr.dataset.rank),
+      views: Number(tr.dataset.views),
+      countries: Number(tr.dataset.countries),
+    }));
 }
 async function loadSharedPicks(){
   if (!dbOn()) return;
@@ -777,6 +769,14 @@ if (pickAllEl) {
 }
 syncPicks();
 loadSharedPicks();
+
+const bulkBtn = document.getElementById("st-bulk");
+if (bulkBtn) {
+  bulkBtn.addEventListener("click", () => {
+    const items = pickedItems();
+    if (items.length) openBatch(items, bulkBtn);
+  });
+}
 
 const lightbox = document.getElementById("lightbox");
 const lightboxImg = document.getElementById("lightbox-img");
@@ -858,6 +858,7 @@ function openDetail(title, category, trigger, pinned = true){
       + `<div class="detail-meta"><span class="chip ${BAND_CLASS[row.band]}">${BAND_LABEL[row.band]}</span>`
       + `<span class="detail-person">${esc(row.cat_label || row.category)}</span>`
       + `<span class="detail-person">이번 주 조회수 ${fmtViews(row.views)}</span></div>`;
+    html += `<div class="detail-block" id="detail-v1"><h3>v1 로지스틱 계산</h3><p class="detail-empty">계산 중…</p></div>`;
   }
   if (d) {
     html += `<div class="detail-block"><h3>출연</h3><div class="detail-people">${personChips(d.cast, 2)}</div></div>`;
@@ -868,6 +869,11 @@ function openDetail(title, category, trigger, pinned = true){
     html += `<div class="detail-block"><p class="detail-empty">출연진·줄거리 정보가 아직 없습니다. TMDB_API_KEY를 넣고 다시 생성하면 채워집니다.</p></div>`;
   }
   detailBody.innerHTML = html;
+  detailPanel.dataset.key = title + "||" + category;
+  showPanel(trigger, pinned);
+  if (row) fetchV1(row, detailPanel.dataset.key);
+}
+function showPanel(trigger, pinned){
   detailPinned = pinned;
   detailReturnFocus = pinned ? (trigger || document.activeElement) : null;
   detailPanel.hidden = false;
@@ -879,11 +885,68 @@ function openDetail(title, category, trigger, pinned = true){
   requestAnimationFrame(() => detailPanel.classList.add("open"));
   if (pinned) detailCloseBtn.focus();
 }
+const v1Cache = new Map();
+function bandInfo(prob){
+  if (prob < 0.3) return {label: "위험", cls: "risk"};
+  if (prob < 0.7) return {label: "경계", cls: "edge"};
+  return {label: "안정", cls: "stable"};
+}
+function v1Key(row){
+  return [row.title, row.category, row.rank, row.views, row.countries].join("|");
+}
+async function fetchV1(row, key){
+  const box = document.getElementById("detail-v1");
+  if (!box) return;
+  const ck = v1Key(row);
+  let result = v1Cache.get(ck);
+  if (!result) {
+    try {
+      const url = `${API_URL}/api/predict?rank=${row.rank}&views=${Math.round(row.views)}`
+        + `&countries=${row.countries}&category=${encodeURIComponent(row.category)}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      result = await res.json();
+      v1Cache.set(ck, result);
+    } catch (e) {
+      if (detailPanel.dataset.key === key) {
+        box.innerHTML = '<h3>v1 로지스틱 계산</h3><p class="detail-empty">서버에 연결하지 못해 계산할 수 없습니다.</p>';
+      }
+      return;
+    }
+  }
+  if (detailPanel.dataset.key !== key) return;
+  const b = bandInfo(result.prob);
+  box.innerHTML = `<h3>v1 로지스틱 계산</h3><div class="detail-v1row"><b class="${b.cls}">${(result.prob * 100).toFixed(1)}%</b><span>${b.label} · 서버 API</span></div><p class="detail-empty">주간 채점(v3)과 다른 계산기 기준입니다.</p>`;
+}
+async function openBatch(items, trigger){
+  detailPanel.dataset.key = "batch";
+  detailBody.innerHTML = `<div class="detail-kicker">v1 로지스틱 · 서버 계산</div><h2 class="detail-title" id="detail-title">선정 ${items.length}개 확률</h2><div class="detail-sub">대시보드에서 선정한 작품을 API로 다시 계산했습니다.</div><div class="batch-list" id="batch-list"><p class="detail-empty">계산 중…</p></div>`;
+  showPanel(trigger, true);
+  try {
+    const res = await fetch(API_URL + "/api/predict", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({items}),
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (detailPanel.dataset.key !== "batch") return;
+    const list = document.getElementById("batch-list");
+    list.innerHTML = (data.results || []).map(r => {
+      const b = bandInfo(r.prob);
+      return `<div class="batch-item"><span class="t">${esc(r.title)}</span><b class="${b.cls}">${(r.prob * 100).toFixed(1)}%</b><span class="chip ${b.cls}">${b.label}</span></div>`;
+    }).join("");
+  } catch (e) {
+    const list = document.getElementById("batch-list");
+    if (list) list.innerHTML = '<p class="detail-empty">서버에 연결하지 못해 계산할 수 없습니다.</p>';
+  }
+}
 function closeDetail(){
   if (!detailPanel || detailPanel.hidden) return;
   detailPanel.classList.remove("open");
   detailBackdrop.hidden = true;
   detailPinned = false;
+  detailPanel.dataset.key = "";
   hoverOpenKey = null;
   clearTimeout(hoverOpenTimer);
   clearTimeout(hoverCloseTimer);
@@ -1195,7 +1258,6 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None,
             f'<td style="text-align:right"><div class="pickcell">'
             f'<button type="button" class="pick-btn" aria-pressed="false">'
             f'<span class="pick-box" aria-hidden="true"></span><span class="pick-txt">선택</span></button>'
-            f'<a class="st-link" hidden target="_blank" rel="noopener" title="선정 작품의 잔류 확률 계산기로 열기">확률 계산</a>'
             f'</div></td></tr>\n')
     return "".join(rows)
 
@@ -1380,7 +1442,7 @@ def build(week: str, out: Path | None = None) -> Path:
     <div class="sec-head">
       <h2>홍보 후보 {edge_count}개, 확률과 이유</h2>
       <div class="tools">
-        <span class="pick-summary" id="pick-summary">선정 <b id="pick-count">0</b> / {edge_count} <button type="button" class="pick-all" id="pick-all">전체 선택</button> <button type="button" class="pick-reset" id="pick-reset" hidden>초기화</button> <a class="st-link" id="st-bulk" hidden target="_blank" rel="noopener" title="선정 작품을 한 번에 계산">일괄 계산</a></span>
+        <span class="pick-summary" id="pick-summary">선정 <b id="pick-count">0</b> / {edge_count} <button type="button" class="pick-all" id="pick-all">전체 선택</button> <button type="button" class="pick-reset" id="pick-reset" hidden>초기화</button> <button type="button" class="st-link" id="st-bulk" hidden title="선정 작품을 한 번에 계산">일괄 계산</button></span>
         <select id="cand-sort" aria-label="홍보 후보 정렬">
           <option value="ab-asc">기본 우선순위 (50% 근접 순)</option>
           <option value="mkt-desc">홍보 검토 순위</option>

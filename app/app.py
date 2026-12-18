@@ -151,8 +151,9 @@ def predict_prob(rank, views, n_countries, category):
     row = pd.DataFrame([{"weekly_rank": rank, "log_views": np.log1p(views),
                          "n_countries": n_countries, "category": category}])
     Xn = scaler.transform(row[num_cols])
-    dum = pd.get_dummies(row["category"], drop_first=True).reindex(
-        columns=dummy_cols, fill_value=0)
+    # 한 행만 넣으면 get_dummies(drop_first)가 더미를 모두 지우므로 학습 열에 맞춰 직접 만든다.
+    dum = pd.DataFrame([[1 if category == col else 0 for col in dummy_cols]],
+                       columns=dummy_cols)
     return float(model.predict_proba(np.hstack([Xn, dum.to_numpy()]))[:, 1][0])
 
 
