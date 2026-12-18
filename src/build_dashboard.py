@@ -137,6 +137,16 @@ h1{font-size:30px;line-height:1.25;letter-spacing:-.8px;font-weight:800;max-widt
 .dot.risk{background:var(--red)}
 .dot.edge{background:var(--amber)}
 .dot.stable{background:var(--green)}
+.detail-chartbox{width:100%;height:112px;margin-top:2px}
+.detail-chartbox svg{width:100%;height:100%;display:block;overflow:visible}
+.detail-chartbox text{font-family:inherit}
+.cpoint.risk{fill:var(--red)}
+.cpoint.edge{fill:var(--amber)}
+.cpoint.stable{fill:var(--green)}
+.cline{stroke:var(--mut);stroke-width:1.8;fill:none}
+.thr{stroke:var(--line);stroke-width:1;stroke-dasharray:3 3}
+.ax{stroke:var(--line);stroke-width:1}
+.axislabel{fill:var(--dim);font-size:10px}
 .sortnote{margin:2px 0 10px;font-size:13px;font-weight:500;color:var(--sort-fg);line-height:1.55}
 .viewbar{display:inline-flex;gap:2px;margin-top:14px;border-bottom:1px solid var(--line);max-width:100%;overflow-x:auto}
 .viewbtn{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:6px 12px;font-size:13px;font-family:inherit;color:var(--mut);cursor:pointer;white-space:nowrap}
@@ -210,6 +220,8 @@ td.title{font-weight:600;line-height:1.3}
 .detail-block h3{font-size:14px;color:var(--dim);font-weight:600;margin-bottom:7px;letter-spacing:.02em}
 .detail-block p{font-size:15.5px;line-height:1.75;color:var(--fg)}
 .detail-block p strong{font-weight:800;color:var(--fg)}
+.detail-block p + p{margin-top:12px}
+.detail-overview p + p{margin-top:12px}
 .detail-people{display:flex;flex-wrap:wrap;gap:7px}
 .detail-person{font-size:13.5px;padding:5px 11px;border-radius:999px;background:var(--ctrl-bg);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
 .detail-person.lead{color:var(--fg);font-weight:700;border-color:var(--focus-border)}
@@ -375,6 +387,7 @@ td.muted{font-size:14px}
  .hero > div{width:100%;max-width:100%;min-width:0}
  .guide-stats{width:100%;justify-content:space-between;white-space:normal;flex-wrap:wrap}
  .summary{grid-template-columns:1fr}
+ .detail-chartbox{height:104px}
  .bandnote .sep-dot{display:none}
  .kpis{grid-template-columns:repeat(2,1fr)}
  .kpi{padding:8px 10px}
@@ -468,6 +481,56 @@ function escA(s){
 function fmtViews(v){
   return Math.round(v/10000).toLocaleString("ko-KR") + "만";
 }
+function fmtRank(v){
+  return v == null ? "-" : "≈" + Math.round(v) + "위";
+}
+function svgLine(el, points, label){
+  if (!el) return;
+  const valid = points.filter(p => p.prob != null);
+  if (!valid.length){ el.innerHTML = '<p class="detail-empty">최근 이력이 없습니다.</p>'; return; }
+  const W = 420, H = 112, L = 26, R = 10, T = 10, B = 20;
+  const innerW = W - L - R, innerH = H - T - B;
+  const xAt = i => L + (points.length <= 1 ? innerW / 2 : i / (points.length - 1) * innerW);
+  const yAt = v => T + (1 - v) * innerH;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escA(label)}">`;
+  [0.3, 0.7].forEach(v => {
+    s += `<line class="thr" x1="${L}" y1="${yAt(v).toFixed(1)}" x2="${W - R}" y2="${yAt(v).toFixed(1)}"></line>`;
+    s += `<text class="axislabel" x="${L - 3}" y="${(yAt(v) + 3).toFixed(1)}" text-anchor="end">${Math.round(v * 100)}%</text>`;
+  });
+  s += `<text class="axislabel" x="${L - 3}" y="${T + 3}" text-anchor="end">100%</text>`;
+  s += `<text class="axislabel" x="${L - 3}" y="${T + innerH + 3}" text-anchor="end">0%</text>`;
+  for (let i = 1; i < points.length; i++){
+    const a = points[i - 1], b = points[i];
+    if (a.prob == null || b.prob == null) continue;
+    if ((new Date(b.week) - new Date(a.week)) / 86400000 !== 7) continue;
+    s += `<line class="cline" x1="${xAt(i - 1).toFixed(1)}" y1="${yAt(a.prob).toFixed(1)}" x2="${xAt(i).toFixed(1)}" y2="${yAt(b.prob).toFixed(1)}"></line>`;
+  }
+  points.forEach((p, i) => {
+    if (p.prob == null) return;
+    s += `<circle class="cpoint ${BAND_CLASS[p.band] || ""}" cx="${xAt(i).toFixed(1)}" cy="${yAt(p.prob).toFixed(1)}" r="${p.current ? 4.5 : 3.2}"><title>${esc(p.week)} · ${(p.prob * 100).toFixed(1)}%</title></circle>`;
+  });
+  if (points.length){
+    s += `<text class="axislabel" x="${L}" y="${H - 6}" text-anchor="start">${esc(points[0].week.slice(5))}</text>`;
+    if (points.length > 1){
+      s += `<text class="axislabel" x="${W - R}" y="${H - 6}" text-anchor="end">${esc(points[points.length - 1].week.slice(5))}</text>`;
+    }
+  }
+  el.innerHTML = s + "</svg>";
+}
+function renderTitleHistory(title, category, season, el){
+  if (!el) return;
+  const weeks = Object.keys(HISTORY).sort();
+  const currentWeek = weeks.length ? weeks[weeks.length - 1] : "";
+  const pts = [];
+  weeks.forEach(w => {
+    const hit = (HISTORY[w] || []).find(r => r.title === title && r.category === category && (r.season || "") === (season || ""));
+    if (hit) pts.push({week: w, prob: hit.prob, band: hit.band, current: w === currentWeek});
+  });
+  const recent = pts.slice(-12);
+  const titleEl = document.getElementById("detail-chart-title");
+  if (titleEl) titleEl.textContent = recent.length ? `최근 ${recent.length}주 남을 확률` : "최근 남을 확률";
+  svgLine(el, recent, `${title} 최근 ${recent.length}주 남을 확률`);
+}
 function render(){
   let list = ROWS.filter(r => {
     if (state.band !== "all" && r.band !== state.band) return false;
@@ -479,6 +542,8 @@ function render(){
   });
   if (state.sort === "prob-asc") list.sort((a,b) => a.prob - b.prob);
   else if (state.sort === "prob-desc") list.sort((a,b) => b.prob - a.prob);
+  else if (state.sort === "pred-asc") list.sort((a,b) => (a.pred_rank == null ? 99 : a.pred_rank) - (b.pred_rank == null ? 99 : b.pred_rank));
+  else if (state.sort === "pred-desc") list.sort((a,b) => (b.pred_rank == null ? -1 : b.pred_rank) - (a.pred_rank == null ? -1 : a.pred_rank));
   else list.sort((a,b) => (CAT_ORDER[a.category]-CAT_ORDER[b.category]) || (a.rank-b.rank));
 
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
@@ -496,7 +561,7 @@ function render(){
       <td class="num">${r.countries}개국</td>
       <td class="num">${fmtViews(r.views)}</td>
       <td><div class="probcell"><div class="track"><i class="${cls}" style="width:${(r.prob*100).toFixed(1)}%"></i></div><b>${(r.prob*100).toFixed(1)}%</b></div></td>
-      <td class="num" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 평균 오차 약 1.5위">${r.pred_rank == null ? "-" : "≈" + Math.round(r.pred_rank) + "위"}</td>
+      <td class="num" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 평균 오차 약 1.5위">${fmtRank(r.pred_rank)}</td>
     </tr>`;
   }).join("");
   empty.hidden = list.length > 0;
@@ -611,6 +676,8 @@ candSort.addEventListener("change", () => {
     if (key === "mkt-desc") return Number(b.dataset.mkt) - Number(a.dataset.mkt);
     if (key === "prob-desc") return Number(b.dataset.prob) - Number(a.dataset.prob);
     if (key === "prob-asc") return Number(a.dataset.prob) - Number(b.dataset.prob);
+    if (key === "pred-asc") return Number(a.dataset.predRank) - Number(b.dataset.predRank);
+    if (key === "pred-desc") return Number(b.dataset.predRank) - Number(a.dataset.predRank);
     if (key === "rank-asc") return Number(a.dataset.rank) - Number(b.dataset.rank);
     if (key === "views-desc") return Number(b.dataset.views) - Number(a.dataset.views);
     if (key === "countries-desc") return Number(b.dataset.countries) - Number(a.dataset.countries);
@@ -860,10 +927,13 @@ function personChips(list, lead = 0){
 }
 function overviewHtml(text){
   if (!text) return '<span class="detail-empty">줄거리 정보가 없습니다.</span>';
-  const m = text.match(/^(.+?[.!?。！？])\\s*/s);
-  const head = m ? m[1] : text;
-  const rest = m ? text.slice(m[0].length) : "";
-  return `<strong>${esc(head)}</strong>${rest ? " " + esc(rest) : ""}`;
+  const clean = text.replace(/\\s+/g, " ").trim();
+  const sentences = clean.match(/[^.!?。！？]+[.!?。！？]+|[^.!?。！？]+$/g) || [clean];
+  return sentences.map((s, i) => {
+    const t = s.trim();
+    if (!t) return "";
+    return `<p>${i === 0 ? `<strong>${esc(t)}</strong>` : esc(t)}</p>`;
+  }).join("");
 }
 function countryNames(list){
   return (list || []).map(c => COUNTRY_KO[c]).filter(Boolean).join(", ");
@@ -896,15 +966,19 @@ function openDetail(title, category, trigger, pinned = true){
       + `<span class="detail-person">이번 주 조회수 ${fmtViews(row.views)}</span></div>`;
     if (row.pred_rank != null) {
       html += `<div class="detail-block"><h3>잔류 시 예상 순위</h3>`
-        + `<div class="detail-v1row"><b>${row.pred_rank.toFixed(1)}위</b><span>다음 주 · 참고</span></div>`
-        + `<p class="detail-empty">다음 주에도 Top 10에 남았을 때의 예상 순위입니다. 이탈 가능성은 위 주간 채점 확률을 보세요. 검증 2026 평균 오차는 약 1.5위입니다.</p></div>`;
+        + `<div class="detail-v1row"><b>${fmtRank(row.pred_rank)}</b><span>다음 주 · 참고</span></div>`
+        + `<p class="detail-empty">다음 주에도 Top 10에 남았을 때의 예상 순위입니다.</p>`
+        + `<p class="detail-empty">이탈 가능성은 위 주간 채점 확률을 보세요.</p>`
+        + `<p class="detail-empty">검증 2026 평균 오차는 약 1.5위입니다.</p></div>`;
     }
+    html += `<div class="detail-block"><h3 id="detail-chart-title">최근 12주 남을 확률</h3>`
+      + `<div class="detail-chartbox" id="detail-chart" role="img" aria-label="최근 12주 남을 확률"></div></div>`;
     html += `<div class="detail-block" id="detail-v1"><h3>v1 로지스틱 계산</h3><p class="detail-empty">계산 중…</p></div>`;
   }
   if (d) {
     html += `<div class="detail-block"><h3>출연</h3><div class="detail-people">${personChips(d.cast, 2)}</div></div>`;
     html += `<div class="detail-block"><h3>${d.media === "movie" ? "감독" : "연출"}</h3><div class="detail-people">${personChips(d.director)}</div></div>`;
-    html += `<div class="detail-block"><h3>줄거리</h3><p>${overviewHtml(d.overview)}</p></div>`;
+    html += `<div class="detail-block"><h3>줄거리</h3><div class="detail-overview">${overviewHtml(d.overview)}</div></div>`;
     html += `<div class="detail-src">출처: TMDB · <a href="${escA(d.tmdb_url)}" target="_blank" rel="noopener">상세 페이지</a></div>`;
   } else {
     html += `<div class="detail-block"><p class="detail-empty">출연진·줄거리 정보가 아직 없습니다. TMDB_API_KEY를 넣고 다시 생성하면 채워집니다.</p></div>`;
@@ -912,6 +986,7 @@ function openDetail(title, category, trigger, pinned = true){
   detailBody.innerHTML = html;
   detailPanel.dataset.key = title + "||" + category;
   showPanel(trigger, pinned);
+  if (row) renderTitleHistory(title, category, row.season, document.getElementById("detail-chart"));
   if (row) fetchV1(row, detailPanel.dataset.key);
 }
 function showPanel(trigger, pinned){
@@ -957,7 +1032,7 @@ async function fetchV1(row, key){
   }
   if (detailPanel.dataset.key !== key) return;
   const b = bandInfo(result.prob);
-  box.innerHTML = `<h3>v1 로지스틱 계산</h3><div class="detail-v1row"><b class="${b.cls}">${(result.prob * 100).toFixed(1)}%</b><span>${b.label} · 서버 API</span></div><p class="detail-empty">전주 이력 없이 계산하는 v1 기준입니다. 위 주간 채점(v3) 확률과 다를 수 있습니다.</p>`;
+  box.innerHTML = `<h3>v1 로지스틱 계산</h3><div class="detail-v1row"><b class="${b.cls}">${(result.prob * 100).toFixed(1)}%</b><span>${b.label} · 서버 API</span></div><p class="detail-empty">전주 이력 없이 계산하는 v1 기준입니다.</p><p class="detail-empty">위 주간 채점(v3) 확률과 다를 수 있습니다.</p>`;
 }
 async function openBatch(items, trigger){
   detailPanel.dataset.key = "batch";
@@ -1249,6 +1324,7 @@ def week_history(current: str, limit: int = 12) -> dict[str, list[dict]]:
         history[w] = [{
             "title": str(r["show_title"]),
             "season": season_suffix(r),
+            "category": str(r["category"]),
             "cat": CATEGORY_LABELS.get(str(r["category"]), str(r["category"])),
             "rank": int(r["weekly_rank"]),
             "countries": int(r["n_countries"]),
@@ -1312,10 +1388,12 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None,
         season = season_suffix(r)
         season_html = f' <span class="season">{html.escape(season)}</span>' if season else ""
         priority = int(r["ab_priority"])
+        pred_rank_value = r.get("pred_rank")
+        pred_rank = 99.0 if pd.isna(pred_rank_value) else float(pred_rank_value)
         mkt_pct = (Decimal(f"{r['mkt']:.4f}") * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
         rows.append(
             f'<tr data-id="cand-{priority}" data-ab="{priority}" data-mkt="{r["mkt"]:.4f}" '
-            f'data-prob="{r["prob"]:.4f}" '
+            f'data-prob="{r["prob"]:.4f}" data-pred-rank="{pred_rank:.4f}" '
             f'data-title="{html.escape(title)}" '
             f'data-category="{html.escape(str(r["category"]))}" '
             f'data-season="{html.escape(season)}" '
@@ -1456,7 +1534,7 @@ def build(week: str, out: Path | None = None) -> Path:
 
     if edge_count:
         candidate_section = f"""
-    <div class="sortnote" id="cand-sort-note">기본 우선순위는 남을 확률 50%에 가까운 순입니다. “홍보 검토 순위”는 순위·조회수·국가 수·50% 근접도를 가중 합산합니다. “잔류 시 순위”는 다음 주에도 남았을 때의 예상 순위이고, 검증 2026 평균 오차는 약 1.5위입니다.</div>
+    <div class="sortnote" id="cand-sort-note">기본 우선순위는 남을 확률 50%에 가까운 순입니다. “홍보 검토 순위”는 순위·조회수·국가 수·50% 근접도를 가중 합산합니다. “잔류 시 순위”는 다음 주에도 남았을 때의 예상 순위이고, 검증 2026 평균 오차는 약 1.5위입니다. ‘≈’는 예상값 표시입니다.</div>
     <div class="tblwrap">
       <table>
         <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 검증 2026 평균 오차 약 1.5위">잔류 시 순위</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선정</th></tr></thead>
@@ -1537,6 +1615,8 @@ def build(week: str, out: Path | None = None) -> Path:
           <option value="mkt-desc">홍보 검토 순위</option>
           <option value="prob-desc">남을 확률 높은 순</option>
           <option value="prob-asc">남을 확률 낮은 순</option>
+          <option value="pred-asc">잔류 시 순위 높은 순</option>
+          <option value="pred-desc">잔류 시 순위 낮은 순</option>
           <option value="rank-asc">Top 10 순위 높은 순</option>
           <option value="views-desc">이번 주 조회수 많은 순</option>
           <option value="countries-desc">Top 10 국가 많은 순</option>
@@ -1571,6 +1651,8 @@ def build(week: str, out: Path | None = None) -> Path:
           <option value="default">종류·순위</option>
           <option value="prob-asc">확률 낮은 순</option>
           <option value="prob-desc">확률 높은 순</option>
+          <option value="pred-asc">잔류 시 순위 높은 순</option>
+          <option value="pred-desc">잔류 시 순위 낮은 순</option>
         </select>
       </div>
     </div>
