@@ -228,7 +228,7 @@ pip install -r requirements.txt
 - 2026-12-13 주 40개 작품 결과: 안정 18 / 경계 11 / 위험 11 → `data/processed/stay_scores_2026-12-13.csv`. 경계 후보 11개는 `data/processed/promo_targets_2026-12-13.csv`
 - 실행하면 CSV와 함께 Supabase `netflix_weekly_scores`·`netflix_scoring_runs`에 upsert한다(키가 있을 때). 실패해도 CSV는 남는다
 - 업로드 직후 `verify_week`로 행 수·구간 분포·모델 버전·실행 요약을 다시 읽어 대조한다. 어긋나면 CSV는 남기고 종료 코드 4로 멈춰 낡은 화면이 배포되지 않게 한다. 키가 없으면 검증 없이 업로드만 생략한다
-- 대시보드 「📊 주간 채점」 탭: 주차 선택 → 위험·경계·안정 개수와 작품별 확률 표, CSV 내려받기. 정적 대시보드에서 선정한 작품은 Streamlit 잔류 예측 탭에 URL 파라미터로 자동 입력되고, 여러 개면 일괄 계산 표로 함께 표시된다.
+- 대시보드 「📊 주간 채점」 탭: 주차 선택 → 위험·경계·안정 개수와 작품별 확률 표, CSV 내려받기. 정적 대시보드에서 선정한 작품은 Streamlit 잔류 예측 탭에 URL 파라미터로 자동 입력되고, 여러 개면 일괄 계산 표로 함께 표시된다. 일괄 계산 표 아래 '계산할 작품'에서 하나를 고르면 그 작품의 순위·조회수·국가 수·카테고리로 계산기 입력값이 바뀐다.
 - 위험 상위: Lupin(10위) 9.1%, Alicia's Law(9위) 11.5%, Never Surrender(8위) 12.4%, Hanuman Ansh(10위) 12.5%, The Blue Road(8위) 13.7%
 - 2026-11-29 주 결과와 `top10_global_enriched.csv`의 v3 입력이 같음을 확인(확률 차이 3.3e-16). 배치는 노트북과 같은 `src/features.py` 파이프라인을 쓴다
 - 주간 모니터링: `python -m src.monitor` → `reports/monitoring_<날짜>.md`, `promo_targets_<날짜>.csv`. 품질 7항목, 악화 경보, 신규 진입, Top10 이탈, 위험·경계 상위를 남긴다. 악화 경보 중 2주 전 Top10에 없던 작품은 「전주 신규」로 표시한다. 신규 진입 첫 주는 목표 주가 바뀌며 확률 변동이 크므로 실제 이탈 위험과 구분해 해석한다

@@ -45,10 +45,10 @@ plt.rcParams.update({
 
 CATEGORIES = ["Films (English)", "Films (Non-English)", "TV (English)", "TV (Non-English)"]
 CATEGORY_LABELS = {
-    "Films (English)": "Films · EN",
-    "Films (Non-English)": "Films · Non-EN",
-    "TV (English)": "TV · EN",
-    "TV (Non-English)": "TV · Non-EN",
+    "Films (English)": "영화(영어)",
+    "Films (Non-English)": "영화(비영어)",
+    "TV (English)": "드라마(영어)",
+    "TV (Non-English)": "드라마(비영어)",
 }
 
 BANDS = {
@@ -103,6 +103,14 @@ def load_data():
     df["week"] = pd.to_datetime(df["week"])
     df["log_views"] = np.log1p(df["weekly_views"])
     return df
+
+
+@st.cache_data
+def latest_scored_week() -> str:
+    """data/processed에 있는 최신 채점 주(파일명 기준)."""
+    weeks = [p.stem.removeprefix("stay_scores_")
+             for p in (ROOT / "data" / "processed").glob("stay_scores_*.csv")]
+    return max(weeks) if weeks else ""
 
 
 @st.cache_data
@@ -190,6 +198,23 @@ def render_prediction_tab():
     countries_default = qp_int("countries", int(first.get("countries", 30)), 0, 94)
     views_default = qp_int("views", int(first.get("views", 5_000_000)), 100_000, 100_000_000)
 
+    def apply_values(source: dict) -> None:
+        """계산기 위젯 값을 링크·선택 작품에 맞춘다(위젯 생성 전에 호출)."""
+        st.session_state["category"] = source.get("category", CATEGORIES[0])
+        st.session_state["rank"] = int(source.get("rank", 5))
+        st.session_state["n_countries"] = int(source.get("countries", 30))
+        st.session_state["views"] = int(source.get("views", 5_000_000))
+
+    # 대시보드에서 넘어온 링크가 바뀌면 입력값도 새 링크 기준으로 맞춘다.
+    signature = (qp.get("title"), qp.get("items"), qp.get("category"))
+    if st.session_state.get("predict_source") != signature:
+        st.session_state["predict_source"] = signature
+        apply_values({"category": category_default, "rank": rank_default,
+                      "countries": countries_default, "views": views_default})
+    for key, value in (("category", category_default), ("rank", rank_default),
+                       ("n_countries", countries_default), ("views", views_default)):
+        st.session_state.setdefault(key, value)
+
     if items:
         rows = []
         for item in items:
@@ -218,19 +243,33 @@ def render_prediction_tab():
         )
         st.divider()
 
+    selected_item = first
+    if len(items) > 1:
+        labels = [f"{item['title']} · {CATEGORY_LABELS[item['category']]}" for item in items]
+        choice = st.selectbox(
+            "계산할 작품",
+            labels,
+            key="picked_item",
+            help="대시보드에서 선정한 작품 중 하나를 골라 아래 계산기에 채웁니다.",
+        )
+        selected_item = items[labels.index(choice)]
+        if st.session_state.get("picked_item_applied") != choice:
+            st.session_state["picked_item_applied"] = choice
+            apply_values(selected_item)
+
     input_col, result_col = st.columns([1.05, 1], gap="large")
 
     with input_col:
         with st.container(border=True, height="stretch"):
             st.subheader("작품 조건", icon=":material/tune:")
             st.caption("카테고리와 이번 주 성과를 입력하면 다음 주 잔류 확률을 계산합니다.")
-            if picked_title:
-                label = f"대시보드에서 선정한 {len(items)}개 중 첫 작품" if items else "대시보드에서 선택"
-                st.caption(f"{label}: **{picked_title}**")
+            chosen_title = selected_item.get("title") or picked_title
+            if chosen_title:
+                label = f"대시보드에서 선정한 {len(items)}개 중 선택" if items else "대시보드에서 선택"
+                st.caption(f"{label}: **{chosen_title}**")
             category = st.segmented_control(
                 "카테고리",
                 CATEGORIES,
-                default=category_default,
                 required=True,
                 format_func=lambda value: CATEGORY_LABELS[value],
                 help="영화/시리즈와 영어/비영어 조합입니다.",
@@ -241,17 +280,17 @@ def render_prediction_tab():
 
             rank_col, country_col = st.columns(2)
             with rank_col:
-                rank = st.slider("이번 주 순위", 1, 10, rank_default)
+                rank = st.slider("이번 주 순위", 1, 10, key="rank")
             with country_col:
-                n_countries = st.slider("Top 10 국가 수", 0, 94, countries_default)
+                n_countries = st.slider("Top 10 국가 수", 0, 94, key="n_countries")
 
             views = st.number_input(
                 "주간 조회수 (회)",
                 min_value=100_000,
                 max_value=100_000_000,
-                value=views_default,
                 step=500_000,
                 format="%d",
+                key="views",
             )
             st.caption(f"약 {views / 10_000:.0f}만 회")
 
@@ -303,7 +342,9 @@ def render_prediction_tab():
         st.pyplot(fig2, alt="1위 잔류율은 약 98%이고 10위로 갈수록 20%까지 내려간다")
         plt.close(fig2)
 
-    st.caption("데이터: Netflix Top 10 (2026-12-14 다운로드) · 모델: `models/stay_logistic.joblib` · "
+    data_week = latest_scored_week()
+    when = f"기준 {data_week} 주" if data_week else "최신 데이터"
+    st.caption(f"데이터: Netflix Top 10 · {when} · 모델: `models/stay_logistic.joblib` · "
                "예측은 카테고리 평균 패턴 기준이라 팬덤형 작품은 과소평가될 수 있습니다(4.0 KPop 사례).")
 
 
