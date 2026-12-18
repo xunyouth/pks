@@ -2,6 +2,7 @@
 
 실행: streamlit run app/app.py
 """
+import json
 import sys
 from pathlib import Path
 
@@ -137,8 +138,42 @@ def predict_prob(rank, views, n_countries, category):
     return float(model.predict_proba(np.hstack([Xn, dum.to_numpy()]))[:, 1][0])
 
 
+def parse_items(raw: str | None) -> list[dict]:
+    if not raw:
+        return []
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError):
+        return []
+    if not isinstance(data, list):
+        return []
+    items = []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        category = item.get("category")
+        if category not in CATEGORIES:
+            continue
+        try:
+            rank = int(item.get("rank", 5))
+            countries = int(item.get("countries", 0))
+            views = int(float(item.get("views", 0)))
+        except (TypeError, ValueError):
+            continue
+        items.append({
+            "title": str(item.get("title", "")),
+            "category": category,
+            "rank": max(1, min(10, rank)),
+            "countries": max(0, min(94, countries)),
+            "views": max(100_000, min(100_000_000, views)),
+        })
+    return items
+
+
 def render_prediction_tab():
     qp = st.query_params
+    items = parse_items(qp.get("items"))
+    first = items[0] if items else {}
 
     def qp_int(name: str, default: int, lo: int, hi: int) -> int:
         try:
@@ -147,13 +182,41 @@ def render_prediction_tab():
             value = default
         return max(lo, min(hi, value))
 
-    category_default = qp.get("category", CATEGORIES[0])
+    category_default = qp.get("category") or first.get("category", CATEGORIES[0])
     if category_default not in CATEGORIES:
         category_default = CATEGORIES[0]
-    picked_title = qp.get("title", "")
-    rank_default = qp_int("rank", 5, 1, 10)
-    countries_default = qp_int("countries", 30, 0, 94)
-    views_default = qp_int("views", 5_000_000, 100_000, 100_000_000)
+    picked_title = qp.get("title") or first.get("title", "")
+    rank_default = qp_int("rank", int(first.get("rank", 5)), 1, 10)
+    countries_default = qp_int("countries", int(first.get("countries", 30)), 0, 94)
+    views_default = qp_int("views", int(first.get("views", 5_000_000)), 100_000, 100_000_000)
+
+    if items:
+        rows = []
+        for item in items:
+            prob = predict_prob(item["rank"], item["views"], item["countries"], item["category"])
+            rows.append({
+                "작품": item["title"],
+                "카테고리": CATEGORY_LABELS[item["category"]],
+                "순위": item["rank"],
+                "잔류 확률": prob,
+                "구간": band_of(prob),
+            })
+        st.subheader(f"대시보드 선정 {len(items)}개 일괄 계산", icon=":material/checklist:")
+        st.caption("정적 대시보드에서 선정한 작품을 v1 로지스틱으로 다시 계산했습니다. v3 주간 확률과 다를 수 있습니다.")
+        st.dataframe(
+            pd.DataFrame(rows),
+            hide_index=True,
+            column_config={
+                "작품": st.column_config.TextColumn("작품"),
+                "카테고리": st.column_config.TextColumn("카테고리"),
+                "순위": st.column_config.NumberColumn("순위", format="%d"),
+                "잔류 확률": st.column_config.ProgressColumn(
+                    "잔류 확률", min_value=0.0, max_value=1.0, format="percent"),
+                "구간": st.column_config.TextColumn("구간"),
+            },
+            alt=f"대시보드에서 선정한 {len(items)}개 작품의 v1 잔류 확률",
+        )
+        st.divider()
 
     input_col, result_col = st.columns([1.05, 1], gap="large")
 
@@ -162,7 +225,8 @@ def render_prediction_tab():
             st.subheader("작품 조건", icon=":material/tune:")
             st.caption("카테고리와 이번 주 성과를 입력하면 다음 주 잔류 확률을 계산합니다.")
             if picked_title:
-                st.caption(f"대시보드에서 선택: **{picked_title}**")
+                label = f"대시보드에서 선정한 {len(items)}개 중 첫 작품" if items else "대시보드에서 선택"
+                st.caption(f"{label}: **{picked_title}**")
             category = st.segmented_control(
                 "카테고리",
                 CATEGORIES,

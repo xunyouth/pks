@@ -574,6 +574,25 @@ function syncPicks(){
   });
   if (pickCountEl) pickCountEl.textContent = String(picks.size);
   if (pickResetEl) pickResetEl.hidden = picks.size === 0;
+  const bulk = document.getElementById("st-bulk");
+  if (bulk) {
+    const items = Array.from(candBody.querySelectorAll("tr[data-id]"))
+      .filter(tr => picks.has(tr.dataset.id))
+      .map(tr => ({
+        title: tr.dataset.title || "",
+        category: tr.dataset.category || "",
+        rank: Number(tr.dataset.rank),
+        views: Number(tr.dataset.views),
+        countries: Number(tr.dataset.countries),
+      }));
+    if (items.length) {
+      bulk.href = "http://localhost:8501/?items=" + encodeURIComponent(JSON.stringify(items));
+      bulk.hidden = false;
+    } else {
+      bulk.hidden = true;
+      bulk.removeAttribute("href");
+    }
+  }
 }
 candBody.addEventListener("click", e => {
   const btn = e.target.closest(".pick-btn");
@@ -922,7 +941,7 @@ def build(week: str, out: Path | None = None) -> Path:
     <div class="sec-head">
       <h2>홍보 후보 {edge_count}개, 확률과 이유</h2>
       <div class="tools">
-        <span class="pick-summary" id="pick-summary">선정 <b id="pick-count">0</b> / {edge_count} <button type="button" class="pick-reset" id="pick-reset" hidden>초기화</button></span>
+        <span class="pick-summary" id="pick-summary">선정 <b id="pick-count">0</b> / {edge_count} <button type="button" class="pick-reset" id="pick-reset" hidden>초기화</button> <a class="st-link" id="st-bulk" hidden target="_blank" rel="noopener" title="선정 작품을 Streamlit에서 일괄 계산">일괄 계산</a></span>
         <select id="cand-sort" aria-label="홍보 후보 정렬">
           <option value="ab-asc">기본 우선순위 (50% 근접 순)</option>
           <option value="mkt-desc">홍보 검토 순위</option>

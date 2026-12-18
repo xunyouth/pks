@@ -109,7 +109,7 @@ pip install -r requirements.txt
 6. 최신 주 배치 채점: `python -m src.score_latest` → `data/processed/stay_scores_<날짜>.csv` (`--week 2026-12-13`로 특정 주 지정). 기본 모델은 v3+Platt다.
 7. 주간 모니터링: `python -m src.monitor` → `reports/monitoring_<날짜>.md`, `data/processed/stay_alerts_<날짜>.csv`, `promo_targets_<날짜>.csv`. 품질 실패는 종료 코드 2, `--strict`는 악화 경보·신규 위험이 있으면 1. 작업 스케줄러에서는 `scripts/run_weekly.ps1`이 원본 TSV 다운로드 후 채점·Supabase 업로드, `--no-score` 모니터링, 드리프트 점검, 정적 대시보드 생성, 최신 주 Vercel production 배포, 주간 산출물 자동 커밋까지 차례로 실행한다(`-NoFetch`로 다운로드 생략, `-NoDeploy`로 배포 생략, `-NoCommit`으로 커밋 생략). 최신 원본 주가 이미 채점돼 있으면 다시 채점하지 않고 종료 코드 3으로 끝난다(재채점은 `-Week` 지정).
    - 후보 목록만 다시 만들려면 `python -m src.targets` (`--week`, `--top`). 작품×국가 1:1 배정은 `python -m src.assign` (`--week`, `--seed`, `--placement`).
-    - 주간 정적 대시보드: `scripts/run_weekly.ps1`이 자동 생성한다. 수동 실행은 `python -m src.build_dashboard --week 2026-12-13` → `reports/dashboard_<날짜>.html` (경계 후보·A/B 배정 우선순위(50% 근접)·SHAP 요인, 마케팅 우선순위는 보조 정렬, `--week` 생략 시 최신 주). 기본 화면은 후보·전체를 함께 보여 주고, 후보/전체 탭은 해당 섹션으로 이동한다. 후보 표의 '선정' 체크는 브라우저에 저장되어 발표·검토 중 선택 목록을 바로 확인할 수 있고, 선정한 줄에는 'Streamlit' 링크가 나타나 v1 계산기에 그 작품의 순위·조회수·국가 수·카테고리를 넘긴다.
+    - 주간 정적 대시보드: `scripts/run_weekly.ps1`이 자동 생성한다. 수동 실행은 `python -m src.build_dashboard --week 2026-12-13` → `reports/dashboard_<날짜>.html` (경계 후보·A/B 배정 우선순위(50% 근접)·SHAP 요인, 마케팅 우선순위는 보조 정렬, `--week` 생략 시 최신 주). 기본 화면은 후보·전체를 함께 보여 주고, 후보/전체 탭은 해당 섹션으로 이동한다. 후보 표의 '선정' 체크는 브라우저에 저장되어 발표·검토 중 선택 목록을 바로 확인할 수 있고, 선정한 줄에는 'Streamlit' 링크가 나타나 v1 계산기에 그 작품의 순위·조회수·국가 수·카테고리를 넘긴다. 두 개 이상 선정하면 '일괄 계산' 링크로 Streamlit에서 선정 작품 전체를 한 번에 표로 볼 수 있다.
    - Vercel 배포: `powershell -ExecutionPolicy Bypass -File scripts\deploy_dashboard.ps1 -DryRun`으로 대상만 확인한 뒤, `-DryRun` 없이 실행한다. `run_weekly.ps1`의 최신 주 실행은 자동 배포하며, `-Week` 수동 재채점은 배포하지 않는다.
    - 자동 커밋: `powershell -ExecutionPolicy Bypass -File scripts\commit_weekly.ps1 -DryRun`으로 대상만 확인한다. 실제 실행은 그 주의 채점·경보·후보·SHAP(있으면)·대시보드·모니터링·드리프트·deploy index만 staged 후 커밋하며 push는 하지 않는다. 이미 staged된 변경이 있으면 안전을 위해 중단한다.
    - 모델 성능 드리프트: `python -m src.drift` → `reports/drift_<날짜>.md`, `data/processed/drift_metrics_<날짜>.csv`. 정답이 확정된 최근 12주로 AUC·ECE를 다시 계산하고, 기준(AUC 하한 0.8726, ECE 상한 0.05)을 넘으면 `--strict`에서 종료 코드 1. `run_weekly.ps1`은 기준 위반이어도 배포를 막지 않고 로그만 남긴다.
@@ -227,7 +227,7 @@ pip install -r requirements.txt
 - 2026-12-13 주 40개 작품 결과: 안정 18 / 경계 11 / 위험 11 → `data/processed/stay_scores_2026-12-13.csv`. 경계 후보 11개는 `data/processed/promo_targets_2026-12-13.csv`
 - 실행하면 CSV와 함께 Supabase `netflix_weekly_scores`·`netflix_scoring_runs`에 upsert한다(키가 있을 때). 실패해도 CSV는 남는다
 - 업로드 직후 `verify_week`로 행 수·구간 분포·모델 버전·실행 요약을 다시 읽어 대조한다. 어긋나면 CSV는 남기고 종료 코드 4로 멈춰 낡은 화면이 배포되지 않게 한다. 키가 없으면 검증 없이 업로드만 생략한다
-- 대시보드 「📊 주간 채점」 탭: 주차 선택 → 위험·경계·안정 개수와 작품별 확률 표, CSV 내려받기. 정적 대시보드에서 선정한 작품은 Streamlit 잔류 예측 탭에 URL 파라미터로 자동 입력된다.
+- 대시보드 「📊 주간 채점」 탭: 주차 선택 → 위험·경계·안정 개수와 작품별 확률 표, CSV 내려받기. 정적 대시보드에서 선정한 작품은 Streamlit 잔류 예측 탭에 URL 파라미터로 자동 입력되고, 여러 개면 일괄 계산 표로 함께 표시된다.
 - 위험 상위: Lupin(10위) 9.1%, Alicia's Law(9위) 11.5%, Never Surrender(8위) 12.4%, Hanuman Ansh(10위) 12.5%, The Blue Road(8위) 13.7%
 - 2026-11-29 주 결과와 `top10_global_enriched.csv`의 v3 입력이 같음을 확인(확률 차이 3.3e-16). 배치는 노트북과 같은 `src/features.py` 파이프라인을 쓴다
 - 주간 모니터링: `python -m src.monitor` → `reports/monitoring_<날짜>.md`, `promo_targets_<날짜>.csv`. 품질 7항목, 악화 경보, 신규 진입, Top10 이탈, 위험·경계 상위를 남긴다. 악화 경보 중 2주 전 Top10에 없던 작품은 「전주 신규」로 표시한다. 신규 진입 첫 주는 목표 주가 바뀌며 확률 변동이 크므로 실제 이탈 위험과 구분해 해석한다
