@@ -191,6 +191,8 @@ td.title{font-weight:600;line-height:1.3}
 .detail-btn{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .detail-btn:hover{text-decoration:underline;text-underline-offset:2px}
 .detail-btn:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px;border-radius:4px}
+#cand-rows tr[data-id],#rows tr[data-title]{cursor:pointer}
+#cand-rows tr[data-id]:hover,#rows tr[data-title]:hover{background:var(--ctrl-bg)}
 .detail-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55)}
 .detail-panel{position:fixed;top:0;right:0;bottom:0;z-index:95;width:min(420px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-18px 0 50px rgba(0,0,0,.35);transform:translateX(102%);transition:transform .22s ease;overflow-y:auto;padding:24px 22px 34px}
 .detail-panel.open{transform:none}
@@ -401,6 +403,7 @@ JS = """
 const CAT_ORDER = {"Films (English)":0,"Films (Non-English)":1,"TV (English)":2,"TV (Non-English)":3};
 const BAND_CLASS = {"위험":"risk","경계":"edge","안정":"stable"};
 const BAND_LABEL = {"위험":"위험","경계":"후보","안정":"안정"};
+const COUNTRY_KO = {"US":"미국","GB":"영국","KR":"한국","JP":"일본","FR":"프랑스","DE":"독일","ES":"스페인","IT":"이탈리아","SE":"스웨덴","NO":"노르웨이","DK":"덴마크","NL":"네덜란드","BE":"벨기에","CA":"캐나다","AU":"호주","IN":"인도","BR":"브라질","MX":"멕시코","CO":"콜롬비아","PL":"폴란드","AR":"아르헨티나","TR":"튀르키예","TH":"태국","PH":"필리핀","ID":"인도네시아","CN":"중국","TW":"대만","HK":"홍콩","SG":"싱가포르","MY":"말레이시아","IL":"이스라엘","IE":"아일랜드","AT":"오스트리아","CH":"스위스","FI":"핀란드","PT":"포르투갈","GR":"그리스","RU":"러시아","UA":"우크라이나","CZ":"체코","HU":"헝가리","RO":"루마니아","ZA":"남아프리카공화국","NG":"나이지리아","EG":"이집트","SA":"사우디아라비아","AE":"아랍에미리트","NZ":"뉴질랜드","CL":"칠레","PE":"페루","VE":"베네수엘라","CU":"쿠바","PR":"푸에르토리코"};
 const state = {band:"all", q:"", sort:"default", page:1};
 const PAGE_SIZE = 10;
 const tbody = document.getElementById("rows");
@@ -459,7 +462,7 @@ function render(){
 
   tbody.innerHTML = view.map(r => {
     const cls = BAND_CLASS[r.band];
-    return `<tr>
+    return `<tr data-title="${escA(r.title)}" data-category="${escA(r.category)}">
       <td><span class="chip ${cls}">${BAND_LABEL[r.band]}</span></td>
       <td class="title"><div class="titlewrap">${r.poster ? `<img class="thumb" src="${r.poster}" data-full="${r.full}" alt="${esc(r.title)} 포스터" loading="lazy">` : ""}<div class="titlebody"><button type="button" class="title detail-btn" data-detail-title="${escA(r.title)}" data-detail-category="${escA(r.category)}" title="출연진·줄거리 보기">${esc(r.title)}${r.season ? ` <span class="season">${esc(r.season)}</span>` : ""}</button></div></div></td>
       <td class="muted">${esc(r.cat_label || r.category)}</td>
@@ -808,15 +811,21 @@ const detailPanel = document.getElementById("detail-panel");
 const detailBackdrop = document.getElementById("detail-backdrop");
 const detailBody = document.getElementById("detail-body");
 const detailCloseBtn = document.getElementById("detail-close");
+const pageWrap = document.querySelector(".wrap");
 let detailFallback = null;
+let detailReturnFocus = null;
 function personChips(list){
   if (!list || !list.length) return '<span class="detail-empty">정보 없음</span>';
   return list.map(n => `<span class="detail-person">${esc(n)}</span>`).join("");
 }
-function openDetail(title, category){
+function countryNames(list){
+  return (list || []).map(c => COUNTRY_KO[c]).filter(Boolean).join(", ");
+}
+function openDetail(title, category, trigger){
   if (!title) return;
   const d = DETAILS[title + "||" + category];
   const row = ROWS.find(r => r.title === title && r.category === category);
+  const country = d ? countryNames(d.country) : "";
   let html = "";
   if (d) {
     const bits = [];
@@ -825,7 +834,7 @@ function openDetail(title, category){
     if (d.media === "movie" && d.runtime) bits.push(esc(d.runtime) + "분");
     if (d.media === "tv" && d.seasons) bits.push("시즌 " + esc(d.seasons));
     (d.genres || []).forEach(g => bits.push(esc(g)));
-    html += `<div class="detail-head">${d.poster ? `<img class="detail-poster" src="${escA(d.poster)}" alt="${escA(title)} 포스터" loading="lazy">` : ""}<div><div class="detail-kicker">${d.media === "movie" ? "영화" : "시리즈"}${d.country && d.country.length ? " · " + esc(d.country.join(", ")) : ""}</div><h2 class="detail-title" id="detail-title">${esc(title)}</h2>${bits.length ? `<div class="detail-sub">${bits.join(" · ")}</div>` : ""}</div></div>`;
+    html += `<div class="detail-head">${d.poster ? `<img class="detail-poster" src="${escA(d.poster)}" alt="${escA(title)} 포스터" loading="lazy">` : ""}<div><div class="detail-kicker">${d.media === "movie" ? "영화" : "시리즈"}${country ? " · " + esc(country) : ""}</div><h2 class="detail-title" id="detail-title">${esc(title)}</h2>${bits.length ? `<div class="detail-sub">${bits.join(" · ")}</div>` : ""}</div></div>`;
   } else {
     html += `<div class="detail-head"><div><div class="detail-kicker">작품 정보</div><h2 class="detail-title" id="detail-title">${esc(title)}</h2><div class="detail-sub">${esc(category || "")}</div></div></div>`;
   }
@@ -846,8 +855,10 @@ function openDetail(title, category){
     html += `<div class="detail-block"><p class="detail-empty">출연진·줄거리 정보가 아직 없습니다. TMDB_API_KEY를 넣고 다시 생성하면 채워집니다.</p></div>`;
   }
   detailBody.innerHTML = html;
+  detailReturnFocus = trigger || document.activeElement;
   detailPanel.hidden = false;
   detailBackdrop.hidden = false;
+  if (pageWrap) pageWrap.inert = true;
   document.body.style.overflow = "hidden";
   requestAnimationFrame(() => detailPanel.classList.add("open"));
   detailCloseBtn.focus();
@@ -856,17 +867,36 @@ function closeDetail(){
   if (!detailPanel || detailPanel.hidden) return;
   detailPanel.classList.remove("open");
   detailBackdrop.hidden = true;
+  if (pageWrap) pageWrap.inert = false;
   document.body.style.overflow = "";
   clearTimeout(detailFallback);
   detailFallback = setTimeout(() => { detailPanel.hidden = true; }, 260);
+  if (detailReturnFocus && detailReturnFocus.focus) detailReturnFocus.focus();
+  detailReturnFocus = null;
+}
+function trapDetailTab(e){
+  if (e.key !== "Tab" || detailPanel.hidden) return;
+  const items = detailPanel.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])');
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 }
 if (detailCloseBtn) detailCloseBtn.addEventListener("click", closeDetail);
 if (detailBackdrop) detailBackdrop.addEventListener("click", closeDetail);
+detailPanel.addEventListener("keydown", trapDetailTab);
 document.addEventListener("click", e => {
   const btn = e.target.closest("[data-detail-title]");
-  if (!btn) return;
-  e.preventDefault();
-  openDetail(btn.dataset.detailTitle, btn.dataset.detailCategory);
+  if (btn) {
+    e.preventDefault();
+    openDetail(btn.dataset.detailTitle, btn.dataset.detailCategory, btn);
+    return;
+  }
+  const tr = e.target.closest("#cand-rows tr[data-id], #rows tr[data-title]");
+  if (!tr) return;
+  if (e.target.closest(".pick-btn, .st-link, a, button, img.thumb, input, select, label")) return;
+  openDetail(tr.dataset.title, tr.dataset.category, tr);
 });
 
 setView("both");
@@ -965,6 +995,24 @@ def fmt_man(views: float) -> str:
 
 def fmt_prob(prob: float) -> str:
     return f"{prob * 100:.1f}%"
+
+
+def poster_data_uri(path: Path, max_side: int, quality: int = 82) -> str:
+    """포스터를 표시에 필요한 크기로 줄여 base64 data URI로 만든다. HTML 용량을 줄인다."""
+    try:
+        from io import BytesIO
+
+        from PIL import Image
+
+        with Image.open(path) as im:
+            im = im.convert("RGB")
+            im.thumbnail((max_side, max_side))
+            buf = BytesIO()
+            im.save(buf, "JPEG", quality=quality, optimize=True)
+        data = buf.getvalue()
+    except Exception:  # Pillow가 없으면 원본 그대로 넣는다.
+        data = path.read_bytes()
+    return "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")
 
 
 def season_suffix(row: pd.Series) -> str:
@@ -1131,10 +1179,10 @@ def build(week: str, out: Path | None = None) -> Path:
     for title, key in POSTER_KEYS.items():
         path = POSTER_DIR / f"{key}.jpg"
         if path.exists():
-            posters[title] = "data:image/jpeg;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+            posters[title] = poster_data_uri(path, 96, 85)
         full_path = POSTER_DIR / "full" / f"{key}.jpg"
         if full_path.exists():
-            poster_full[title] = "data:image/jpeg;base64," + base64.b64encode(full_path.read_bytes()).decode("ascii")
+            poster_full[title] = poster_data_uri(full_path, 720, 82)
 
     guide_stats = ""
     if "accuracy" in stats:
