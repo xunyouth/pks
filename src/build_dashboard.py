@@ -266,6 +266,8 @@ td.muted{color:var(--mut);font-size:13px}
 #sec-cand .factor{font-size:13px}
 #sec-cand .cand-notes-lead{font-size:13.5px}
 .empty{padding:28px;text-align:center;color:var(--dim);font-size:13px}
+.weekmeta{margin:0 0 12px;font-size:13px;color:var(--mut)}
+.weekmeta b{color:var(--fg);font-variant-numeric:tabular-nums}
 .factors{display:flex;flex-wrap:wrap;gap:5px}
 .factor{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:6px;font-size:11.5px;white-space:nowrap}
 .factor.up{color:var(--green-fg);background:rgba(76,195,138,.10)}
@@ -424,6 +426,10 @@ const pager = document.getElementById("pager");
 const qInput = document.getElementById("q");
 const secCand = document.getElementById("sec-cand");
 const secAll = document.getElementById("sec-all");
+const secWeek = document.getElementById("sec-week");
+const weekPick = document.getElementById("week-pick");
+const weekRows = document.getElementById("week-rows");
+const weekMeta = document.getElementById("week-meta");
 const viewBtns = document.querySelectorAll(".viewbtn");
 
 const themeBtns = document.querySelectorAll(".themebtn");
@@ -503,6 +509,25 @@ pager.addEventListener("click", e => {
   state.page = Number(btn.dataset.page);
   render();
 });
+function renderWeek(){
+  const rows = HISTORY[weekPick.value] || [];
+  const counts = {"위험":0, "경계":0, "안정":0};
+  rows.forEach(r => { if (counts[r.band] !== undefined) counts[r.band]++; });
+  weekMeta.innerHTML = `<b>${weekPick.value}</b> 주 · 작품 ${rows.length}개 · 위험 ${counts["위험"]} · 후보 ${counts["경계"]} · 안정 ${counts["안정"]}`;
+  weekRows.innerHTML = rows.map(r => {
+    const cls = BAND_CLASS[r.band];
+    return `<tr>
+      <td><span class="chip ${cls}">${BAND_LABEL[r.band]}</span></td>
+      <td class="title"><div class="titlewrap"><div class="titlebody">${esc(r.title)}${r.season ? ` <span class="season">${esc(r.season)}</span>` : ""}</div></div></td>
+      <td class="muted">${esc(r.cat)}</td>
+      <td class="num">${r.rank}</td>
+      <td class="num">${r.countries}개국</td>
+      <td class="num">${fmtViews(r.views)}</td>
+      <td><div class="probcell"><div class="track"><i class="${cls}" style="width:${(r.prob*100).toFixed(1)}%"></i></div><b>${(r.prob*100).toFixed(1)}%</b></div></td>
+    </tr>`;
+  }).join("");
+}
+weekPick.addEventListener("change", renderWeek);
 const chipBtns = document.querySelectorAll(".chipbtn");
 function setBand(band){
   chipBtns.forEach(b => b.classList.toggle("active", b.dataset.band === band));
@@ -528,8 +553,9 @@ function setView(v){
     b.classList.toggle("active", on);
     b.setAttribute("aria-selected", on ? "true" : "false");
   });
-  secCand.hidden = v === "all";
-  secAll.hidden = v === "cand";
+  secCand.hidden = !(v === "both" || v === "cand");
+  secAll.hidden = !(v === "both" || v === "all");
+  secWeek.hidden = v !== "week";
 }
 function scrollToSection(el){
   if (!el) return;
@@ -549,6 +575,7 @@ viewBtns.forEach(b => b.addEventListener("click", () => {
   setView(v);
   if (v === "cand") scrollToSection(secCand);
   else if (v === "all") scrollToSection(secAll);
+  else if (v === "week") scrollToSection(secWeek);
 }));
 document.querySelectorAll(".kpi[data-kpi-band]").forEach(btn => {
   btn.addEventListener("click", () => {
@@ -985,6 +1012,9 @@ document.addEventListener("click", e => {
 function detailRow(el){
   return el && el.closest ? el.closest("#cand-rows tr[data-id], #rows tr[data-title]") : null;
 }
+function detailHotspot(el){
+  return el && el.closest ? el.closest("[data-detail-title]") : null;
+}
 function scheduleHoverClose(){
   if (detailPinned || !hoverOpenKey) return;
   clearTimeout(hoverCloseTimer);
@@ -995,8 +1025,10 @@ function scheduleHoverClose(){
 document.addEventListener("pointerover", e => {
   if (!hoverCapable || detailPinned) return;
   if (e.target.closest(".pick-btn, .st-link, img.thumb, input, select")) return;
-  const tr = detailRow(e.target);
-  if (!tr || (e.relatedTarget && tr.contains(e.relatedTarget))) return;
+  const hot = detailHotspot(e.target);
+  if (!hot || (e.relatedTarget && hot.contains(e.relatedTarget))) return;
+  const tr = detailRow(hot);
+  if (!tr) return;
   clearTimeout(hoverOpenTimer);
   clearTimeout(hoverCloseTimer);
   hoverOpenTimer = setTimeout(() => {
@@ -1010,8 +1042,8 @@ document.addEventListener("pointerover", e => {
 });
 document.addEventListener("pointerout", e => {
   if (!hoverCapable) return;
-  const tr = detailRow(e.target);
-  if (!tr || (e.relatedTarget && tr.contains(e.relatedTarget))) return;
+  const hot = detailHotspot(e.target);
+  if (!hot || (e.relatedTarget && hot.contains(e.relatedTarget))) return;
   clearTimeout(hoverOpenTimer);
   scheduleHoverClose();
 });
@@ -1020,6 +1052,7 @@ detailPanel.addEventListener("pointerleave", scheduleHoverClose);
 
 setView("both");
 render();
+renderWeek();
 """
 
 
@@ -1179,6 +1212,27 @@ def season_suffix(row: pd.Series) -> str:
     return suffix
 
 
+def week_history(current: str, limit: int = 12) -> dict[str, list[dict]]:
+    """저장된 채점 CSV에서 최근 주차별 결과를 모아 표용 dict로 만든다."""
+    weeks = sorted((m.group(1) for p in PROCESSED.glob("stay_scores_*.csv")
+                    if (m := re.fullmatch(r"stay_scores_(\d{4}-\d{2}-\d{2})\.csv", p.name))),
+                   reverse=True)
+    history: dict[str, list[dict]] = {}
+    for w in [w for w in weeks if w <= current][:limit]:
+        df = load_scores(w).sort_values("weekly_rank")
+        history[w] = [{
+            "title": str(r["show_title"]),
+            "season": season_suffix(r),
+            "cat": CATEGORY_LABELS.get(str(r["category"]), str(r["category"])),
+            "rank": int(r["weekly_rank"]),
+            "countries": int(r["n_countries"]),
+            "views": float(r["weekly_views"]),
+            "prob": float(r["prob"]),
+            "band": str(r["band"]),
+        } for _, r in df.iterrows()]
+    return history
+
+
 def factor_cells(shap_row: pd.Series | None) -> tuple[str, str]:
     """확률을 올린·내린 이유 상위 2개를 배지 HTML로 만든다."""
     if shap_row is None:
@@ -1299,6 +1353,10 @@ def build(week: str, out: Path | None = None) -> Path:
     edge_count = len(edge)
     model_version = str(scores["model_version"].iloc[0])
     model_label = MODEL_LABELS.get(model_version, model_version)
+
+    history = week_history(week)
+    week_options = "".join(f'<option value="{w}">{w}</option>' for w in history)
+    history_json = json.dumps(history, ensure_ascii=False).replace("</", "<\\/")
 
     try:
         sb_url, sb_key = read_config()
@@ -1436,6 +1494,7 @@ def build(week: str, out: Path | None = None) -> Path:
   <div class="viewbar" role="tablist" aria-label="섹션 보기">
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-cand" data-view="cand">홍보 후보 {edge_count}</button>
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-all" data-view="all">전체 {total}작품</button>
+    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-week" data-view="week">주간 채점 {len(history)}주</button>
   </div>
 
   <section id="sec-cand">
@@ -1495,6 +1554,24 @@ def build(week: str, out: Path | None = None) -> Path:
     <div class="pager" id="pager"></div>
   </section>
 
+  <section id="sec-week" hidden>
+    <div class="sec-head">
+      <h2>주간 채점</h2>
+      <div class="tools">
+        <select id="week-pick" aria-label="주차 선택">
+{week_options}
+        </select>
+      </div>
+    </div>
+    <div class="weekmeta" id="week-meta"></div>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>상태</th><th>작품</th><th>종류</th><th>순위</th><th>국가</th><th>이번 주 조회수</th><th style="text-align:right">남을 확률</th></tr></thead>
+        <tbody id="week-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
   <div class="foot">
     데이터: Netflix Tudum Top 10 · {week} 주 {total}작품 · 모델 {model_label}<br>
     포스터: Netflix · TMDB<br>
@@ -1510,7 +1587,7 @@ def build(week: str, out: Path | None = None) -> Path:
   <img id="lightbox-img" alt="">
 </div>
 """
-        "<script>\nconst ROWS = " + rows_json(scores, posters, poster_full) + ";\nconst DETAILS = " + details_json + ";\n" + JS.replace("__WEEK__", week).replace("__APP_URL__", APP_URL).replace("__PICKS_CFG__", picks_json) + "</script>\n</body>\n</html>\n"
+        "<script>\nconst ROWS = " + rows_json(scores, posters, poster_full) + ";\nconst HISTORY = " + history_json + ";\nconst DETAILS = " + details_json + ";\n" + JS.replace("__WEEK__", week).replace("__APP_URL__", APP_URL).replace("__PICKS_CFG__", picks_json) + "</script>\n</body>\n</html>\n"
     )
 
     out = out or (REPORTS / f"dashboard_{week}.html")
