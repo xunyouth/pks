@@ -1232,6 +1232,15 @@ def build(week: str, out: Path | None = None) -> Path:
         if full_path.exists():
             poster_full[title] = poster_data_uri(full_path, 720, 82)
 
+    # 직접 모아 둔 포스터가 없는 작품은 TMDB 포스터 주소를 쓴다(파일 용량을 늘리지 않는다).
+    for cache_name, info in details.items():
+        title = cache_name.split("||", 1)[0]
+        url = str(info.get("poster") or "")
+        if not url:
+            continue
+        posters.setdefault(title, url)
+        poster_full.setdefault(title, url.replace("/w342/", "/w780/"))
+
     guide_stats = ""
     if "accuracy" in stats:
         guide_stats += f'\n      <div class="stat"><b>{stats["accuracy"]:.1%}</b><span title="전체 작품이 다음 주에 남을지 떠날지를 맞힌 비율">2026년 검증 정확도</span></div>'
@@ -1395,7 +1404,7 @@ def build(week: str, out: Path | None = None) -> Path:
 
   <div class="foot">
     데이터: Netflix Tudum Top 10 · {week} 주 {total}작품 · 모델 {model_label}<br>
-    포스터: Netflix<br>
+    포스터: Netflix · TMDB<br>
     확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 기본 정렬은 우선순위(남을 확률 50%에 가까운 순)이고, “홍보 검토 순위”는 보조 정렬입니다. 작품명을 누르면 출연진·줄거리 상세가 열립니다.
   </div>
 </div>
