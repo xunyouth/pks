@@ -33,7 +33,7 @@
 - `python -m src.pilot_futility --start 2026-11-08 --end 2026-11-29` → `reports/pilot_futility_2026-11-29.md` 생성. 모의 리허설 666행, 조정 lift +0.84pp, 95% CI [-5.01, +6.68], 판정 계속.
 - `python -m src.pilot_futility --start 2026-10-11 --end 2026-11-29 --out reports/pilot_futility_8week_2026-11-29.md` → 1,587행, 조정 lift +0.84pp, 95% CI [-3.17, +4.85], 판정 중단(모의).
 - 모의 리허설 결과는 실제 프로모션 집행이 없으므로 인과 효과가 아니다. `reports/pilot_rehearsal_2026-12-11.md`에 전체 검증 기록이 있다.
-- `streamlit run app/app.py` → 두 탭(잔류 예측, 주간 채점) 로드, 예측 계산 정상. 대시보드에서 선정 작품이 넘어오면 일괄 계산 표와 '작품 조건' 카드에 TMDB 포스터가 보이는지 확인한다. 주간 채점 탭은 Supabase 키가 없으면 안내 문구를 보여준다.
+- `streamlit run app/app.py` → 두 탭(잔류 예측, 주간 채점) 로드, 예측 계산 정상. 대시보드에서 선정 작품이 넘어오면 '작품 조건' 카드에 TMDB 포스터가 보이는지 확인한다. 주간 채점 탭은 Supabase 키가 없으면 안내 문구를 보여준다.
 - 데이터 불변 조건: `data/processed/top10_global_labeled.csv` 7,240행, 2023-06-18~2026-11-29, 잔류율 56.17%.
 - 데이터 규칙을 바꾸지 않는다: 분석 시작 2023-06-18, 마지막 주(2026-12-06)는 정답 계산 전용. `key` = `season_title`(N/A·결측이면 `show_title`), `cat2` = `category` 앞부분, `stay` = 다음 주에 같은 `category`·`key`가 있으면 1, `n_countries` = 같은 주·`cat2`·`key`의 국가 수(없으면 0), `cumulative_weeks_in_top_10`은 누적 합.
 - 모델 검증은 시간 순서 분할(학습 ≤ 2025-12-28, 검증 2026-01-04~2026-11-29). **무작위 분할 금지**. v2 이력 변수 shift는 `(category, key)`별 정렬 후, 전주가 정확히 7일 전이 아니면 결측 처리. v3는 `key_norm`과 전체 타임라인(2021~)으로 계산한 뒤 2023-06-18부터 쓴다.

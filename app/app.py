@@ -234,7 +234,6 @@ def render_prediction_tab():
         for item in items:
             prob = predict_prob(item["rank"], item["views"], item["countries"], item["category"])
             rows.append({
-                "포스터": poster_of(item["title"], item["category"]) or None,
                 "작품": item["title"],
                 "카테고리": CATEGORY_LABELS[item["category"]],
                 "순위": item["rank"],
@@ -247,7 +246,6 @@ def render_prediction_tab():
             pd.DataFrame(rows),
             hide_index=True,
             column_config={
-                "포스터": st.column_config.ImageColumn("포스터", width="small"),
                 "작품": st.column_config.TextColumn("작품"),
                 "카테고리": st.column_config.TextColumn("카테고리"),
                 "순위": st.column_config.NumberColumn("순위", format="%d"),
