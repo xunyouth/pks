@@ -15,7 +15,12 @@ import pandas as pd
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_URL = "https://cqnscrbnetcxbzktyliv.supabase.co"
+DEFAULT_URL = "https://zllwdonvvqzujwujeeem.supabase.co"
+# 예전 프로젝트 URL이 환경변수에 남아 있어도 실제 프로젝트로 연결한다.
+LEGACY_PROJECTS = {
+    "https://cqnscrbnetcxbzktyliv.supabase.co",
+    "https://zlwdqonwqzujwjeem.supabase.co",
+}
 SCORES_TABLE = "netflix_weekly_scores"
 RUNS_TABLE = "netflix_scoring_runs"
 PAGE_SIZE = 1000
@@ -49,7 +54,8 @@ def _get(name: str, secrets: dict) -> str | None:
 
 
 def _url(secrets: dict) -> str:
-    return (_get("SUPABASE_URL", secrets) or DEFAULT_URL).rstrip("/")
+    url = (_get("SUPABASE_URL", secrets) or DEFAULT_URL).rstrip("/")
+    return DEFAULT_URL if url in LEGACY_PROJECTS else url
 
 
 def _headers(key: str) -> dict:

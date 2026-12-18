@@ -104,7 +104,7 @@ pip install -r requirements.txt
 1. 위 명령어로 가상환경을 만들고 필요한 패키지를 설치한다.
 2. `python -m src.fetch_raw`로 데이터 파일 2개(`all-weeks-global.tsv`, `all-weeks-countries.tsv`)를 `data/raw/`에 내려받는다. 수동으로 Tudum에서 받아 넣어도 된다.
 3. `notebooks/` 안의 노트북을 번호 순서대로 실행한다.
-4. Streamlit 대시보드: `streamlit run app/app.py` → 브라우저에서 http://localhost:8501
+4. Streamlit 대시보드: `streamlit run app/app.py` → 브라우저에서 http://localhost:8501. 공개 앱은 https://netflix-top10-app.onrender.com 이다.
 5. 운영 모델 재생성: `notebooks/6.0-data-cleaning-enrichment.ipynb`로 `models/stay_rf_v3.joblib`을 만든 뒤 `python -m src.calibrate` → `models/stay_rf_v3_calibrated.joblib`(Git 제외). v2 실험 모델은 `notebooks/5.0-model-experiments.ipynb`로 재생성한다.
 6. 최신 주 배치 채점: `python -m src.score_latest` → `data/processed/stay_scores_<날짜>.csv` (`--week 2026-12-13`로 특정 주 지정). 기본 모델은 v3+Platt다.
 7. 주간 모니터링: `python -m src.monitor` → `reports/monitoring_<날짜>.md`, `data/processed/stay_alerts_<날짜>.csv`, `promo_targets_<날짜>.csv`. 품질 실패는 종료 코드 2, `--strict`는 악화 경보·신규 위험이 있으면 1. 작업 스케줄러에서는 `scripts/run_weekly.ps1`이 원본 TSV 다운로드 후 채점·Supabase 업로드, `--no-score` 모니터링, 드리프트 점검, 정적 대시보드 생성, 최신 주 Vercel production 배포, 주간 산출물 자동 커밋까지 차례로 실행한다(`-NoFetch`로 다운로드 생략, `-NoDeploy`로 배포 생략, `-NoCommit`으로 커밋 생략). 최신 원본 주가 이미 채점돼 있으면 다시 채점하지 않고 종료 코드 3으로 끝난다(재채점은 `-Week` 지정).
@@ -116,12 +116,13 @@ pip install -r requirements.txt
    - 자동 실행 등록: `powershell -ExecutionPolicy Bypass -File scripts\register_weekly_task.ps1`로 미리보기 후, 관리자 PowerShell에서 `-Execute`를 붙인다.
 8. Supabase 연결(선택): `.streamlit/secrets.toml`(Git 제외)에 아래 3개를 넣는다. 키가 없으면 배치는 CSV만 저장하고, 대시보드 주간 채점 탭은 안내 문구를 보여준다.
    ```toml
-   SUPABASE_URL = "https://cqnscrbnetcxbzktyliv.supabase.co"
+    SUPABASE_URL = "https://zllwdonvvqzujwujeeem.supabase.co"
    SUPABASE_ANON_KEY = "<읽기 키>"
    SUPABASE_SERVICE_KEY = "<쓰기 키>"
    ```
    - `SUPABASE_SERVICE_KEY`는 RLS를 우회하므로 배포 서버의 secrets에는 넣지 않는다.
-   - 배치 결과는 `netflix_weekly_scores`(주차×작품), `netflix_scoring_runs`(주차별 요약)에 upsert된다. 대시보드 「📊 주간 채점」 탭이 이 테이블을 읽는다.
+    - 배치 결과는 `netflix_weekly_scores`(주차×작품), `netflix_scoring_runs`(주차별 요약)에 upsert된다. 대시보드 「📊 주간 채점」 탭이 이 테이블을 읽는다.
+    - 후보 선정은 `promo_picks`(주차×작품)에 저장해 여러 사람이 공유한다. 테이블·RLS는 `references/supabase_promo_picks.sql`로 만들고, 정적 대시보드는 anon 키로 읽고 쓴다(발표용 공개 쓰기 정책).
    - 업로드를 건너뛰려면 `python -m src.score_latest --no-upload`.
 9. 회귀 테스트: `python -m pytest` → 데이터 불변식(7,240행·잔류율 56.17%), 구간 경계, 최신 채점 파일 형식, 드리프트 병합·판정·업로드 검증, 2027 홀드아웃 사전 등록 로직을 확인한다(17개). 원본·모델 파일이 없으면 해당 항목은 건너뛴다. `.gitlab-ci.yml`이 main과 MR에서 같은 테스트를 자동 실행한다.
 

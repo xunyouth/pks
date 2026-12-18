@@ -24,9 +24,12 @@ from pathlib import Path
 
 import pandas as pd
 
+from src.store import StoreNotConfigured, read_config
+
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
 REPORTS = ROOT / "reports"
+APP_URL = "https://netflix-top10-app.onrender.com"
 POSTER_DIR = ROOT / "assets" / "posters"
 POSTER_KEYS = {
     "The Christmas Switch": "christmas_switch",
@@ -557,6 +560,8 @@ if (weights) {
   });
 }
 
+const APP_URL = "__APP_URL__";
+const PICKS_CFG = __PICKS_CFG__;
 const PICK_KEY = "dashboard-picks-__WEEK__";
 const pickCountEl = document.getElementById("pick-count");
 const pickResetEl = document.getElementById("pick-reset");
@@ -571,6 +576,69 @@ function savePicks(set){
   try { localStorage.setItem(PICK_KEY, JSON.stringify(Array.from(set))); } catch(e) {}
 }
 const picks = loadPicks();
+function pickKey(tr){
+  return (tr.dataset.title || "") + "\u0000" + (tr.dataset.category || "");
+}
+function dbOn(){
+  return Boolean(PICKS_CFG.url && PICKS_CFG.key);
+}
+function dbHeaders(extra){
+  return Object.assign({
+    "apikey": PICKS_CFG.key,
+    "Authorization": "Bearer " + PICKS_CFG.key,
+    "Content-Type": "application/json"
+  }, extra || {});
+}
+function dbUrl(path){
+  return PICKS_CFG.url.replace(/\\/$/, "") + path;
+}
+function pickUser(){
+  try { return localStorage.getItem("dashboard-user") || "dashboard"; } catch(e) { return "dashboard"; }
+}
+async function dbFetchPicks(){
+  const q = dbUrl("/rest/v1/promo_picks?week=eq." + encodeURIComponent(PICKS_CFG.week) + "&select=show_title,category");
+  const res = await fetch(q, {headers: dbHeaders()});
+  if (!res.ok) throw new Error("pick fetch " + res.status);
+  const rows = await res.json();
+  return new Set(rows.map(r => String(r.show_title || "") + "\u0000" + String(r.category || "")));
+}
+async function dbAdd(tr){
+  const body = [{
+    week: PICKS_CFG.week,
+    show_title: tr.dataset.title || "",
+    category: tr.dataset.category || "",
+    season_title: tr.dataset.season || null,
+    selected_by: pickUser()
+  }];
+  const res = await fetch(dbUrl("/rest/v1/promo_picks"), {
+    method: "POST",
+    headers: dbHeaders({"Prefer": "resolution=ignore-duplicates,return=minimal"}),
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error("pick add " + res.status);
+}
+async function dbRemove(tr){
+  const q = dbUrl("/rest/v1/promo_picks?week=eq." + encodeURIComponent(PICKS_CFG.week)
+    + "&show_title=eq." + encodeURIComponent(tr.dataset.title || "")
+    + "&category=eq." + encodeURIComponent(tr.dataset.category || ""));
+  const res = await fetch(q, {
+    method: "DELETE",
+    headers: dbHeaders({"Prefer": "return=minimal"})
+  });
+  if (!res.ok) throw new Error("pick remove " + res.status);
+}
+async function dbClear(){
+  const res = await fetch(dbUrl("/rest/v1/promo_picks?week=eq." + encodeURIComponent(PICKS_CFG.week)), {
+    method: "DELETE",
+    headers: dbHeaders({"Prefer": "return=minimal"})
+  });
+  if (!res.ok) throw new Error("pick clear " + res.status);
+}
+function syncPick(tr, on){
+  if (!dbOn()) return;
+  const job = on ? dbAdd(tr) : dbRemove(tr);
+  job.catch(e => console.warn(e));
+}
 function syncPicks(){
   const rows = candBody.querySelectorAll("tr[data-id]");
   rows.forEach(tr => {
@@ -590,7 +658,7 @@ function syncPicks(){
           views: tr.dataset.views || "",
           countries: tr.dataset.countries || "",
         });
-        link.href = "http://localhost:8501/?" + params.toString();
+        link.href = APP_URL + "/?" + params.toString();
         link.hidden = false;
       } else {
         link.hidden = true;
@@ -617,7 +685,7 @@ function syncPicks(){
         countries: Number(tr.dataset.countries),
       }));
     if (items.length) {
-      bulk.href = "http://localhost:8501/?items=" + encodeURIComponent(JSON.stringify(items));
+      bulk.href = APP_URL + "/?items=" + encodeURIComponent(JSON.stringify(items));
       bulk.hidden = false;
     } else {
       bulk.hidden = true;
@@ -625,35 +693,61 @@ function syncPicks(){
     }
   }
 }
+async function loadSharedPicks(){
+  if (!dbOn()) return;
+  try {
+    const shared = await dbFetchPicks();
+    const all = Array.from(candBody.querySelectorAll("tr[data-id]"));
+    if (!shared.size && picks.size) {
+      await Promise.all(all.filter(tr => picks.has(tr.dataset.id)).map(dbAdd));
+      return;
+    }
+    picks.clear();
+    all.forEach(tr => { if (shared.has(pickKey(tr))) picks.add(tr.dataset.id); });
+    savePicks(picks);
+    syncPicks();
+  } catch(e) { console.warn(e); }
+}
 candBody.addEventListener("click", e => {
   const btn = e.target.closest(".pick-btn");
   if (!btn) return;
   const tr = btn.closest("tr[data-id]");
   if (!tr) return;
   const id = tr.dataset.id;
-  if (picks.has(id)) picks.delete(id);
-  else picks.add(id);
+  const on = !picks.has(id);
+  if (on) picks.add(id);
+  else picks.delete(id);
   savePicks(picks);
   syncPicks();
+  syncPick(tr, on);
 });
 if (pickResetEl) {
   pickResetEl.addEventListener("click", () => {
     picks.clear();
     savePicks(picks);
     syncPicks();
+    if (dbOn()) dbClear().catch(e => console.warn(e));
   });
 }
 if (pickAllEl) {
   pickAllEl.addEventListener("click", () => {
-    const allIds = Array.from(candBody.querySelectorAll("tr[data-id]")).map(tr => tr.dataset.id);
+    const all = Array.from(candBody.querySelectorAll("tr[data-id]"));
+    const allIds = all.map(tr => tr.dataset.id);
     if (!allIds.length) return;
-    if (picks.size === allIds.length) picks.clear();
-    else allIds.forEach(id => picks.add(id));
+    const clear = picks.size === allIds.length;
+    picks.clear();
+    if (!clear) allIds.forEach(id => picks.add(id));
     savePicks(picks);
     syncPicks();
+    if (dbOn()) {
+      dbClear()
+        .then(() => clear ? null : Promise.all(all.map(dbAdd)))
+        .catch(e => console.warn(e));
+    }
   });
 }
 syncPicks();
+loadSharedPicks();
 
 const lightbox = document.getElementById("lightbox");
 const lightboxImg = document.getElementById("lightbox-img");
@@ -858,6 +952,7 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None,
             f'data-prob="{r["prob"]:.4f}" '
             f'data-title="{html.escape(title)}" '
             f'data-category="{html.escape(str(r["category"]))}" '
+            f'data-season="{html.escape(season)}" '
             f'data-rank="{int(r["weekly_rank"])}" data-views="{float(r["weekly_views"]):.0f}" '
             f'data-countries="{int(r["n_countries"])}">'
             f'<td class="num"><div class="rankcell"><span class="rank-cur">{priority:02d}</span>'
@@ -916,6 +1011,13 @@ def build(week: str, out: Path | None = None) -> Path:
     edge_count = len(edge)
     model_version = str(scores["model_version"].iloc[0])
     model_label = MODEL_LABELS.get(model_version, model_version)
+
+    try:
+        sb_url, sb_key = read_config()
+    except StoreNotConfigured:
+        sb_url, sb_key = "", ""
+    picks_cfg = {"url": sb_url, "key": sb_key, "week": week}
+    picks_json = json.dumps(picks_cfg, ensure_ascii=False).replace("</", "<\\/")
 
     posters = {}
     poster_full = {}
@@ -1098,7 +1200,7 @@ def build(week: str, out: Path | None = None) -> Path:
   <img id="lightbox-img" alt="">
 </div>
 """
-        "<script>\nconst ROWS = " + rows_json(scores, posters, poster_full) + ";\n" + JS.replace("__WEEK__", week) + "</script>\n</body>\n</html>\n"
+        "<script>\nconst ROWS = " + rows_json(scores, posters, poster_full) + ";\n" + JS.replace("__WEEK__", week).replace("__APP_URL__", APP_URL).replace("__PICKS_CFG__", picks_json) + "</script>\n</body>\n</html>\n"
     )
 
     out = out or (REPORTS / f"dashboard_{week}.html")
