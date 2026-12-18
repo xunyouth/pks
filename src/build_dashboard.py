@@ -19,6 +19,7 @@ import base64
 import html
 import json
 import re
+import urllib.request
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
@@ -1045,6 +1046,30 @@ def fmt_prob(prob: float) -> str:
     return f"{prob * 100:.1f}%"
 
 
+def download_poster(url: str, path: Path, max_side: int, quality: int = 80) -> Path | None:
+    """TMDB 포스터를 받아 필요한 크기로 줄여 저장한다. 이미 있으면 다시 받지 않는다."""
+    if not url:
+        return None
+    if path.exists():
+        return path
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "netflix-top10-dashboard"})
+        with urllib.request.urlopen(req, timeout=20) as res:
+            data = res.read()
+        from io import BytesIO
+
+        from PIL import Image
+
+        with Image.open(BytesIO(data)) as im:
+            im = im.convert("RGB")
+            im.thumbnail((max_side, max_side))
+            path.parent.mkdir(parents=True, exist_ok=True)
+            im.save(path, "JPEG", quality=quality, optimize=True)
+        return path
+    except Exception:
+        return None
+
+
 def poster_data_uri(path: Path, max_side: int, quality: int = 82) -> str:
     """포스터를 표시에 필요한 크기로 줄여 base64 data URI로 만든다. HTML 용량을 줄인다."""
     try:
@@ -1232,14 +1257,21 @@ def build(week: str, out: Path | None = None) -> Path:
         if full_path.exists():
             poster_full[title] = poster_data_uri(full_path, 720, 82)
 
-    # 직접 모아 둔 포스터가 없는 작품은 TMDB 포스터 주소를 쓴다(파일 용량을 늘리지 않는다).
+    # 직접 모아 둔 포스터가 없는 작품은 TMDB 포스터를 내려받아 압축해 넣는다(오프라인에서도 표시).
     for cache_name, info in details.items():
         title = cache_name.split("||", 1)[0]
         url = str(info.get("poster") or "")
         if not url:
             continue
-        posters.setdefault(title, url)
-        poster_full.setdefault(title, url.replace("/w342/", "/w780/"))
+        slug = f"tmdb-{info.get('tmdb_id')}"
+        if not posters.get(title):
+            thumb_path = download_poster(url, POSTER_DIR / f"{slug}.jpg", 96, 85)
+            posters[title] = poster_data_uri(thumb_path, 96, 85) if thumb_path else url
+        if not poster_full.get(title):
+            full_path = download_poster(url.replace("/w342/", "/w780/"),
+                                        POSTER_DIR / "full" / f"{slug}.jpg", 520, 78)
+            poster_full[title] = (poster_data_uri(full_path, 520, 78) if full_path
+                                  else url.replace("/w342/", "/w780/"))
 
     guide_stats = ""
     if "accuracy" in stats:
