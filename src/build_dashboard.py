@@ -798,7 +798,7 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None) -> str:
             f'<td style="text-align:right"><div class="pickcell">'
             f'<button type="button" class="pick-btn" aria-pressed="false">'
             f'<span class="pick-box" aria-hidden="true"></span><span class="pick-txt">선택</span></button>'
-            f'<a class="st-link" hidden target="_blank" rel="noopener" title="Streamlit 계산기로 열기">Streamlit</a>'
+            f'<a class="st-link" hidden target="_blank" rel="noopener" title="선정 작품의 잔류 확률 계산기로 열기">확률 계산</a>'
             f'</div></td></tr>\n')
     return "".join(rows)
 
@@ -941,7 +941,7 @@ def build(week: str, out: Path | None = None) -> Path:
     <div class="sec-head">
       <h2>홍보 후보 {edge_count}개, 확률과 이유</h2>
       <div class="tools">
-        <span class="pick-summary" id="pick-summary">선정 <b id="pick-count">0</b> / {edge_count} <button type="button" class="pick-reset" id="pick-reset" hidden>초기화</button> <a class="st-link" id="st-bulk" hidden target="_blank" rel="noopener" title="선정 작품을 Streamlit에서 일괄 계산">일괄 계산</a></span>
+        <span class="pick-summary" id="pick-summary">선정 <b id="pick-count">0</b> / {edge_count} <button type="button" class="pick-reset" id="pick-reset" hidden>초기화</button> <a class="st-link" id="st-bulk" hidden target="_blank" rel="noopener" title="선정 작품을 한 번에 계산">일괄 계산</a></span>
         <select id="cand-sort" aria-label="홍보 후보 정렬">
           <option value="ab-asc">기본 우선순위 (50% 근접 순)</option>
           <option value="mkt-desc">홍보 검토 순위</option>
