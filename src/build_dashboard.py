@@ -180,7 +180,9 @@ td.title{font-weight:600;line-height:1.3}
 .titlewrap{display:flex;gap:10px;align-items:flex-start;min-width:0}
 .titlebody{min-width:0}
 .titlebody > .title{font-weight:600;line-height:1.3}
-.thumb{width:34px;height:48px;object-fit:cover;border-radius:4px;border:1px solid var(--line);flex:none;background:var(--ctrl-bg)}
+.thumb{width:34px;height:48px;object-fit:cover;border-radius:4px;border:1px solid var(--line);flex:none;background:var(--ctrl-bg);cursor:zoom-in}
+.lightbox{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.84);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+.lightbox img{max-width:min(88vw,420px);max-height:82vh;width:auto;height:auto;border-radius:10px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
 .season{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:4px;font-size:10.5px;font-weight:600;color:var(--mut);background:var(--ctrl-bg);border:1px solid var(--line);vertical-align:1px;white-space:nowrap}
 .mkt-pill{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:600;color:var(--amber-fg);background:rgba(245,197,24,.12);vertical-align:1px;white-space:nowrap}
 td.muted{color:var(--mut);font-size:13px}
@@ -424,7 +426,7 @@ function render(){
     const cls = BAND_CLASS[r.band];
     return `<tr>
       <td><span class="chip ${cls}">${BAND_LABEL[r.band]}</span></td>
-      <td class="title">${esc(r.title)}${r.season ? ` <span class="season">${esc(r.season)}</span>` : ""}</td>
+      <td class="title"><div class="titlewrap">${r.poster ? `<img class="thumb" src="${r.poster}" data-full="${r.full}" alt="${esc(r.title)} 포스터" loading="lazy">` : ""}<div class="titlebody"><div class="title">${esc(r.title)}${r.season ? ` <span class="season">${esc(r.season)}</span>` : ""}</div></div></div></td>
       <td class="muted">${esc(r.cat_label || r.category)}</td>
       <td class="num">${r.rank}</td>
       <td class="num">${r.countries}개국</td>
@@ -633,6 +635,31 @@ if (pickResetEl) {
 }
 syncPicks();
 
+const lightbox = document.getElementById("lightbox");
+const lightboxImg = document.getElementById("lightbox-img");
+function showPoster(src, alt){
+  if (!src) return;
+  lightboxImg.src = src;
+  lightboxImg.alt = alt || "포스터";
+  lightbox.hidden = false;
+}
+function hidePoster(){
+  lightbox.hidden = true;
+  lightboxImg.removeAttribute("src");
+}
+document.addEventListener("click", e => {
+  const img = e.target.closest("img.thumb");
+  if (img) {
+    e.preventDefault();
+    showPoster(img.dataset.full || img.src, img.alt);
+    return;
+  }
+  if (e.target.closest(".lightbox")) hidePoster();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !lightbox.hidden) hidePoster();
+});
+
 setView("both");
 render();
 """
@@ -774,10 +801,12 @@ def factor_cells(shap_row: pd.Series | None) -> tuple[str, str]:
 
 
 def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None,
-                   posters: dict[str, str] | None = None) -> str:
+                   posters: dict[str, str] | None = None,
+                   full_posters: dict[str, str] | None = None) -> str:
     if edge.empty:
         return ""
     posters = posters or {}
+    full_posters = full_posters or {}
     shap_lookup: dict[tuple[str, str, int], pd.Series] = {}
     shap_fallback: dict[tuple[str, str], pd.Series] = {}
     if shap is not None:
@@ -797,8 +826,9 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None,
         ups, downs = factor_cells(shap_row)
         title = str(r["show_title"])
         poster = posters.get(title) or posters.get(title.replace("’", "'")) or ""
-        poster_html = (f'<img class="thumb" src="{poster}" alt="{html.escape(title)} 포스터" loading="lazy">'
-                       if poster else "")
+        poster_full = full_posters.get(title) or full_posters.get(title.replace("’", "'")) or poster
+        poster_html = (f'<img class="thumb" src="{poster}" data-full="{poster_full}" '
+                       f'alt="{html.escape(title)} 포스터" loading="lazy">' if poster else "")
         season = season_suffix(r)
         season_html = f' <span class="season">{html.escape(season)}</span>' if season else ""
         priority = int(r["ab_priority"])
@@ -829,13 +859,21 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None,
     return "".join(rows)
 
 
-def rows_json(df: pd.DataFrame) -> str:
-    rows = [{"title": str(r["show_title"]), "season": season_suffix(r),
-             "category": str(r["category"]),
-             "cat_label": CATEGORY_LABELS.get(str(r["category"]), str(r["category"])),
-             "rank": int(r["weekly_rank"]), "countries": int(r["n_countries"]),
-             "views": float(r["weekly_views"]), "prob": float(r["prob"]),
-             "band": str(r["band"])} for _, r in df.iterrows()]
+def rows_json(df: pd.DataFrame, posters: dict[str, str] | None = None,
+              full_posters: dict[str, str] | None = None) -> str:
+    posters = posters or {}
+    full_posters = full_posters or {}
+    rows = []
+    for _, r in df.iterrows():
+        title = str(r["show_title"])
+        poster = posters.get(title) or posters.get(title.replace("’", "'")) or ""
+        full = full_posters.get(title) or full_posters.get(title.replace("’", "'")) or poster
+        rows.append({"title": title, "season": season_suffix(r),
+                     "category": str(r["category"]),
+                     "cat_label": CATEGORY_LABELS.get(str(r["category"]), str(r["category"])),
+                     "rank": int(r["weekly_rank"]), "countries": int(r["n_countries"]),
+                     "views": float(r["weekly_views"]), "prob": float(r["prob"]),
+                     "band": str(r["band"]), "poster": poster, "full": full})
     return json.dumps(rows, ensure_ascii=False).replace("</", "<\\/")
 
 
@@ -860,10 +898,14 @@ def build(week: str, out: Path | None = None) -> Path:
     model_label = MODEL_LABELS.get(model_version, model_version)
 
     posters = {}
+    poster_full = {}
     for title, key in POSTER_KEYS.items():
         path = POSTER_DIR / f"{key}.jpg"
         if path.exists():
             posters[title] = "data:image/jpeg;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+        full_path = POSTER_DIR / "full" / f"{key}.jpg"
+        if full_path.exists():
+            poster_full[title] = "data:image/jpeg;base64," + base64.b64encode(full_path.read_bytes()).decode("ascii")
 
     guide_stats = ""
     if "accuracy" in stats:
@@ -904,7 +946,7 @@ def build(week: str, out: Path | None = None) -> Path:
       <table>
         <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선정</th></tr></thead>
         <tbody id="cand-rows">
-{candidate_rows(edge, shap, posters)}        </tbody>
+{candidate_rows(edge, shap, posters, poster_full)}        </tbody>
       </table>
     </div>{cand_notes}"""
     else:
@@ -1032,8 +1074,11 @@ def build(week: str, out: Path | None = None) -> Path:
     확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 기본 정렬은 우선순위(남을 확률 50%에 가까운 순)이고, “홍보 검토 순위”는 보조 정렬입니다.
   </div>
 </div>
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="포스터 크게 보기">
+  <img id="lightbox-img" alt="">
+</div>
 """
-        "<script>\nconst ROWS = " + rows_json(scores) + ";\n" + JS.replace("__WEEK__", week) + "</script>\n</body>\n</html>\n"
+        "<script>\nconst ROWS = " + rows_json(scores, posters, poster_full) + ";\n" + JS.replace("__WEEK__", week) + "</script>\n</body>\n</html>\n"
     )
 
     out = out or (REPORTS / f"dashboard_{week}.html")
