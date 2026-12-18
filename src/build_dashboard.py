@@ -15,7 +15,6 @@
 from __future__ import annotations
 
 import argparse
-import base64
 import html
 import json
 import re
@@ -27,7 +26,6 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
 REPORTS = ROOT / "reports"
-BANNER = ROOT / "assets" / "dashboard_banner.png"
 
 # 홍보 검토 순위: 경계 후보 안에서 순위·조회수·국가 수·50% 근접도의 백분위 가중합.
 WEIGHTS = {"rank": 0.30, "views": 0.30, "countries": 0.25, "uncertainty": 0.15}
@@ -97,10 +95,9 @@ body{background:var(--bg);color:var(--fg);font-family:"Noto Sans KR","Malgun Got
 .themebtn:hover{color:var(--fg)}
 .themebtn.active{background:var(--fg);color:var(--bg);font-weight:700}
 .themebtn:focus-visible,.viewbtn:focus-visible,.chipbtn:focus-visible,.pagebtn:focus-visible,.weights summary:focus-visible,.exp-note summary:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
-.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-top:16px;padding:18px 22px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:linear-gradient(90deg,rgba(11,11,13,.97) 0%,rgba(11,11,13,.9) 45%,rgba(11,11,13,.58) 100%),url("__BANNER__") center/cover no-repeat;overflow:hidden}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-top:16px}
 h1{font-size:30px;line-height:1.25;letter-spacing:-.8px;font-weight:800;max-width:600px}
-.hero h1{color:#FFF}
-.hero p{margin-top:6px;color:#C9CDD2;font-size:14px;line-height:1.55}
+.hero p{margin-top:6px;color:var(--mut);font-size:14px;line-height:1.55}
 .guide-stats{display:flex;align-items:flex-start;gap:22px;flex:none;min-width:0;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);white-space:nowrap}
 .guide-stats .stat{display:flex;flex-direction:column;gap:2px}
 .guide-stats span{font-size:11px;color:var(--dim)}
@@ -836,11 +833,6 @@ def build(week: str, out: Path | None = None) -> Path:
     model_version = str(scores["model_version"].iloc[0])
     model_label = MODEL_LABELS.get(model_version, model_version)
 
-    banner_uri = ""
-    if BANNER.exists():
-        banner_uri = "data:image/png;base64," + base64.b64encode(BANNER.read_bytes()).decode("ascii")
-    css = CSS.replace("__BANNER__", banner_uri) if banner_uri else CSS.replace('url("__BANNER__")', "none")
-
     guide_stats = ""
     if "accuracy" in stats:
         guide_stats += f'\n      <div class="stat"><b>{stats["accuracy"]:.1%}</b><span title="전체 작품이 다음 주에 남을지 떠날지를 맞힌 비율">2026년 검증 정확도</span></div>'
@@ -898,7 +890,7 @@ def build(week: str, out: Path | None = None) -> Path:
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
         '<script>(function(){var p="system";try{p=localStorage.getItem("dashboard-theme")||"system"}catch(e){}var d=p==="dark"||(p==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";})();</script>\n'
         f"<title>넷플릭스 Top 10, 다음 주에도 남을까 · {week} 주간 대시보드</title>\n"
-        "<style>" + css + "</style>\n</head>\n<body>\n<div class=\"wrap\">\n"
+        "<style>" + CSS + "</style>\n</head>\n<body>\n<div class=\"wrap\">\n"
         f"""  <div class="top">
     <div class="brand"><span class="logo">N</span> NETFLIX TOP 10 <span class="sep">·</span> 주간 대시보드</div>
     <div class="topright">
