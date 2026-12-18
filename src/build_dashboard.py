@@ -29,7 +29,7 @@ from src.store import StoreNotConfigured, read_config
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
 REPORTS = ROOT / "reports"
-APP_URL = "https://netflix-top10-app.onrender.com"
+APP_URL = "https://netflix-top10.streamlit.app"
 POSTER_DIR = ROOT / "assets" / "posters"
 POSTER_KEYS = {
     "The Christmas Switch": "christmas_switch",
