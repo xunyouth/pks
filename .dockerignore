@@ -1,0 +1,16 @@
+.venv
+.git
+.gitignore
+.gitlab-ci.yml
+data/raw
+data/interim
+models/frozen
+models/stay_rf_v2.joblib
+models/stay_rf_v3.joblib
+models/stay_rf_v3_calibrated.joblib
+reports
+submission
+notebooks
+**/__pycache__
+**/*.ipynb_checkpoints
+.streamlit/secrets.toml
