@@ -182,7 +182,7 @@ td.title{font-weight:600;line-height:1.3}
 .titlebody > .title{font-weight:600;line-height:1.3}
 .thumb{width:34px;height:48px;object-fit:contain;border-radius:4px;border:1px solid var(--line);flex:none;background:var(--ctrl-bg);cursor:zoom-in}
 .lightbox{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.84);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
-.lightbox img{max-width:min(88vw,420px);max-height:82vh;width:auto;height:auto;border-radius:10px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+.lightbox img{max-width:min(92vw,900px);max-height:88vh;width:auto;height:auto;border-radius:10px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
 .season{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:4px;font-size:10.5px;font-weight:600;color:var(--mut);background:var(--ctrl-bg);border:1px solid var(--line);vertical-align:1px;white-space:nowrap}
 .mkt-pill{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:600;color:var(--amber-fg);background:rgba(245,197,24,.12);vertical-align:1px;white-space:nowrap}
 td.muted{color:var(--mut);font-size:13px}
