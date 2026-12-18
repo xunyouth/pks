@@ -217,6 +217,9 @@ td.muted{color:var(--mut);font-size:13px}
 .pick-btn:focus-visible,.pick-reset:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
 .pick-box{width:13px;height:13px;border-radius:3px;border:1.5px solid var(--dim);display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:10px;line-height:1}
 .pick-btn[aria-pressed="true"]{background:rgba(245,197,24,.14);border-color:var(--amber);color:var(--amber-fg)}
+.pickcell{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.st-link{font-size:12.5px;font-weight:600;color:var(--amber-fg);text-decoration:none;border-bottom:1px solid currentColor;white-space:nowrap}
+.st-link:hover{color:var(--fg)}
 .pick-btn[aria-pressed="true"] .pick-box{background:var(--amber);border-color:var(--amber);color:#111}
 .pick-btn[aria-pressed="true"] .pick-box::after{content:"✓";font-weight:900}
 #cand-rows tr.is-picked{background:rgba(245,197,24,.04)}
@@ -551,6 +554,23 @@ function syncPicks(){
     const txt = tr.querySelector(".pick-txt");
     if (btn) btn.setAttribute("aria-pressed", on ? "true" : "false");
     if (txt) txt.textContent = on ? "선정됨" : "선택";
+    const link = tr.querySelector(".st-link");
+    if (link) {
+      if (on) {
+        const params = new URLSearchParams({
+          title: tr.dataset.title || "",
+          category: tr.dataset.category || "",
+          rank: tr.dataset.rank || "",
+          views: tr.dataset.views || "",
+          countries: tr.dataset.countries || "",
+        });
+        link.href = "http://localhost:8501/?" + params.toString();
+        link.hidden = false;
+      } else {
+        link.hidden = true;
+        link.removeAttribute("href");
+      }
+    }
   });
   if (pickCountEl) pickCountEl.textContent = String(picks.size);
   if (pickResetEl) pickResetEl.hidden = picks.size === 0;
@@ -742,6 +762,8 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None) -> str:
         rows.append(
             f'<tr data-id="cand-{priority}" data-ab="{priority}" data-mkt="{r["mkt"]:.4f}" '
             f'data-prob="{r["prob"]:.4f}" '
+            f'data-title="{html.escape(str(r["show_title"]))}" '
+            f'data-category="{html.escape(str(r["category"]))}" '
             f'data-rank="{int(r["weekly_rank"])}" data-views="{float(r["weekly_views"]):.0f}" '
             f'data-countries="{int(r["n_countries"])}">'
             f'<td class="num"><div class="rankcell"><span class="rank-cur">{priority:02d}</span>'
@@ -754,8 +776,11 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None) -> str:
             f'style="width:{r["prob"] * 100:.1f}%"></i></div><b>{fmt_prob(float(r["prob"]))}</b></div></td>'
             f'<td data-label="확률 올린 이유"><div class="factors">{ups}</div></td>'
             f'<td data-label="확률 내린 이유"><div class="factors">{downs}</div></td>'
-            f'<td style="text-align:right"><button type="button" class="pick-btn" aria-pressed="false">'
-            f'<span class="pick-box" aria-hidden="true"></span><span class="pick-txt">선택</span></button></td></tr>\n')
+            f'<td style="text-align:right"><div class="pickcell">'
+            f'<button type="button" class="pick-btn" aria-pressed="false">'
+            f'<span class="pick-box" aria-hidden="true"></span><span class="pick-txt">선택</span></button>'
+            f'<a class="st-link" hidden target="_blank" rel="noopener" title="Streamlit 계산기로 열기">Streamlit</a>'
+            f'</div></td></tr>\n')
     return "".join(rows)
 
 

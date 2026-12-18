@@ -138,16 +138,35 @@ def predict_prob(rank, views, n_countries, category):
 
 
 def render_prediction_tab():
+    qp = st.query_params
+
+    def qp_int(name: str, default: int, lo: int, hi: int) -> int:
+        try:
+            value = int(float(qp.get(name, default)))
+        except (TypeError, ValueError):
+            value = default
+        return max(lo, min(hi, value))
+
+    category_default = qp.get("category", CATEGORIES[0])
+    if category_default not in CATEGORIES:
+        category_default = CATEGORIES[0]
+    picked_title = qp.get("title", "")
+    rank_default = qp_int("rank", 5, 1, 10)
+    countries_default = qp_int("countries", 30, 0, 94)
+    views_default = qp_int("views", 5_000_000, 100_000, 100_000_000)
+
     input_col, result_col = st.columns([1.05, 1], gap="large")
 
     with input_col:
         with st.container(border=True, height="stretch"):
             st.subheader("작품 조건", icon=":material/tune:")
             st.caption("카테고리와 이번 주 성과를 입력하면 다음 주 잔류 확률을 계산합니다.")
+            if picked_title:
+                st.caption(f"대시보드에서 선택: **{picked_title}**")
             category = st.segmented_control(
                 "카테고리",
                 CATEGORIES,
-                default=CATEGORIES[0],
+                default=category_default,
                 required=True,
                 format_func=lambda value: CATEGORY_LABELS[value],
                 help="영화/시리즈와 영어/비영어 조합입니다.",
@@ -158,15 +177,15 @@ def render_prediction_tab():
 
             rank_col, country_col = st.columns(2)
             with rank_col:
-                rank = st.slider("이번 주 순위", 1, 10, 5)
+                rank = st.slider("이번 주 순위", 1, 10, rank_default)
             with country_col:
-                n_countries = st.slider("Top 10 국가 수", 0, 94, 30)
+                n_countries = st.slider("Top 10 국가 수", 0, 94, countries_default)
 
             views = st.number_input(
                 "주간 조회수 (회)",
                 min_value=100_000,
                 max_value=100_000_000,
-                value=5_000_000,
+                value=views_default,
                 step=500_000,
                 format="%d",
             )
