@@ -34,19 +34,6 @@ PROCESSED = ROOT / "data" / "processed"
 REPORTS = ROOT / "reports"
 APP_URL = "https://netflix-top10.streamlit.app"
 POSTER_DIR = ROOT / "assets" / "posters"
-POSTER_KEYS = {
-    "The Christmas Switch": "christmas_switch",
-    "O Saathi Re: The Shape of Desire": "o_saathi",
-    "The Body": "the_body",
-    "Hope": "hope",
-    "The Hunting Wives": "hunting_wives",
-    "Gifted": "gifted",
-    "The Hunchback, Soul of Paris": "hunchback",
-    "Gabby’s Dollhouse: Makers and Bakers Holiday": "gabby",
-    "Selling Sunset": "selling_sunset",
-    "Nobody": "nobody",
-    "Alicia's Law": "alicias_law",
-}
 
 # 홍보 검토 순위: 경계 후보 안에서 순위·조회수·국가 수·50% 근접도의 백분위 가중합.
 WEIGHTS = {"rank": 0.30, "views": 0.30, "countries": 0.25, "uncertainty": 0.15}
@@ -1249,15 +1236,7 @@ def build(week: str, out: Path | None = None) -> Path:
 
     posters = {}
     poster_full = {}
-    for title, key in POSTER_KEYS.items():
-        path = POSTER_DIR / f"{key}.jpg"
-        if path.exists():
-            posters[title] = poster_data_uri(path, 96, 85)
-        full_path = POSTER_DIR / "full" / f"{key}.jpg"
-        if full_path.exists():
-            poster_full[title] = poster_data_uri(full_path, 720, 82)
-
-    # 직접 모아 둔 포스터가 없는 작품은 TMDB 포스터를 내려받아 압축해 넣는다(오프라인에서도 표시).
+    # 모든 작품 포스터를 TMDB에서 받아 압축해 넣는다(오프라인에서도 표시).
     for cache_name, info in details.items():
         title = cache_name.split("||", 1)[0]
         url = str(info.get("poster") or "")
