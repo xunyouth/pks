@@ -233,6 +233,8 @@ td.muted{color:var(--mut);font-size:13px}
 .pick-summary b{color:var(--fg);font-variant-numeric:tabular-nums}
 .pick-reset{background:none;border:0;color:var(--dim);font-size:11.5px;font-family:inherit;cursor:pointer;padding:0 2px;text-decoration:underline}
 .pick-reset:hover{color:var(--fg)}
+.pick-all{background:none;border:0;color:var(--dim);font-size:11.5px;font-family:inherit;cursor:pointer;padding:0 2px;text-decoration:underline}
+.pick-all:hover{color:var(--fg)}
 .pick-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
 .pick-btn:hover{color:var(--fg);border-color:var(--focus-border)}
 .pick-btn:focus-visible,.pick-reset:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
@@ -289,6 +291,7 @@ td.muted{font-size:14px}
 .factor{font-size:12.5px}
 .pick-summary{font-size:13px}
 .pick-reset{font-size:12.5px}
+.pick-all{font-size:12.5px}
 .pick-btn{font-size:13px}
 .pick-box{width:14px;height:14px;font-size:11px}
 .cand-notes-lead{font-size:14px}
@@ -312,6 +315,7 @@ td.muted{font-size:14px}
 #sec-cand select,#sec-cand .weights summary{font-size:14px}
 #sec-cand .pick-summary{font-size:14px}
 #sec-cand .pick-reset{font-size:13px}
+#sec-cand .pick-all{font-size:13px}
 #sec-cand .pick-btn{font-size:14px}
 #sec-cand .factor{font-size:13.5px}
 #sec-cand .cand-notes-lead{font-size:14.5px}
@@ -556,6 +560,7 @@ if (weights) {
 const PICK_KEY = "dashboard-picks-__WEEK__";
 const pickCountEl = document.getElementById("pick-count");
 const pickResetEl = document.getElementById("pick-reset");
+const pickAllEl = document.getElementById("pick-all");
 function loadPicks(){
   try {
     const raw = localStorage.getItem(PICK_KEY);
@@ -595,6 +600,11 @@ function syncPicks(){
   });
   if (pickCountEl) pickCountEl.textContent = String(picks.size);
   if (pickResetEl) pickResetEl.hidden = picks.size === 0;
+  const allIds = Array.from(candBody.querySelectorAll("tr[data-id]")).map(tr => tr.dataset.id);
+  if (pickAllEl) {
+    pickAllEl.hidden = allIds.length === 0;
+    pickAllEl.textContent = allIds.length && picks.size === allIds.length ? "전체 해제" : "전체 선택";
+  }
   const bulk = document.getElementById("st-bulk");
   if (bulk) {
     const items = Array.from(candBody.querySelectorAll("tr[data-id]"))
@@ -629,6 +639,16 @@ candBody.addEventListener("click", e => {
 if (pickResetEl) {
   pickResetEl.addEventListener("click", () => {
     picks.clear();
+    savePicks(picks);
+    syncPicks();
+  });
+}
+if (pickAllEl) {
+  pickAllEl.addEventListener("click", () => {
+    const allIds = Array.from(candBody.querySelectorAll("tr[data-id]")).map(tr => tr.dataset.id);
+    if (!allIds.length) return;
+    if (picks.size === allIds.length) picks.clear();
+    else allIds.forEach(id => picks.add(id));
     savePicks(picks);
     syncPicks();
   });
@@ -1015,7 +1035,7 @@ def build(week: str, out: Path | None = None) -> Path:
     <div class="sec-head">
       <h2>홍보 후보 {edge_count}개, 확률과 이유</h2>
       <div class="tools">
-        <span class="pick-summary" id="pick-summary">선정 <b id="pick-count">0</b> / {edge_count} <button type="button" class="pick-reset" id="pick-reset" hidden>초기화</button> <a class="st-link" id="st-bulk" hidden target="_blank" rel="noopener" title="선정 작품을 한 번에 계산">일괄 계산</a></span>
+        <span class="pick-summary" id="pick-summary">선정 <b id="pick-count">0</b> / {edge_count} <button type="button" class="pick-all" id="pick-all">전체 선택</button> <button type="button" class="pick-reset" id="pick-reset" hidden>초기화</button> <a class="st-link" id="st-bulk" hidden target="_blank" rel="noopener" title="선정 작품을 한 번에 계산">일괄 계산</a></span>
         <select id="cand-sort" aria-label="홍보 후보 정렬">
           <option value="ab-asc">기본 우선순위 (50% 근접 순)</option>
           <option value="mkt-desc">홍보 검토 순위</option>
