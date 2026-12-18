@@ -1,0 +1,31 @@
+name: Deploy v1 API
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "serverless/**"
+      - "scripts/export_model_json.py"
+      - ".github/workflows/deploy_api.yml"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Deploy serverless API to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "VERCEL_TOKEN secret이 없어 배포를 건너뜁니다."
+            exit 0
+          fi
+          npx --yes vercel@latest deploy serverless \
+            --prod --yes \
+            --token "$VERCEL_TOKEN" \
+            --project netflix-top10-api
