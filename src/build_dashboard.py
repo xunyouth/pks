@@ -50,7 +50,7 @@ CATEGORY_LABELS = {
     "TV (English)": "드라마(영어)",
     "TV (Non-English)": "드라마(비영어)",
 }
-MODEL_LABELS = {"rf_v3_calibrated": "v3 + 확률 조정", "rf_v3": "v3",
+MODEL_LABELS = {"rf_v3_calibrated": "v3 + 확률 보정", "rf_v3": "v3",
                 "rf_v2": "v2", "logistic": "v1 로지스틱"}
 FACTOR_LABELS = {
     "순위": "Top 10 순위",
@@ -1543,7 +1543,7 @@ def build(week: str, out: Path | None = None) -> Path:
     if shap is None:
         factor_lead = "이번 주는 확률을 올리거나 내린 이유 데이터가 없어 표시하지 않습니다."
     else:
-        factor_lead = "이유는 확률을 조정하기 전 모델이 계산한 값 기준으로, 가장 크게 올린/내린 이유 2개입니다."
+        factor_lead = "이유는 확률을 보정하기 전 모델이 계산한 값 기준으로, 가장 크게 올린/내린 이유 2개입니다."
 
     cand_notes = f"""
     <div class="cand-notes">
@@ -1560,7 +1560,7 @@ def build(week: str, out: Path | None = None) -> Path:
 
     if edge_count:
         candidate_section = f"""
-    <div class="sortnote" id="cand-sort-note">기본 우선순위는 남을 확률 50%에 가까운 순입니다. “홍보 검토 순위”는 순위·조회수·국가 수·50% 근접도를 가중 합산합니다. “잔류 시 순위”는 다음 주에도 남았을 때의 예상 순위이고, 검증 2026 평균 오차는 약 1.5위입니다. ‘≈’는 예상값 표시입니다.</div>
+    <div class="sortnote" id="cand-sort-note">기본 우선순위는 남을 확률 50%에 가까운 순입니다.<br>“홍보 검토 순위”는 순위·조회수·국가 수·50% 근접도를 가중 합산합니다.<br>“잔류 시 순위”는 다음 주에도 남았을 때의 예상 순위이고, 검증 2026 평균 오차는 약 1.5위입니다. ‘≈’는 예상값 표시입니다.</div>
     <div class="tblwrap">
       <table>
         <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 검증 2026 평균 오차 약 1.5위">잔류 시 순위</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선정</th></tr></thead>

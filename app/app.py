@@ -52,9 +52,9 @@ CATEGORY_LABELS = {
 }
 
 BANDS = {
-    "위험": (":material/error:", "red", "이탈 예상 — 프로모션 효율이 낮습니다. 자원을 신작·경계 구간으로 옮기세요."),
-    "경계": (":material/warning:", "orange", "프로모션 집중 구간 — 홈 노출·SNS 프로모션 1순위 후보입니다."),
-    "안정": (":material/check_circle:", "green", "개입 불필요 — 자연 유지가 기대됩니다. 자원을 다른 작품에 쓰세요."),
+    "위험": (":material/error:", "red", "떠남 예상 — 홍보 효율이 낮습니다. 자원을 신작·경계 구간으로 옮기세요."),
+    "경계": (":material/warning:", "orange", "홍보 집중 구간 — 홈 노출·SNS 홍보 1순위 후보입니다."),
+    "안정": (":material/check_circle:", "green", "홍보 불필요 — 자연 유지가 기대됩니다. 자원을 다른 작품에 쓰세요."),
 }
 BAND_COLORS = {"위험(<0.3)": "#E50914", "경계(0.3~0.7)": "#E87C03", "안정(>0.7)": "#46D369"}
 
@@ -331,7 +331,7 @@ def render_prediction_tab():
             result_col2.metric("구간", band)
             st.badge(f"{band} 구간", icon=icon, color=color)
             st.markdown(action)
-            st.caption("이 확률은 개입 없는 자연 잔류 확률입니다. 계산기(v1 로지스틱) 기준이라 "
+            st.caption("이 확률은 홍보를 하지 않았을 때도 남을 확률입니다. 계산기(v1 로지스틱) 기준이라 "
                        "주간 채점(v3) 확률과 다를 수 있습니다.")
 
     st.space("medium")
