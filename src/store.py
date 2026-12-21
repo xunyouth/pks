@@ -23,11 +23,16 @@ LEGACY_PROJECTS = {
 }
 SCORES_TABLE = "netflix_weekly_scores"
 RUNS_TABLE = "netflix_scoring_runs"
+PROMO_LOG_TABLE = "promo_log"
 PAGE_SIZE = 1000
 TIMEOUT = 20
 
 SCORE_COLUMNS = ["week", "category", "weekly_rank", "show_title", "season_title",
                  "n_countries", "weekly_views", "prob", "band", "model_version"]
+PROMO_LOG_COLUMNS = ["assignment_id", "week", "category", "key", "country",
+                     "arm", "placement", "assigned_at", "cost", "compliant",
+                     "model_version", "prob", "notes"]
+PROMO_PLACEMENTS = {"home_slot", "local_push", "global_sns", "home_slot+local_push"}
 
 
 class StoreError(RuntimeError):
@@ -132,6 +137,50 @@ def upload_run(scores: pd.DataFrame, week, model_version: str) -> None:
         "model_version": model_version,
     }]
     _post(RUNS_TABLE, {"on_conflict": "week"}, payload)
+
+
+def upload_promo_log(log: pd.DataFrame) -> None:
+    """실제 프로모션 집행 로그를 promo_log에 upsert한다. service 키가 필요하다."""
+    missing = set(PROMO_LOG_COLUMNS[:-1]) - set(log.columns)
+    if missing:
+        raise ValueError(f"promo_log에 필요한 열이 없습니다: {sorted(missing)}")
+    records = []
+    for row in log.to_dict("records"):
+        arm = str(row["arm"])
+        placement = str(row["placement"])
+        if arm not in {"treatment", "control"}:
+            raise ValueError(f"arm 값이 올바르지 않습니다: {arm}")
+        if placement not in PROMO_PLACEMENTS:
+            raise ValueError(f"placement 값이 올바르지 않습니다: {placement}")
+        cost = float(row.get("cost", 0) or 0)
+        prob = float(row["prob"])
+        if cost < 0:
+            raise ValueError(f"cost는 0 이상이어야 합니다: {cost}")
+        if not 0 <= prob <= 1:
+            raise ValueError(f"prob는 0~1이어야 합니다: {prob}")
+        compliant = row.get("compliant", False)
+        if isinstance(compliant, str):
+            compliant = compliant.strip().lower() in {"true", "1", "yes", "y"}
+        notes = row.get("notes")
+        records.append({
+            "assignment_id": str(row["assignment_id"]),
+            "week": str(pd.Timestamp(row["week"]).date()),
+            "category": str(row["category"]),
+            "key": str(row["key"]),
+            "country": str(row["country"]),
+            "arm": arm,
+            "placement": placement,
+            "assigned_at": pd.Timestamp(row["assigned_at"]).isoformat(),
+            "cost": cost,
+            "compliant": bool(compliant),
+            "model_version": str(row["model_version"]),
+            "prob": prob,
+            "notes": "" if notes is None or pd.isna(notes) else str(notes),
+        })
+    ids = [r["assignment_id"] for r in records]
+    if len(ids) != len(set(ids)):
+        raise ValueError("assignment_id가 중복되었습니다.")
+    _post(PROMO_LOG_TABLE, {"on_conflict": "assignment_id"}, records)
 
 
 def verify_week(week, expected: pd.DataFrame, model_version: str) -> dict:

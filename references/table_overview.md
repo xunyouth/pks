@@ -27,7 +27,8 @@
                                          ▼ (키가 있을 때, src/store.py)
 Supabase (public)
   ├── netflix_weekly_scores   주 × 작품 채점 결과
-  └── netflix_scoring_runs    주차별 요약 1행
+  ├── netflix_scoring_runs    주차별 요약 1행
+  └── promo_log               실제 프로모션 A/B 집행 로그
 ```
 
 ## 2. 공통 키 규칙
@@ -41,11 +42,13 @@ Supabase (public)
 
 ## 3. 테이블 목록
 
+파일 크기·기간은 2026-12-21 확인 기준이다. 가공 파일은 마지막 생성 주에 따라 다를 수 있다.
+
 | 파일 | 행 × 열 | 기간(주) | 단위 | 비고 |
 |---|---|---|---|---|
-| `data/raw/all-weeks-global.tsv` | 11,360 × 9 | 2021-07-04 ~ 2026-12-06 (284주) | 주 × 카테고리 × 순위 | 카테고리 4종 × 10위 × 284주 = 11,360행. 결측: season_title 5,854, runtime·weekly_views 4,080 |
-| `data/raw/all-weeks-countries.tsv` | 528,940 × 8 | 2021-07-04 ~ 2026-12-06 (284주) | 주 × 국가 × 카테고리 × 작품 | 94개국, 카테고리 2종. 기대 533,920행보다 4,980행 적음(러시아, 7절) |
-| `data/interim/all-weeks-global.csv` | 11,360 × 9 | 동일 | 원본 사본 | 1.0에서 변환 저장, 이후 재사용 |
+| `data/raw/all-weeks-global.tsv` | 11,400 × 9 | 2021-07-04 ~ 2026-12-13 (285주) | 주 × 카테고리 × 순위 | 카테고리 4종 × 10위 × 285주 = 11,400행. 결측: season_title·runtime·weekly_views 일부 |
+| `data/raw/all-weeks-countries.tsv` | 530,800 × 8 | 2021-07-04 ~ 2026-12-13 (285주) | 주 × 국가 × 카테고리 × 작품 | 94개국, 카테고리 2종. 일부 국가·주 누락(러시아 등, 7절) |
+| `data/interim/all-weeks-global.csv` | 11,360 × 9 | 2021-07-04 ~ 2026-12-06 | 원본 사본 | 1.0에서 변환 저장한 시점 사본. 2026-12-21 원본 11,400행과 다르다 |
 | `data/interim/country_counts.csv` | 73,041 × 4 | 2021-07-04 ~ 2026-12-06 | 주 × cat2 × key | `n_countries` = 같은 주·카테고리·key의 국가 수 |
 | `data/processed/top10_global_labeled.csv` | 7,240 × 13 | 2023-06-18 ~ 2026-11-29 (181주) | 주 × 카테고리 × 작품 | 정답 칸 `stay` 포함. 잔류 4,067(56.17%) |
 | `data/processed/title_attributes.csv` | 2,864 × 13 | 2023-06-18 ~ 2026-11-29 | 카테고리 × 작품 | labeled를 작품 단위로 집계. 1주만 등장 1,075개(37.5%) |
@@ -60,6 +63,7 @@ Supabase (public)
 |---|---|---|---|
 | `netflix_weekly_scores` | `(week, category, show_title, season_title)` | 주 × 카테고리 × 작품 | CSV 채점 결과와 같은 열 + `model_version`, `scored_at`. anon은 select만 가능(RLS) |
 | `netflix_scoring_runs` | `week` | 주 | `row_count`, `n_risk`, `n_edge`, `n_stable`, `model_version`. 주차당 1행으로 덮어씀 |
+| `promo_log` | `assignment_id` | 주 × 카테고리 × 작품 × 국가 | 실제 프로모션 A/B 집행 로그. 처치는 `home_slot+local_push` 1행. 쓰기는 service 키만 사용(`supabase_promo_log.sql`) |
 
 ## 4. 컬럼 구성 요약
 
@@ -161,7 +165,7 @@ erDiagram
 
 ## 6. 파생 규칙
 
-1. 분석 기간: `weekly_views`가 있는 첫 주(2023-06-18)부터. 마지막 주(2026-12-06)는 정답 칸 계산에만 사용하고 학습·평가에서 제외.
+1. 분석 기간: `weekly_views`가 있는 첫 주(2023-06-18)부터. 라벨 데이터는 2026-11-29까지다. 2026-12-06은 정답 칸 계산에만 쓰고, 이후 주는 채점 결과만 쌓는다.
 2. `stay`: 다음 주에 같은 key·category가 있는지로 계산. 마지막 주는 다음 주가 없어 제외.
 3. `n_countries`: `countries.groupby(["week", "cat2", "key"])["country_name"].nunique()`. 조인 실패 142행은 0 (98.04% 연결).
 4. 모델 검증: 시간 순서 분할 — 학습 ≤ 2025-12-28, 검증 2026-01-04 ~ 2026-11-29.
@@ -180,7 +184,7 @@ erDiagram
 
 | 확인 | 결과 |
 |---|---|
-| global 주당 40행 (4 카테고리 × 10위) | 284주 × 40 = 11,360 ✓ |
+| global 주당 40행 (4 카테고리 × 10위) | 285주 × 40 = 11,400 ✓ |
 | global 카테고리별 행 수 균등 | 2,840씩 ✓ |
 | labeled 행 수 = 기간 내 global 행 수 | 7,240 = 7,240 ✓ |
 | countries 카테고리별 행 수 균등 | 264,470씩 ✓ |

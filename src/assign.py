@@ -33,6 +33,8 @@ PROCESSED = ROOT / "data" / "processed"
 RAW = ROOT / "data" / "raw"
 PROB_BINS = [0.3, 0.4, 0.5, 0.6, 0.7]
 PROB_LABELS = ["0.3~0.4", "0.4~0.5", "0.5~0.6", "0.6~0.7"]
+PLACEMENTS = ["home_slot", "local_push", "global_sns", "home_slot+local_push"]
+DEFAULT_PLACEMENT = "home_slot+local_push"
 
 
 def latest_targets_path() -> Path:
@@ -80,13 +82,15 @@ def load_country_pairs(week: pd.Timestamp) -> pd.DataFrame:
 
 
 def make_assignment(targets: pd.DataFrame, pairs: pd.DataFrame,
-                    seed: int = 42, placement: str = "home_slot") -> pd.DataFrame:
+                    seed: int = 42, placement: str = DEFAULT_PLACEMENT) -> pd.DataFrame:
     """작품·카테고리·확률 구간 층화 1:1 배정.
 
     경계 후보가 주당 10개 안팎이라 국가별로 정확한 1:1을 맞출 수 없다.
     작품 안에서 국가를 절반씩 나눠 처치·대조를 비교하고, 국가는 분석에서
     고정효과로 통제한다.
     """
+    if placement not in PLACEMENTS:
+        raise SystemExit(f"placement 값이 올바르지 않습니다: {placement}")
     work = targets[["week", "category", "cat2", "key", "key_norm",
                     "show_title", "season_title", "prob", "model_version"]]
     rows = work.merge(pairs, on=["week", "cat2", "key_norm"], how="inner")
@@ -124,7 +128,8 @@ def make_assignment(targets: pd.DataFrame, pairs: pd.DataFrame,
 
 
 def main(week: str | None = None, targets_path: str | None = None,
-         seed: int = 42, placement: str = "home_slot") -> Path:
+         seed: int = 42, placement: str = DEFAULT_PLACEMENT,
+         force: bool = False, out_path: Path | None = None) -> Path:
     if targets_path:
         path = Path(targets_path)
     elif week:
@@ -139,13 +144,17 @@ def main(week: str | None = None, targets_path: str | None = None,
     pairs = load_country_pairs(target_week)
     assignment = make_assignment(targets, pairs, seed=seed, placement=placement)
 
-    out = PROCESSED / f"promo_assignment_{target_week.date()}.csv"
+    out = Path(out_path) if out_path else PROCESSED / f"promo_assignment_{target_week.date()}.csv"
+    if out.exists() and not force:
+        raise SystemExit(
+            f"배정 CSV가 이미 있다: {out}\n"
+            "기존 배정의 arm을 덮어쓰지 않는다. 새 배정이 필요하면 --force를 붙인다.")
     assignment.to_csv(out, index=False, encoding="utf-8-sig")
 
     counts = assignment["arm"].value_counts()
     print(f"{target_week.date()} 배정 {len(assignment)}행 -> {out}")
     print(f"  treatment {int(counts.get('treatment', 0))} / control {int(counts.get('control', 0))}")
-    print(f"  작품 {assignment['key_norm'].nunique()}개 × 국가 {assignment['country'].nunique()}개")
+    print(f"  작품 {assignment['key_norm'].nunique()}개 × 국가 {assignment['country'].nunique()}개 · {placement}")
     return out
 
 
@@ -154,7 +163,11 @@ if __name__ == "__main__":
     parser.add_argument("--week", default=None, help="YYYY-MM-DD (기본: 최신 후보 CSV)")
     parser.add_argument("--targets", default=None, help="후보 CSV 경로")
     parser.add_argument("--seed", type=int, default=42, help="무작위 배정 시드")
-    parser.add_argument("--placement", default="home_slot",
-                        choices=["home_slot", "local_push", "global_sns"])
+    parser.add_argument("--placement", default=DEFAULT_PLACEMENT,
+                        choices=PLACEMENTS)
+    parser.add_argument("--force", action="store_true",
+                        help="기존 배정 CSV를 덮어쓴다(실험 중에는 쓰지 않는다)")
+    parser.add_argument("--out", type=Path, default=None,
+                        help="출력 경로 (기본: data/processed/promo_assignment_<주>.csv)")
     args = parser.parse_args()
-    main(args.week, args.targets, args.seed, args.placement)
+    main(args.week, args.targets, args.seed, args.placement, args.force, args.out)

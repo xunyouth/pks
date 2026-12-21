@@ -59,7 +59,7 @@
 │   ├── column_dictionary.md # 컬럼 설명표
 │   ├── experiment_protocol.md # 프로모션 A/B 사전 분석계획 템플릿
 │   ├── futility_agreement.md # 4·8주 futility 판정 합의안
-│   ├── pilot_approval.md    # 모의 리허설 승인 메모 (실제 집행 계획 없음)
+│   ├── pilot_approval.md    # 모의 리허설 승인 기록
 │   ├── promo_log_schema.md  # 프로모션 로그 스키마·검증 규칙
 │   └── table_overview.md    # 테이블 구성·관계·순위 기준 변경 메모
 ├── reports/
@@ -119,8 +119,8 @@ pip install -r requirements.txt
 5. 운영 모델 재생성: `notebooks/6.0-data-cleaning-enrichment.ipynb`로 `models/stay_rf_v3.joblib`을 만든 뒤 `python -m src.calibrate` → `models/stay_rf_v3_calibrated.joblib`(Git 제외). v2 실험 모델은 `notebooks/5.0-model-experiments.ipynb`로 재생성한다. 순위 예측 `models/rank_hgb.joblib`은 `notebooks/7.0-rank-prediction.ipynb`로 만든다(없으면 배치는 `pred_rank`만 비워 두고 계속).
 6. 최신 주 배치 채점: `python -m src.score_latest` → `data/processed/stay_scores_<날짜>.csv` (`--week 2026-12-13`로 특정 주 지정). 기본 모델은 v3+Platt이고, 잔류 시 예상 순위(`pred_rank`)도 함께 저장한다. 순위를 빼려면 `--no-rank`.
 7. 주간 모니터링: `python -m src.monitor` → `reports/monitoring_<날짜>.md`, `data/processed/stay_alerts_<날짜>.csv`, `promo_targets_<날짜>.csv`. 품질 실패는 종료 코드 2, `--strict`는 악화 경보·신규 위험이 있으면 1. 작업 스케줄러에서는 `scripts/run_weekly.ps1`이 원본 TSV 다운로드 후 채점·Supabase 업로드, `--no-score` 모니터링, 드리프트 점검, 정적 대시보드 생성, 최신 주 Vercel production 배포, 주간 산출물 자동 커밋까지 차례로 실행한다(`-NoFetch`로 다운로드 생략, `-NoDeploy`로 배포 생략, `-NoCommit`으로 커밋 생략). 최신 원본 주가 이미 채점돼 있으면 다시 채점하지 않고 종료 코드 3으로 끝난다(재채점은 `-Week` 지정).
-   - 후보 목록만 다시 만들려면 `python -m src.targets` (`--week`, `--top`). 작품×국가 1:1 배정은 `python -m src.assign` (`--week`, `--seed`, `--placement`).
-    - 주간 정적 대시보드: `scripts/run_weekly.ps1`이 자동 생성한다. 수동 실행은 `python -m src.build_dashboard --week 2026-12-13` → `reports/dashboard_<날짜>.html` (경계 후보·A/B 배정 우선순위(50% 근접)·SHAP 요인, 마케팅 우선순위는 보조 정렬, `--week` 생략 시 최신 주). 기본 화면은 후보·전체를 함께 보여 주고, 후보/전체 탭은 해당 섹션으로 이동한다. 후보·전체 표에는 잔류 시 예상 순위(`pred_rank`, 순위 모델)를 함께 표시하고, 정렬에서 ‘잔류 시 순위’를 고를 수 있다. 상세 패널에는 작품별 최근 등장 주(최대 12주) 남을 확률 그래프와 예상 순위를 보여 준다. 「주간 채점」 탭은 `data/processed/stay_scores_*.csv`의 최근 12주를 빌드 시 HTML에 넣어 두고, 주차를 고르면 그 주의 작품·구간·잔류 확률 표를 보여 준다(인터넷 없이 동작). 후보 표의 '선정' 체크는 브라우저에 저장되어 발표·검토 중 선택 목록을 바로 확인할 수 있고, 선정한 줄은 상세 패널에서 v1 확률을 서버 API(`netflix-top10-api`)로 계산해 보여 준다. 두 개 이상 선정하면 '일괄 계산' 버튼으로 선정 작품 전체 확률을 API로 받아 오른쪽 패널에 표로 보여 준다. 후보·전체 표 작품 칸에는 TMDB 포스터를 34×48 썸네일(96px)로 표시하고, 클릭하면 520px 큰 이미지를 라이트박스로 띄운다(포스터 출처: TMDB). 처음 만드는 주에 `assets/posters/tmdb-<id>.jpg`(썸네일)와 `full/tmdb-<id>.jpg`(라이트박스용)로 내려받아 저장하고 HTML에 넣으므로, 인터넷 없이 열어도 전체 작품 포스터가 보인다(파일 약 2.4MB). 작품명에 마우스를 올리면 오른쪽 상세 패널이 열리고(벗어나면 닫힘), 작품명이나 줄을 클릭하면 고정된다. 패널에는 출연진·감독(연출)·줄거리·장르·TMDB 링크가 나온다. 상세 정보는 `python -m src.title_details`(`--week`, `--force`)로 `references/title_details.json`에 모아 두며, 키는 `.streamlit/secrets.toml`의 `TMDB_API_KEY`(또는 환경 변수)를 쓴다. 키가 없으면 대시보드는 상세 정보 없이 만들어진다.
+    - 후보 목록만 다시 만들려면 `python -m src.targets` (`--week`, `--top`). 작품×국가 1:1 배정은 `python -m src.assign` (`--week`, `--seed`, `--placement`). 기본 placement는 홈 1자리와 로컬 푸시를 묶은 `home_slot+local_push`이고, 과거 모의 리허설은 `--placement home_slot`을 썼다.
+    - 주간 정적 대시보드: `scripts/run_weekly.ps1`이 자동 생성한다. 수동 실행은 `python -m src.build_dashboard --week 2026-12-13` → `reports/dashboard_<날짜>.html` (경계 후보·A/B 배정 우선순위(50% 근접)·SHAP 요인, 마케팅 우선순위는 보조 정렬, `--week` 생략 시 최신 주). 기본 화면은 후보·전체를 함께 보여 주고, 후보/전체 탭은 해당 섹션으로 이동한다. 후보·전체 표에는 잔류 시 예상 순위(`pred_rank`, 순위 모델)를 함께 표시하고, 정렬에서 ‘잔류 시 순위’를 고를 수 있다. 상세 패널에는 작품별 최근 등장 주(최대 12주) 남을 확률 그래프와 예상 순위를 보여 준다. 「주간 채점」 탭은 `data/processed/stay_scores_*.csv`의 최근 12주를 빌드 시 HTML에 넣어 두고, 주차를 고르면 그 주의 작품·구간·잔류 확률 표를 보여 준다(인터넷 없이 동작). 「홍보 효과」 탭은 잔류 시 다음 주 노출(평균 조회수·국가·순위)과 모의 리허설의 홍보 효과(점추정·95% CI, 인과 효과 아님)를 구분해 보여 주고, 후보를 선정하면 자연 잔류 기대와 선정 작품 목록을 계산한다. 선정 작품이 있으면 화면 아래 고정 바에 선정 수·자연 잔류 기대·평균 확률이 표시된다. 후보 표의 '선정' 체크는 브라우저에 저장되어 발표·검토 중 선택 목록을 바로 확인할 수 있고, 선정한 줄은 상세 패널에서 v1 확률을 서버 API(`netflix-top10-api`)로 계산해 보여 준다. 두 개 이상 선정하면 '일괄 계산' 버튼으로 선정 작품 전체 확률을 API로 받아 오른쪽 패널에 표로 보여 준다. 후보·전체 표 작품 칸에는 TMDB 포스터를 34×48 썸네일(96px)로 표시하고, 클릭하면 520px 큰 이미지를 라이트박스로 띄운다(포스터 출처: TMDB). 처음 만드는 주에 `assets/posters/tmdb-<id>.jpg`(썸네일)와 `full/tmdb-<id>.jpg`(라이트박스용)로 내려받아 저장하고 HTML에 넣으므로, 인터넷 없이 열어도 전체 작품 포스터가 보인다(파일 약 2.4MB). 작품명에 마우스를 올리면 오른쪽 상세 패널이 열리고(벗어나면 닫힘), 작품명이나 줄을 클릭하면 고정된다. 패널에는 출연진·감독(연출)·줄거리·장르·TMDB 링크가 나온다. 상세 정보는 `python -m src.title_details`(`--week`, `--force`)로 `references/title_details.json`에 모아 두며, 키는 `.streamlit/secrets.toml`의 `TMDB_API_KEY`(또는 환경 변수)를 쓴다. 키가 없으면 대시보드는 상세 정보 없이 만들어진다.
     - Vercel 배포: `powershell -ExecutionPolicy Bypass -File scripts\deploy_dashboard.ps1 -DryRun`으로 대상만 확인한 뒤, `-DryRun` 없이 실행한다. `run_weekly.ps1`의 최신 주 실행은 자동 배포하며, `-Week` 수동 재채점은 배포하지 않는다.
     - v1 계산 API: `serverless/`(Vercel Node 함수)가 `models/stay_logistic.joblib` 계수를 `python scripts/export_model_json.py`로 뽑은 `model.json`으로 확률을 계산한다. 배포는 `npx vercel deploy serverless --prod --yes --project netflix-top10-api --create-if-missing`, 주소는 https://netflix-top10-api.vercel.app/api/predict (GET 단건, POST `{items:[...]}` 일괄). 대시보드 상세 패널과 '일괄 계산'이 이 API를 쓴다.
     - API 자동 배포: `.github/workflows/deploy_api.yml`이 `serverless/**` 변경 시 Vercel로 배포한다. GitHub 저장소 시크릿 `VERCEL_TOKEN`이 필요하며, 없으면 배포를 건너뛴다.
@@ -137,7 +137,7 @@ pip install -r requirements.txt
     - 배치 결과는 `netflix_weekly_scores`(주차×작품), `netflix_scoring_runs`(주차별 요약)에 upsert된다. 대시보드 「📊 주간 채점」 탭이 이 테이블을 읽는다.
     - 후보 선정은 `promo_picks`(주차×작품)에 저장해 여러 사람이 공유한다. 테이블·RLS는 `references/supabase_promo_picks.sql`로 만들고, 정적 대시보드는 anon 키로 읽고 쓴다(발표용 공개 쓰기 정책).
    - 업로드를 건너뛰려면 `python -m src.score_latest --no-upload`.
-9. 회귀 테스트: `python -m pytest` → 데이터 불변식(7,240행·잔류율 56.17%), 구간 경계, 최신 채점 파일 형식, 드리프트 병합·판정·업로드 검증, 2027 홀드아웃 사전 등록 로직을 확인한다(17개). 원본·모델 파일이 없으면 해당 항목은 건너뛴다. `.gitlab-ci.yml`이 main과 MR에서 같은 테스트를 자동 실행한다.
+9. 회귀 테스트: `python -m pytest` → 데이터 불변식(7,240행·잔류율 56.17%), 구간 경계, 최신 채점 파일 형식, 드리프트 병합·판정·업로드 검증, 2027 홀드아웃 사전 등록, 프로모션 로그 검증 로직을 확인한다(21개). 원본·모델 파일이 없으면 해당 항목은 건너뛴다. `.gitlab-ci.yml`이 main과 MR에서 같은 테스트를 자동 실행한다.
 
 ## 6. 진행 단계와 현황
 **현재 상황**: 1~9단계 모두 완료 (분석·모델링·리포트·대시보드·배치·v3 운영 전환·보정·모니터링)
@@ -161,7 +161,7 @@ pip install -r requirements.txt
 - 대시보드에서 위험·경계·안정 3구간 판정과 KPop 사례 확인 가능
 - 다음 사이클 계획: `reports/next_cycle_plan.md` (v3 운영 안정화 + 프로모션 A/B 파일럿)
 - 2026-12-11 모의 리허설: 8주 1,587행으로 배정→로그→국가별 결과→futility 파이프라인 검증. 실제 집행이 없어 인과 효과는 아니다. 상세: `reports/pilot_rehearsal_2026-12-11.md`
-- 실제 프로모션 집행 계획은 없다(2026-12-15). 파일럿 관련 문서는 모의 리허설 기록으로 남긴다.
+- 2026-12-21 실제 12주 A/B를 승인했다(본인). Supabase `promo_log` 테이블 생성·연결을 확인했고, 2026-12-20 원본이 들어오면 첫 배정을 만든다. 승인·예산은 `references/experiment_approval_2026-12.md`, 주간 절차는 `references/experiment_runbook_2026-12.md`를 따른다.
 
 ## 7. 결과
 
