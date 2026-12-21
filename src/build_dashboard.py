@@ -50,8 +50,8 @@ CATEGORY_LABELS = {
     "TV (English)": "드라마(영어)",
     "TV (Non-English)": "드라마(비영어)",
 }
-MODEL_LABELS = {"rf_v3_calibrated": "v3 + 확률 보정", "rf_v3": "v3",
-                "rf_v2": "v2", "logistic": "v1 로지스틱"}
+MODEL_LABELS = {"rf_v3_calibrated": "v3(보정)", "rf_v3": "v3",
+                "rf_v2": "v2", "logistic": "v1 예전 모델"}
 FACTOR_LABELS = {
     "순위": "Top 10 순위",
     "주간 조회수": "이번 주 조회수",
@@ -63,8 +63,8 @@ FACTOR_LABELS = {
     "국가 최고 순위": "국가별 최고 순위",
     "국가 중앙 순위": "국가별 중간 순위",
     "국가 순위 편차": "국가별 순위 차이",
-    "Top3 국가 비중": "상위 3개국 비중",
-    "Top5 국가 비중": "상위 5개국 비중",
+    "Top3 국가 비중": "상위 3개국 비율",
+    "Top5 국가 비중": "상위 5개국 비율",
     "1위 국가 수": "1위를 한 국가 수",
     "전주 국가 수": "지난주 국가 수",
     "전주 국가 최고 순위": "지난주 국가별 최고 순위",
@@ -72,12 +72,12 @@ FACTOR_LABELS = {
     "재진입 간격": "다시 진입까지 걸린 주",
     "누적 주수": "Top 10 누적 주수",
     "과거 최고 순위": "역대 최고 순위",
-    "과거 유지율": "과거 생존율",
+    "과거 유지율": "과거에 남은 비율",
     "진입 회차": "진입 횟수",
     "시즌 번호": "시즌 수",
     "리미티드 시리즈": "한정 시리즈",
     "멀티 파트": "여러 편",
-    "원본/라이선스": "자체 제작/라이선스",
+    "원본/라이선스": "자체 제작/외부 작품",
     "연중 주차": "올해 주차",
     "러닝타임": "상영 시간",
     "비영어 영화": "비영어 영화",
@@ -203,7 +203,10 @@ h1{font-size:33px;line-height:1.22;letter-spacing:-.9px;font-weight:800;max-widt
 .thr{stroke:var(--line);stroke-width:1;stroke-dasharray:3 3}
 .ax{stroke:var(--line);stroke-width:1}
 .axislabel{fill:var(--dim);font-size:10px}
-.sortnote{margin:0 0 12px;padding-left:12px;border-left:2px solid var(--line);font-size:13px;font-weight:500;color:var(--sort-fg);line-height:1.65}
+.sortnote{margin:0 0 12px;padding-left:22px;border-left:2px solid var(--line);font-size:13px;font-weight:500;color:var(--sort-fg);line-height:1.65;list-style:disc}
+.sortnote li{margin:0}
+.sortnote li + li{margin-top:2px}
+.sortnote li::marker{color:var(--dim)}
 .layout{display:grid;grid-template-columns:184px minmax(0,1fr);gap:28px;margin-top:22px;align-items:start}
 .sidenav{position:sticky;top:18px;display:flex;flex-direction:column;gap:2px;padding:7px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
 .viewbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:9px;padding:9px 11px;font-size:13.5px;font-family:inherit;color:var(--mut);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
@@ -446,7 +449,7 @@ td.muted{color:var(--mut);font-size:12.5px}
  #rows td:nth-child(4)::after{content:"위"}
  #rows td:nth-child(6)::before{content:"조회 "}
  #rows td:nth-child(8){order:4;width:auto;font-size:12px}
- #rows td:nth-child(8)::before{content:"잔류 시 예상 "}
+ #rows td:nth-child(8)::before{content:"남으면 예상 "}
  #rows td:nth-child(7){order:5;flex:0 0 100%;padding-top:4px}
  #rows td:nth-child(7) .probcell{justify-content:flex-start}
  #rows td:nth-child(7) .track{flex:1;max-width:none}
@@ -588,7 +591,7 @@ function render(){
       <td class="num">${r.countries}개국</td>
       <td class="num">${fmtViews(r.views)}</td>
       <td><div class="probcell"><div class="track"><i class="${cls}" style="width:${(r.prob*100).toFixed(1)}%"></i></div><b>${(r.prob*100).toFixed(1)}%</b></div></td>
-      <td class="num" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 평균 오차 약 1.5위">${fmtRank(r.pred_rank)}</td>
+      <td class="num" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 실제 결과와 평균 1.5위 차이">${fmtRank(r.pred_rank)}</td>
     </tr>`;
   }).join("");
   empty.hidden = list.length > 0;
@@ -829,7 +832,7 @@ function syncPicks(){
     const btn = tr.querySelector(".pick-btn");
     const txt = tr.querySelector(".pick-txt");
     if (btn) btn.setAttribute("aria-pressed", on ? "true" : "false");
-    if (txt) txt.textContent = on ? "선정됨" : "선택";
+    if (txt) txt.textContent = on ? "선택됨" : "선택";
   });
   if (pickCountEl) pickCountEl.textContent = String(picks.size);
   if (pickResetEl) pickResetEl.hidden = picks.size === 0;
@@ -867,8 +870,8 @@ function renderEffectPicks(){
   const items = pickedItems();
   if (ctaEl) ctaEl.textContent = items.length ? "후보 표에서 더 고르기" : "홍보 후보 보기";
   if (!items.length) {
-    titleEl.textContent = "아직 선정한 작품이 없습니다";
-    copyEl.textContent = "후보 표에서 작품을 선택하면 자연 잔류 기대와 선정 작품 목록이 여기에 표시됩니다.";
+    titleEl.textContent = "아직 선택한 작품이 없습니다";
+    copyEl.textContent = "후보 표에서 작품을 선택하면 홍보 없이 남을 기대와 선택한 작품 목록이 여기에 표시됩니다.";
     statsEl.hidden = true;
     listEl.innerHTML = "";
     if (effectEl) effectEl.hidden = true;
@@ -878,8 +881,8 @@ function renderEffectPicks(){
   const avg = expected / items.length;
   const views = items.reduce((s, x) => s + (x.views || 0), 0);
   const countries = items.reduce((s, x) => s + (x.countries || 0), 0) / items.length;
-  titleEl.textContent = `${items.length}개 선정 · 자연 잔류 기대 ${expected.toFixed(1)}개`;
-  copyEl.innerHTML = `평균 남을 확률 <strong>${(avg * 100).toFixed(1)}%</strong> · 합계 이번 주 조회수 <strong>${fmtViews(views)}</strong> · 평균 <strong>${countries.toFixed(1)}개국</strong>. 홍보 효과는 이 기대치에 더하지 않았습니다.`;
+  titleEl.textContent = `${items.length}개 선택 · 홍보 없이 남을 기대 ${expected.toFixed(1)}개`;
+  copyEl.innerHTML = `평균 남을 확률 <strong>${(avg * 100).toFixed(1)}%</strong> · 이번 주 조회수 합계 <strong>${fmtViews(views)} 회</strong> · 평균 <strong>${countries.toFixed(1)}개국</strong>.<br>홍보 효과는 이 기대에 더하지 않았습니다.`;
   statsEl.hidden = false;
   document.getElementById("effect-count").innerHTML = `${items.length}<small>개</small>`;
   document.getElementById("effect-expected").innerHTML = `${expected.toFixed(1)}<small>개</small>`;
@@ -896,7 +899,7 @@ function updatePicksBar(){
   const expected = items.reduce((s, x) => s + (Number.isFinite(x.prob) ? x.prob : 0), 0);
   document.getElementById("picksbar-count").textContent = items.length;
   document.getElementById("picksbar-exp").textContent = expected.toFixed(1);
-  document.getElementById("picksbar-avg").textContent = `평균 ${(expected / items.length * 100).toFixed(1)}%`;
+  document.getElementById("picksbar-avg").textContent = `· 평균 ${(expected / items.length * 100).toFixed(1)}%`;
 }
 function clearPicks(){
   picks.clear();
@@ -1058,33 +1061,34 @@ function openDetail(title, category, trigger, pinned = true, historyRow = null){
   }
   if (row) {
     html += `<div class="detail-stats">`
-      + `<div class="detail-stat"><span>주간 채점 확률</span><b class="${BAND_CLASS[row.band]}">${(row.prob * 100).toFixed(1)}%</b></div>`
+      + `<div class="detail-stat"><span>주간 예측 확률</span><b class="${BAND_CLASS[row.band]}">${(row.prob * 100).toFixed(1)}%</b></div>`
       + `<div class="detail-stat"><span>Top 10 순위</span><b>${row.rank}위</b></div>`
-      + `<div class="detail-stat"><span>Top 10 국가</span><b>${row.countries}개국</b></div>`
+      + `<div class="detail-stat"><span>Top 10에 든 국가</span><b>${row.countries}개국</b></div>`
       + `</div>`
       + `<div class="detail-meta"><span class="chip ${BAND_CLASS[row.band]}">${BAND_LABEL[row.band]}</span>`
       + (week ? `<span class="detail-person">${esc(week)} 주</span>` : "")
       + `<span class="detail-person">${esc(row.cat_label || row.cat || row.category)}</span>`
       + `<span class="detail-person">조회수 ${fmtViews(row.views)}</span></div>`;
     if (row.pred_rank != null) {
-      html += `<div class="detail-block"><h3>잔류 시 예상 순위</h3>`
+      html += `<div class="detail-block"><h3>남으면 예상 순위</h3>`
         + `<div class="detail-v1row"><b>${fmtRank(row.pred_rank)}</b><span>다음 주 · 참고</span></div>`
         + `<p class="detail-empty">다음 주에도 Top 10에 남았을 때의 예상 순위입니다.</p>`
-        + `<p class="detail-empty">이탈 가능성은 위 주간 채점 확률을 보세요.</p>`
-        + `<p class="detail-empty">검증 2026 평균 오차는 약 1.5위입니다.</p></div>`;
+        + `<p class="detail-empty">떠날 가능성은 위의 주간 예측 확률을 보세요.</p>`
+        + `<p class="detail-empty">2026년 실제 결과와는 평균 1.5위 차이가 납니다.</p></div>`;
     }
     if (RETENTION && RETENTION.n) {
       html += `<div class="detail-block"><h3>남으면 생기는 일</h3>`
-        + `<p>과거에 남은 작품은 다음 주에 평균 <strong>조회수 ${fmtViews(RETENTION.views_m * 1e6)}</strong>, <strong>${RETENTION.countries.toFixed(1)}개국</strong> 노출, <strong>${RETENTION.rank.toFixed(1)}위</strong>를 기록했습니다.</p>`
-        + `<p class="detail-empty">떠나면 다음 주 Top 10 노출은 0이 됩니다. Top 10 밖 시청은 원본에 없어 알 수 없습니다.</p></div>`;
+        + `<p>과거에 남은 작품은 다음 주에 평균 <strong>조회수 ${fmtViews(RETENTION.views_m * 1e6)} 회</strong>를 기록했습니다.</p>`
+        + `<p>또 <strong>${RETENTION.countries.toFixed(1)}개국</strong>에서 Top 10에 올랐고, 평균 <strong>${RETENTION.rank.toFixed(1)}위</strong>였습니다.</p>`
+        + `<p class="detail-empty">떠나면 다음 주에는 Top 10에 없습니다. Top 10 밖에서 본 횟수는 원본 데이터에 없어 알 수 없습니다.</p></div>`;
     }
     html += `<div class="detail-block"><h3>홍보하면</h3>`
-      + `<p class="detail-empty">위 확률은 홍보하지 않았을 때의 자연 잔류 확률입니다.</p>`
-      + (PILOT && PILOT.n ? `<p class="detail-empty">모의 리허설 점추정 ${PILOT.lift_pp >= 0 ? "+" : ""}${PILOT.lift_pp.toFixed(2)}pp, 95% CI ${PILOT.ci_low_pp.toFixed(2)}~${PILOT.ci_high_pp.toFixed(2)}pp. 실제 집행이 없어 인과 효과가 아닙니다.</p>` : "")
-      + `<p class="detail-empty">홍보 효과는 12주 A/B 실험 전이라 아직 확인되지 않았습니다.</p></div>`;
+      + `<p class="detail-empty">위 확률은 홍보하지 않았을 때 남을 확률입니다.</p>`
+      + (PILOT && PILOT.n ? `<p class="detail-empty">가상 연습 추정값은 ${PILOT.lift_pp >= 0 ? "+" : ""}${PILOT.lift_pp.toFixed(2)}%포인트이고, 오차 범위(95%)는 ${PILOT.ci_low_pp.toFixed(2)}~${PILOT.ci_high_pp.toFixed(2)}%포인트입니다.</p><p class="detail-empty">실제로 홍보하지 않았으므로 홍보 때문에 생긴 효과가 아닙니다.</p>` : "")
+      + `<p class="detail-empty">홍보 효과는 12주 비교 실험 전이라 아직 확인되지 않았습니다.</p></div>`;
     html += `<div class="detail-block"><h3 id="detail-chart-title">최근 12주 남을 확률</h3>`
       + `<div class="detail-chartbox" id="detail-chart" role="img" aria-label="최근 12주 남을 확률"></div></div>`;
-    html += `<div class="detail-block" id="detail-v1"><h3>v1 로지스틱 계산</h3><p class="detail-empty">계산 중…</p></div>`;
+    html += `<div class="detail-block" id="detail-v1"><h3>v1 예전 모델 계산</h3><p class="detail-empty">계산 중…</p></div>`;
   }
   if (d) {
     html += `<div class="detail-block"><h3>출연</h3><div class="detail-people">${personChips(d.cast, 2)}</div></div>`;
@@ -1092,7 +1096,7 @@ function openDetail(title, category, trigger, pinned = true, historyRow = null){
     html += `<div class="detail-block"><h3>줄거리</h3><div class="detail-overview">${overviewHtml(d.overview)}</div></div>`;
     html += `<div class="detail-src">출처: TMDB · <a href="${escA(d.tmdb_url)}" target="_blank" rel="noopener">상세 페이지</a></div>`;
   } else {
-    html += `<div class="detail-block"><p class="detail-empty">출연진·줄거리 정보가 아직 없습니다. TMDB_API_KEY를 넣고 다시 생성하면 채워집니다.</p></div>`;
+    html += `<div class="detail-block"><p class="detail-empty">출연진과 줄거리 정보가 아직 없습니다. 작품 정보를 새로 받아오면 채워집니다.</p></div>`;
   }
   detailBody.innerHTML = html;
   detailPanel.dataset.key = title + "||" + category;
@@ -1115,7 +1119,7 @@ function showPanel(trigger, pinned){
 const v1Cache = new Map();
 function bandInfo(prob){
   if (prob < 0.3) return {label: "위험", cls: "risk"};
-  if (prob < 0.7) return {label: "경계", cls: "edge"};
+  if (prob < 0.7) return {label: "후보", cls: "edge"};
   return {label: "안정", cls: "stable"};
 }
 function v1Key(row){
@@ -1136,18 +1140,18 @@ async function fetchV1(row, key){
       v1Cache.set(ck, result);
     } catch (e) {
       if (detailPanel.dataset.key === key) {
-        box.innerHTML = '<h3>v1 로지스틱 계산</h3><p class="detail-empty">서버에 연결하지 못해 계산할 수 없습니다.</p>';
+        box.innerHTML = '<h3>v1 예전 모델 계산</h3><p class="detail-empty">서버에 연결하지 못해 계산하지 못했습니다.</p>';
       }
       return;
     }
   }
   if (detailPanel.dataset.key !== key) return;
   const b = bandInfo(result.prob);
-  box.innerHTML = `<h3>v1 로지스틱 계산</h3><div class="detail-v1row"><b class="${b.cls}">${(result.prob * 100).toFixed(1)}%</b><span>${b.label} · 서버 API</span></div><p class="detail-empty">전주 이력 없이 계산하는 v1 기준입니다.</p><p class="detail-empty">위 주간 채점(v3) 확률과 다를 수 있습니다.</p>`;
+  box.innerHTML = `<h3>v1 예전 모델 계산</h3><div class="detail-v1row"><b class="${b.cls}">${(result.prob * 100).toFixed(1)}%</b><span>${b.label} · 서버 계산</span></div><p class="detail-empty">지난주 기록 없이 계산하는 예전 모델(v1) 값입니다.</p><p class="detail-empty">위의 주간 예측(v3)과 다를 수 있습니다.</p>`;
 }
 async function openBatch(items, trigger){
   detailPanel.dataset.key = "batch";
-  detailBody.innerHTML = `<div class="detail-kicker">v1 로지스틱 · 서버 계산</div><h2 class="detail-title" id="detail-title">선정 ${items.length}개 확률</h2><div class="detail-sub">대시보드에서 선정한 작품을 API로 다시 계산했습니다.</div><div class="batch-list" id="batch-list"><p class="detail-empty">계산 중…</p></div>`;
+  detailBody.innerHTML = `<div class="detail-kicker">v1 예전 모델 · 서버 계산</div><h2 class="detail-title" id="detail-title">선택한 ${items.length}개 확률</h2><div class="detail-sub">대시보드에서 선택한 작품을 서버에서 다시 계산했습니다.</div><div class="batch-list" id="batch-list"><p class="detail-empty">계산 중…</p></div>`;
   showPanel(trigger, true);
   try {
     const res = await fetch(API_URL + "/api/predict", {
@@ -1165,7 +1169,7 @@ async function openBatch(items, trigger){
     }).join("");
   } catch (e) {
     const list = document.getElementById("batch-list");
-    if (list) list.innerHTML = '<p class="detail-empty">서버에 연결하지 못해 계산할 수 없습니다.</p>';
+    if (list) list.innerHTML = '<p class="detail-empty">서버에 연결하지 못해 계산하지 못했습니다.</p>';
   }
 }
 function closeDetail(){
@@ -1562,7 +1566,7 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None,
             f'data-rank="{int(r["weekly_rank"])}" data-views="{float(r["weekly_views"]):.0f}" '
             f'data-countries="{int(r["n_countries"])}">'
             f'<td class="num"><div class="rankcell"><span class="rank-cur">{priority:02d}</span>'
-            f'<span class="rank-sub" hidden>기본 #{priority:02d}</span></div></td>'
+            f'<span class="rank-sub" hidden>기본 {priority}번</span></div></td>'
             f'<td><div class="titlewrap">{poster_html}<div class="titlebody">'
             f'<button type="button" class="title detail-btn" title="출연진·줄거리 보기" '
             f'data-detail-title="{html.escape(title)}" '
@@ -1573,8 +1577,8 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None,
             f'{int(r["n_countries"])}개국 · {fmt_man(float(r["weekly_views"]))}</div></div></div></td>'
             f'<td><div class="probcell"><div class="track"><i class="edge" '
             f'style="width:{r["prob"] * 100:.1f}%"></i></div><b>{fmt_prob(float(r["prob"]))}</b></div></td>'
-            f'<td class="num" data-label="잔류 시 예상 순위" '
-            f'title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 평균 오차 약 1.5위">{fmt_rank(r.get("pred_rank"))}</td>'
+            f'<td class="num" data-label="남으면 예상 순위" '
+            f'title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 실제 결과와 평균 1.5위 차이">{fmt_rank(r.get("pred_rank"))}</td>'
             f'<td data-label="확률 올린 이유"><div class="factors">{ups}</div></td>'
             f'<td data-label="확률 내린 이유"><div class="factors">{downs}</div></td>'
             f'<td style="text-align:right"><div class="pickcell">'
@@ -1668,15 +1672,15 @@ def build(week: str, out: Path | None = None) -> Path:
 
     guide_stats = ""
     if "accuracy" in stats:
-        guide_stats += f'\n      <div class="stat"><span title="전체 작품이 다음 주에 남을지 떠날지를 맞힌 비율">2026년 검증 정확도</span><b>{stats["accuracy"]:.1%}</b></div>'
+        guide_stats += f'\n      <div class="stat"><span title="2026년 실제 결과와 비교해, 남음/떠남을 맞힌 비율입니다">2026년 예측 적중률</span><b>{stats["accuracy"]:.1%}</b></div>'
     if "auc" in stats:
-        guide_stats += f'\n      <div class="stat"><span title="AUC라고도 하며, 1에 가까울수록 남음/떠남을 잘 구분합니다">예측 구분력(AUC)</span><b>{stats["auc"]:.4f}</b></div>'
+        guide_stats += f'\n      <div class="stat"><span title="AUC라고도 합니다. 1에 가까울수록 남는 작품과 떠나는 작품을 잘 구분합니다">남음/떠남 구분력</span><b>{stats["auc"]:.4f}</b></div>'
     if guide_stats:
         guide_stats = f'\n    <div class="guide-stats">{guide_stats}\n    </div>'
 
     if "edge_stay" in stats:
         edge_note = (f'<span class="sep-dot" aria-hidden="true">|</span>\n'
-                     f'        <span>2026년 검증에서 후보가 실제로 남은 비율 {stats["edge_stay"]:.1%}</span>')
+                     f'        <span>2026년 실제 결과에서 후보가 남은 비율 {stats["edge_stay"]:.1%}</span>')
     else:
         edge_note = ""
 
@@ -1684,107 +1688,108 @@ def build(week: str, out: Path | None = None) -> Path:
     pilot = pilot_effect()
 
     if ret:
-        ret_period = f"{ret['start']}~{ret['end']}"
+        ret_period = f"{ret['start']} ~ {ret['end']}"
         effect_strip = f"""
   <div class="effect-strip">
     <button type="button" class="effect-strip-card" data-view-link="effect">
       <span>남으면</span>
       <b>다음 주 평균 {ret['views_m']*100:.0f}만 회 · {ret['countries']:.1f}개국</b>
-      <small>Top 10 노출이 한 주 더 이어집니다</small>
+      <small>Top 10에 한 주 더 남습니다</small>
     </button>
     <button type="button" class="effect-strip-card" data-view-link="effect">
       <span>홍보하면</span>
       <b>효과는 아직 확인 전</b>
-      <small>모의 +{pilot['lift_pp']:.2f}pp, 95% CI {pilot['ci_low_pp']:+.2f}~{pilot['ci_high_pp']:+.2f}pp</small>
+      <small>가상 {pilot['lift_pp']:+.2f}%포인트, 오차 범위 {pilot['ci_low_pp']:+.2f}~{pilot['ci_high_pp']:+.2f}%포인트</small>
     </button>
   </div>""" if pilot else f"""
   <div class="effect-strip">
     <button type="button" class="effect-strip-card" data-view-link="effect">
       <span>남으면</span>
       <b>다음 주 평균 {ret['views_m']*100:.0f}만 회 · {ret['countries']:.1f}개국</b>
-      <small>Top 10 노출이 한 주 더 이어집니다</small>
+      <small>Top 10에 한 주 더 남습니다</small>
     </button>
     <button type="button" class="effect-strip-card" data-view-link="effect">
       <span>홍보하면</span>
       <b>효과는 아직 확인 전</b>
-      <small>12주 A/B 실험으로 확인합니다</small>
+      <small>12주 비교 실험으로 확인합니다</small>
     </button>
   </div>"""
         retention_card = f"""
       <div class="effect-card">
-        <div class="effect-kicker">잔류 효과</div>
-        <div class="effect-title">남으면 Top 10 노출이 한 주 더 이어집니다</div>
-        <p class="effect-copy">2023~2026년에 다음 주에도 Top 10에 남은 <strong>{ret['n']:,}건</strong>은 다음 주에 평균 <strong>조회수 {ret['views_m']*100:.0f}만 회</strong>, <strong>{ret['countries']:.1f}개국 노출</strong>, <strong>{ret['rank']:.1f}위</strong>를 기록했습니다. 남으면 최소 한 주 더 노출된다는 뜻입니다.</p>
+        <div class="effect-kicker">남았을 때</div>
+        <div class="effect-title">남으면 Top 10에 한 주 더 남습니다</div>
+        <p class="effect-copy">2023~2026년에 다음 주에도 Top 10에 남은 사례는 <strong>{ret['n']:,}건</strong>입니다. 이들은 다음 주에 평균 <strong>조회수 {ret['views_m']*100:.0f}만 회</strong>를 기록했습니다.</p>
+        <p class="effect-copy">또 <strong>{ret['countries']:.1f}개국</strong>에서 Top 10에 올랐고, 평균 <strong>{ret['rank']:.1f}위</strong>였습니다. 남으면 최소 한 주 더 Top 10에 남는다는 뜻입니다.</p>
         <div class="effect-stats">
           <div class="effect-stat"><span>다음 주 평균 조회수</span><b>{ret['views_m']*100:.0f}<small>만 회</small></b></div>
-          <div class="effect-stat"><span>다음 주 평균 노출 국가</span><b>{ret['countries']:.1f}<small>개국</small></b></div>
+          <div class="effect-stat"><span>다음 주 평균 국가 수</span><b>{ret['countries']:.1f}<small>개국</small></b></div>
           <div class="effect-stat"><span>다음 주 평균 순위</span><b>{ret['rank']:.1f}<small>위</small></b></div>
         </div>
-        <p class="effect-copy">떠나면 다음 주 Top 10 노출은 0이 되지만, Top 10 밖에서 본 시청은 원본에 없어 알 수 없습니다.</p>
+        <p class="effect-copy">떠나면 다음 주에는 Top 10에 없습니다. Top 10 밖에서 본 횟수는 원본 데이터에 없어 알 수 없습니다.</p>
       </div>"""
-        effect_source = f"잔류 효과: {ret_period} 라벨 데이터에서 다음 주가 확인된 잔류 {ret['n']:,}건 기준. 다음 주 조회수는 같은 작품의 다음 주 행에서 계산했습니다."
+        effect_source = f"남은 사례: {ret_period} 과거 결과에서 다음 주까지 확인된 {ret['n']:,}건.<br>다음 주 조회수는 같은 작품의 다음 주 기록에서 계산했습니다."
     else:
         effect_strip = ""
         retention_card = """
       <div class="effect-card">
-        <div class="effect-kicker">잔류 효과</div>
-        <div class="effect-title">남으면 Top 10 노출이 한 주 더 이어집니다</div>
-        <p class="effect-copy">과거 라벨 데이터를 불러오지 못해 평균 수치를 표시하지 않습니다.</p>
+        <div class="effect-kicker">남았을 때</div>
+        <div class="effect-title">남으면 Top 10에 한 주 더 남습니다</div>
+        <p class="effect-copy">과거 결과 데이터를 불러오지 못해 평균 수치를 표시하지 않습니다.</p>
       </div>"""
-        effect_source = "잔류 효과: data/processed/top10_global_labeled.csv가 있으면 평균 수치를 계산합니다."
+        effect_source = "남은 사례: 과거 결과 데이터가 있으면 평균 수치를 계산합니다."
 
     if pilot:
         pilot_card = f"""
       <div class="effect-card">
         <div class="effect-kicker">홍보 효과</div>
         <div class="effect-title">아직 확인되지 않았습니다</div>
-        <span class="effect-badge">12주 A/B 실험 예정</span>
-        <p class="effect-copy">대시보드의 확률은 홍보하지 않았을 때의 자연 잔류 확률입니다. 홍보 때문에 생긴 효과가 아닙니다.</p>
+        <span class="effect-badge">12주 비교 실험 예정</span>
+        <p class="effect-copy">이 대시보드의 확률은 홍보하지 않았을 때 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다.</p>
         <div class="effect-pilot">
-          <div><b>모의 리허설 8주</b> · {pilot['n']:,}행 · 판정 {pilot['decision']}(모의)</div>
-          <div>조정 lift <b>{pilot['lift_pp']:+.2f}pp</b> · 95% CI <b>{pilot['ci_low_pp']:+.2f}~{pilot['ci_high_pp']:+.2f}pp</b></div>
-          <div>0을 포함해 효과가 있다고 말할 수 없습니다. 실제 집행이 없어 인과 효과가 아닙니다.</div>
+          <div><b>가상 연습 8주</b> · {pilot['n']:,}건 · 판단: {pilot['decision']}(연습)</div>
+          <div>홍보 효과 차이 <b>{pilot['lift_pp']:+.2f}%포인트</b> · 오차 범위(95%) <b>{pilot['ci_low_pp']:+.2f}~{pilot['ci_high_pp']:+.2f}%포인트</b></div>
+          <div>오차 범위에 0이 들어 있어 효과가 있다고 말할 수 없습니다. 실제로 홍보하지 않았으므로 홍보 때문에 생긴 효과도 아닙니다.</div>
         </div>
-        <p class="effect-copy">12주 A/B에서 lift ≥ +5pp, 95% CI 하한 &gt; 0을 기준으로 확인합니다.</p>
+        <p class="effect-copy">12주 비교 실험에서 홍보 효과가 +5%포인트 이상이고, 오차 범위(95%)의 아래끝이 0보다 크면 효과가 있다고 판단합니다.</p>
       </div>"""
     else:
         pilot_card = """
       <div class="effect-card">
         <div class="effect-kicker">홍보 효과</div>
         <div class="effect-title">아직 확인되지 않았습니다</div>
-        <span class="effect-badge">12주 A/B 실험 예정</span>
-        <p class="effect-copy">대시보드의 확률은 홍보하지 않았을 때의 자연 잔류 확률입니다. 홍보 때문에 생긴 효과가 아닙니다.</p>
-        <p class="effect-copy">12주 A/B에서 lift ≥ +5pp, 95% CI 하한 &gt; 0을 기준으로 확인합니다.</p>
+        <span class="effect-badge">12주 비교 실험 예정</span>
+        <p class="effect-copy">이 대시보드의 확률은 홍보하지 않았을 때 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다.</p>
+        <p class="effect-copy">12주 비교 실험에서 홍보 효과가 +5%포인트 이상이고, 오차 범위(95%)의 아래끝이 0보다 크면 효과가 있다고 판단합니다.</p>
       </div>"""
 
     effect_section = f"""
   <section id="sec-effect" hidden>
     <div class="sec-head">
       <h2>홍보 효과, 지금 말할 수 있는 것</h2>
-      <div class="tools"><span class="effect-source">자연 잔류 확률과 홍보 인과 효과를 구분해 표시합니다.</span></div>
+      <div class="tools"><span class="effect-source">홍보하지 않았을 때 남을 확률과, 홍보 때문에 생긴 효과를 나눠 보여줍니다.</span></div>
     </div>
     <div class="effect-grid">{retention_card}{pilot_card}
       <div class="effect-card wide">
-        <div class="effect-kicker">선정 작품 기준</div>
-        <div class="effect-title" id="effect-picks-title">아직 선정한 작품이 없습니다</div>
-        <p class="effect-copy" id="effect-picks-copy">후보 표에서 작품을 선택하면 자연 잔류 기대와 선정 작품 목록이 여기에 표시됩니다.</p>
+        <div class="effect-kicker">선택한 작품 기준</div>
+        <div class="effect-title" id="effect-picks-title">아직 선택한 작품이 없습니다</div>
+        <p class="effect-copy" id="effect-picks-copy">후보 표에서 작품을 선택하면 홍보 없이 남을 기대와 선택한 작품 목록이 여기에 표시됩니다.</p>
         <div class="effect-stats" id="effect-picks-stats" hidden>
-          <div class="effect-stat"><span>선정 작품</span><b id="effect-count">0<small>개</small></b></div>
-          <div class="effect-stat"><span>자연 잔류 기대</span><b id="effect-expected">0.0<small>개</small></b></div>
+          <div class="effect-stat"><span>선택한 작품</span><b id="effect-count">0<small>개</small></b></div>
+          <div class="effect-stat"><span>홍보 없이 남을 기대</span><b id="effect-expected">0.0<small>개</small></b></div>
           <div class="effect-stat"><span>평균 남을 확률</span><b id="effect-avg">0.0<small>%</small></b></div>
         </div>
         <div class="effect-list" id="effect-picks-list"></div>
-        <p class="effect-copy" id="effect-picks-effect" hidden>홍보로 잔류율이 오르면 이 가운데 일부가 더 남을 수 있습니다. 다만 얼마나 오를지는 12주 A/B 전이라 알 수 없습니다.</p>
+        <p class="effect-copy" id="effect-picks-effect" hidden>홍보로 남는 작품이 늘면 이 가운데 일부가 더 남을 수 있습니다. 다만 얼마나 늘지는 12주 비교 실험 전이라 알 수 없습니다.</p>
         <button type="button" class="effect-cta" id="effect-go-cand">홍보 후보 보기</button>
       </div>
     </div>
-    <p class="effect-source">{effect_source}<br>홍보 효과는 실제 집행 전이라 숫자로 약속하지 않습니다. 자연 잔류 기대는 선정 작품의 남을 확률을 단순 합산한 값입니다.</p>
+    <p class="effect-source">{effect_source}<br>아직 실제 홍보 전이라 효과를 숫자로 약속하지 않습니다.<br>홍보 없이 남을 기대는 선택한 작품의 ‘남을 확률’을 그대로 더한 값입니다.</p>
   </section>"""
 
     picksbar = """
 <div class="picksbar" id="picksbar" hidden aria-live="polite">
-  <span><b id="picksbar-count">0</b>개 선정 · 자연 잔류 기대 <b id="picksbar-exp">0.0</b>개 <span id="picksbar-avg">평균 0.0%</span></span>
-  <span class="picksbar-note">홍보 효과는 12주 실험 전</span>
+  <span><b id="picksbar-count">0</b>개 선택 · 홍보 없이 남을 기대 <b id="picksbar-exp">0.0</b>개 <span id="picksbar-avg">· 평균 0.0%</span></span>
+  <span class="picksbar-note">홍보 효과는 12주 비교 실험 전</span>
   <button type="button" class="primary" id="picksbar-effect">효과 보기</button>
   <button type="button" id="picksbar-clear">초기화</button>
 </div>"""
@@ -1792,27 +1797,32 @@ def build(week: str, out: Path | None = None) -> Path:
     if shap is None:
         factor_lead = "이번 주는 확률을 올리거나 내린 이유 데이터가 없어 표시하지 않습니다."
     else:
-        factor_lead = "이유는 확률을 보정하기 전 모델이 계산한 값 기준으로, 가장 크게 올린/내린 이유 2개입니다."
+        factor_lead = "이유는 예측 확률을 실제 결과에 맞추기 전, 모델이 계산한 값입니다.<br>확률을 가장 크게 올린 이유와 내린 이유를 각각 2개 보여줍니다."
 
     cand_notes = f"""
     <div class="cand-notes">
       <div class="cand-notes-lead">{factor_lead}</div>
       <details class="exp-note">
-        <summary>실험 기준 및 운영 안내 보기</summary>
+        <summary>실험 방법과 기준 보기</summary>
         <div class="exp-note-body">
-          <div>• 실험 방법: 홈 화면 1자리 + 국가별 앱 알림 1회 (비교군: 기존 운영, 전 세계 SNS 미사용)</div>
-          <div>• 제외 범위: 홍보 강도나 국가별 SNS 채널을 나누는 것은 이번 실험 계획에 없습니다.</div>
-          <div>• 검증 일정: 홍보 효과와 '한 작품을 더 남게 할 때 드는 비용'은 12주 실험으로 확인할 예정입니다(현재는 가상 연습).</div>
+          <div>• 홍보 방법: 홈 화면 첫 자리와 국가별 앱 알림 1회를 홍보합니다.<br>비교 집단에는 홍보하지 않습니다(전 세계 SNS도 쓰지 않음).</div>
+          <div>• 홍보 세기: 이번 실험에서는 홍보 세기나 국가별 SNS 채널을 나누지 않습니다.</div>
+          <div>• 확인 일정: 홍보 효과와 ‘한 작품을 더 남게 할 때 드는 비용’은 12주 비교 실험에서 확인합니다.<br>지금은 가상 연습 결과만 있습니다.</div>
         </div>
       </details>
     </div>"""
 
     if edge_count:
         candidate_section = f"""
-    <div class="sortnote" id="cand-sort-note">기본 우선순위는 남을 확률 50%에 가까운 순입니다.<br>“홍보 검토 순위”는 순위·조회수·국가 수·50% 근접도를 가중 합산합니다.<br>“잔류 시 순위”는 다음 주에도 남았을 때의 예상 순위이고, 검증 2026 평균 오차는 약 1.5위입니다. ‘≈’는 예상값 표시입니다.</div>
+    <ul class="sortnote" id="cand-sort-note">
+      <li>기본 순서는 ‘남을 확률’이 50%에 가까운 작품부터입니다.</li>
+      <li>‘홍보 검토 점수’는 Top 10 순위, 이번 주 조회수, 국가 수, 50%에 가까운 정도를 더해 매깁니다.</li>
+      <li>‘남으면 예상 순위’는 다음 주에도 남았을 때의 예상 순위입니다.</li>
+      <li>실제 결과와는 평균 1.5위 차이가 나고, ‘≈’는 예상값입니다.</li>
+    </ul>
     <div class="tblwrap">
       <table>
-        <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 검증 2026 평균 오차 약 1.5위">잔류 시 순위</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선정</th></tr></thead>
+        <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 실제 결과와 평균 1.5위 차이">남으면 예상 순위</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선택</th></tr></thead>
         <tbody id="cand-rows">
 {candidate_rows(edge, shap, posters, poster_full)}        </tbody>
       </table>
@@ -1821,11 +1831,11 @@ def build(week: str, out: Path | None = None) -> Path:
         candidate_section = f"""
     <div class="tblwrap">
       <table>
-        <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 검증 2026 평균 오차 약 1.5위">잔류 시 순위</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선정</th></tr></thead>
+        <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 실제 결과와 평균 1.5위 차이">남으면 예상 순위</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선택</th></tr></thead>
         <tbody id="cand-rows"></tbody>
       </table>
     </div>
-    <div class="empty">이번 주는 후보(남을 확률 30~70%) 작품이 없습니다.</div>{cand_notes}"""
+    <div class="empty">이번 주는 남을 확률 30~70%인 후보 작품이 없습니다.</div>{cand_notes}"""
 
     retention_json = json.dumps(ret, ensure_ascii=False).replace("</", "<\\/")
     pilot_json = json.dumps(pilot, ensure_ascii=False).replace("</", "<\\/")
@@ -1851,7 +1861,7 @@ def build(week: str, out: Path | None = None) -> Path:
   <div class="hero">
     <div>
       <h1>이번 주, 홍보는 어디에 먼저 쓸까</h1>
-      <p>매주 새 Top 10 기준({week})으로 다음 주 잔류 확률을 계산해, 월요일 홍보 후보 {edge_count}개(30~70%)를 먼저 추렸습니다.</p>
+      <p>매주 새 Top 10이 나오면 다음 주에 남을 확률을 계산합니다.<br>이번 주({week})는 남을 확률이 30~70%인 홍보 후보 {edge_count}개를 먼저 골랐습니다.</p>
     </div>{guide_stats}
   </div>
 
@@ -1864,7 +1874,7 @@ def build(week: str, out: Path | None = None) -> Path:
     </div>
 
     <div class="bandsec">
-      <div class="bandhead"><span>이번 주 상태별 비율 · 남을 확률 기준</span><span>{total}작품 기준</span></div>
+      <div class="bandhead"><span>이번 주 상태별 비율 (남을 확률 기준)</span><span>{total}작품 기준</span></div>
       <div class="bandbar" role="img" aria-label="위험 {counts["위험"]}, 후보 {counts["경계"]}, 안정 {counts["안정"]}">
         <i class="risk" style="width:{width_share(counts["위험"], total)}%"></i>
         <i class="edge" style="width:{width_share(counts["경계"], total)}%"></i>
@@ -1881,7 +1891,7 @@ def build(week: str, out: Path | None = None) -> Path:
   <nav class="sidenav" role="tablist" aria-orientation="vertical" aria-label="섹션 보기">
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-cand" data-view="cand"><span>홍보 후보</span><span class="navcount">{edge_count}</span></button>
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-all" data-view="all"><span>전체 작품</span><span class="navcount">{total}</span></button>
-    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-week" data-view="week"><span>주간 채점</span><span class="navcount">{len(history)}주</span></button>
+    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-week" data-view="week"><span>주별 예측</span><span class="navcount">{len(history)}주</span></button>
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-effect" data-view="effect"><span>홍보 효과</span></button>
   </nav>
   <div class="panel">
@@ -1890,27 +1900,27 @@ def build(week: str, out: Path | None = None) -> Path:
     <div class="sec-head">
       <h2>홍보 후보 {edge_count}개, 확률과 이유</h2>
       <div class="tools">
-        <span class="pick-summary" id="pick-summary">선정 <b id="pick-count">0</b> / {edge_count} <button type="button" class="pick-all" id="pick-all">전체 선택</button> <button type="button" class="pick-reset" id="pick-reset" hidden>초기화</button> <button type="button" class="st-link" id="st-bulk" hidden title="선정 작품을 한 번에 계산">일괄 계산</button></span>
+        <span class="pick-summary" id="pick-summary">선택 <b id="pick-count">0</b> / {edge_count} <button type="button" class="pick-all" id="pick-all">전체 선택</button> <button type="button" class="pick-reset" id="pick-reset" hidden>초기화</button> <button type="button" class="st-link" id="st-bulk" hidden title="선택한 작품을 한 번에 계산">한꺼번에 계산</button></span>
         <select id="cand-sort" aria-label="홍보 후보 정렬">
-          <option value="ab-asc">기본 우선순위 (50% 근접 순)</option>
-          <option value="mkt-desc">홍보 검토 순위</option>
+          <option value="ab-asc">기본 순서 (50%에 가까운 순)</option>
+          <option value="mkt-desc">홍보 검토 점수 순</option>
           <option value="prob-desc">남을 확률 높은 순</option>
           <option value="prob-asc">남을 확률 낮은 순</option>
-          <option value="pred-asc">잔류 시 순위 높은 순</option>
-          <option value="pred-desc">잔류 시 순위 낮은 순</option>
+          <option value="pred-asc">남으면 예상 순위 높은 순</option>
+          <option value="pred-desc">남으면 예상 순위 낮은 순</option>
           <option value="rank-asc">Top 10 순위 높은 순</option>
           <option value="views-desc">이번 주 조회수 많은 순</option>
-          <option value="countries-desc">Top 10 국가 많은 순</option>
+          <option value="countries-desc">Top 10에 든 국가 많은 순</option>
         </select>
         <details class="weights">
-          <summary title="홍보 검토 순위 가중치">가중치</summary>
+          <summary title="홍보 검토 점수 비중">점수 비중</summary>
           <div class="weightbox">
-            <div class="weighthead">홍보 검토 순위 구성</div>
+            <div class="weighthead">홍보 검토 점수 구성</div>
             <div class="wrow"><span>Top 10 순위</span><b>30%</b></div>
             <div class="wrow"><span>이번 주 조회수</span><b>30%</b></div>
-            <div class="wrow"><span>Top 10 국가 수</span><b>25%</b></div>
-            <div class="wrow"><span>50% 근접도</span><b>15%</b></div>
-            <p>각 항목은 후보 {edge_count}개 안 상대 순위 기준입니다.</p>
+            <div class="wrow"><span>Top 10에 든 국가 수</span><b>25%</b></div>
+            <div class="wrow"><span>50%에 가까운 정도</span><b>15%</b></div>
+            <p>각 항목은 후보 {edge_count}개 안에서 매긴 순위입니다.<br>점수가 높을수록 먼저 검토합니다.</p>
           </div>
         </details>
       </div>
@@ -1932,14 +1942,14 @@ def build(week: str, out: Path | None = None) -> Path:
           <option value="default">종류·순위</option>
           <option value="prob-asc">확률 낮은 순</option>
           <option value="prob-desc">확률 높은 순</option>
-          <option value="pred-asc">잔류 시 순위 높은 순</option>
-          <option value="pred-desc">잔류 시 순위 낮은 순</option>
+          <option value="pred-asc">남으면 예상 순위 높은 순</option>
+          <option value="pred-desc">남으면 예상 순위 낮은 순</option>
         </select>
       </div>
     </div>
     <div class="tblwrap">
       <table>
-        <thead><tr><th>상태</th><th>작품</th><th>종류</th><th>순위</th><th>국가</th><th>이번 주 조회수</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 검증 2026 평균 오차 약 1.5위">잔류 시 순위</th></tr></thead>
+        <thead><tr><th>상태</th><th>작품</th><th>종류</th><th>순위</th><th>국가</th><th>이번 주 조회수</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 실제 결과와 평균 1.5위 차이">남으면 예상 순위</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -1949,7 +1959,7 @@ def build(week: str, out: Path | None = None) -> Path:
 
   <section id="sec-week" hidden>
     <div class="sec-head">
-      <h2>주간 채점</h2>
+      <h2>주별 예측</h2>
       <div class="tools">
         <select id="week-pick" aria-label="주차 선택">
 {week_options}
@@ -1973,7 +1983,11 @@ def build(week: str, out: Path | None = None) -> Path:
   <div class="foot">
     데이터: Netflix Tudum Top 10 · {week} 주 {total}작품 · 모델 {model_label}<br>
     포스터: Netflix · TMDB<br>
-    확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 예상 순위는 다음 주에도 남았을 때(잔류 시) 기준이고 평균 오차는 약 1.5위입니다. 기본 정렬은 우선순위(남을 확률 50%에 가까운 순)이고, “홍보 검토 순위”는 보조 정렬입니다. 작품명을 누르면 출연진·줄거리 상세가 열립니다.
+    확률: 홍보하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다.<br>
+    보정: 예측 확률을 실제 남은 비율에 맞춘 것입니다.<br>
+    예상 순위: 다음 주에도 남았을 때를 기준으로 한 값입니다. 실제 결과와는 평균 1.5위 차이가 납니다.<br>
+    정렬: 기본은 남을 확률이 50%에 가까운 순서입니다. ‘홍보 검토 점수’는 참고용입니다.<br>
+    작품명을 누르면 출연진과 줄거리를 볼 수 있습니다.
   </div>
 </div>
 <div class="detail-backdrop" id="detail-backdrop" hidden></div>
