@@ -3,7 +3,8 @@
 ## 0. 포트폴리오 요약
 
 - **한 줄 소개**: 주간 Top 10 7,240행으로 “다음 주에 남을 작품”을 예측하고, 경계 작품을 프로모션 후보로 연결한 데이터 분석 프로젝트.
-- **발표자료**: `reports/포트폴리오_발표자료.pptx` (10장 발표용) · `reports/포트폴리오_발표자료.pdf`
+- **발표자료**: `reports/포트폴리오_발표자료.pptx` (10장 발표용) · `reports/포트폴리오.pdf`
+- **쉬운 버전**: `reports/쉬운_발표자료.pptx` (10장) · `reports/한장_요약.pdf`
 - **상세 리포트**: `reports/eda_report.md`, `reports/modeling_report.md`, `reports/insight_report.md`, `reports/report.md`
 - **핵심 결과**: 2026 시험 AUC **0.8926**, ECE **0.0263**, 경계 구간 실제 잔류율 **47.4%**, 주당 경계 후보 **11개**.
 - **전체 흐름**: 문제 정의 → EDA → 모델링 → 주간 배치 → 대시보드 → A/B 실험 설계

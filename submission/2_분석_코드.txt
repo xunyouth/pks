@@ -7660,7 +7660,7 @@ from pptx import Presentation
 ROOT = Path(__file__).resolve().parents[1]
 
 DECKS = {
-    "reports/EDA_리포트_발표자료.pptx": [
+    "reports/EDA_리포트.pptx": [
         "이번 덱은 EDA 리포트입니다. 다음 주에 남을 작품을 가리는 힌트를 찾고, 모델링으로 넘깁니다.",
         "한 행이 주×작품 하나입니다. 2023-06-18부터 181주, 7,240행을 썼고 마지막 주는 정답 계산 전용입니다.",
         "남는 비율은 56.17%입니다. 두 갈래 문제로 다룰 만큼 균형이 맞습니다.",
@@ -7672,7 +7672,7 @@ DECKS = {
         "빈 칸과 0은 지우지 않고 이유를 남겼습니다. 영화 시즌 결측, 작품 길이 0, 국가 수 0입니다.",
         "정리하면 성적표가 가장 강하고, 시험은 시간 순서로 나눕니다. 다음은 모델링입니다.",
     ],
-    "reports/모델링_결과_보고서_발표자료.pptx": [
+    "reports/모델링_결과_보고서.pptx": [
         "모델링 결과 보고서입니다. 2026 시험 AUC 0.8926, ECE 0.0263입니다.",
         "정답은 다음 주 같은 카테고리·키가 Top 10에 있으면 1입니다. 공부 5,320행, 시험 1,920행입니다.",
         "무작위 분할은 쓰지 않았습니다. 2025년까지 공부하고 2026년으로 시험합니다.",
@@ -7684,7 +7684,7 @@ DECKS = {
         "별도 홀드아웃도 0.8820입니다. 다만 설정 선택에 2026을 썼으므로 2027이 최종 확인입니다.",
         "세 기준 모두 달성했습니다. 다음은 2027 홀드아웃과 재보정입니다.",
     ],
-    "reports/비즈니스_인사이트_리포트_발표자료.pptx": [
+    "reports/비즈니스_인사이트_리포트.pptx": [
         "비즈니스 인사이트 리포트입니다. 홍보 자원을 경계에 먼저 주는 것이 핵심입니다.",
         "성적표가 작품 종류보다 큽니다. 순위 1위 98.2%, 10위 20.0%입니다.",
         "작품 종류는 보조 힌트입니다. 비영어 TV 48.7%, 영어 영화 29.0%입니다.",
@@ -7727,6 +7727,46 @@ def main() -> None:
             slide.notes_slide.notes_text_frame.text = note
         prs.save(path)
         print("NOTES:", rel, len(notes))
+
+
+if __name__ == "__main__":
+    main()
+
+====================================================================================================
+## scripts/add_easy_notes.py
+====================================================================================================
+
+"""쉬운 발표자료에 짧은 발표자 노트를 넣는다."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from pptx import Presentation
+
+ROOT = Path(__file__).resolve().parents[1]
+PATH = ROOT / "reports" / "쉬운_발표자료.pptx"
+
+NOTES = [
+    "이번에는 전문 용어를 빼고 쉬운 말로 설명하겠습니다. 넷플릭스 인기 순위가 다음 주에도 이어질지 보는 이야기입니다.",
+    "세 가지만 기억하면 됩니다. 순위는 바뀌고, 다음 주를 예상하고, 남을 작품에 먼저 홍보합니다.",
+    "매주 40개 중 약 18개가 다음 주에 사라집니다. 남는 건 10개 중 6개 정도입니다.",
+    "1등은 100번 중 98번 남았고, 10등은 100번 중 20번만 남았습니다. 5등과 6등 사이에서 반반이 됩니다.",
+    "처음에는 10번 중 8번, 지금은 10번 중 9번 정도 맞힙니다. 순위, 조회수, 국가 수, 지난주 기록을 같이 봤습니다.",
+    "빨강은 떠날 가능성이 크고, 초록은 남을 가능성이 큽니다. 노란불은 반반이라 홍보로 바뀔 수 있습니다.",
+    "오래 사랑받은 작품은 마지막 주에도 노란불이었습니다. 위험하다고 바로 끊지 않고 조금 더 지켜봅니다.",
+    "효과는 반은 홍보하고 반은 그대로 두고 12주 동안 비교합니다. 연습은 효과가 아닙니다.",
+    "월요일마다 점수, 확인, 후보, 반씩 나누기, 화면, 기록 순서로 돕니다.",
+    "노란불 작품부터 시작하고, 효과는 반쪽 실험으로 확인하겠습니다.",
+]
+
+
+def main() -> None:
+    prs = Presentation(PATH)
+    assert len(prs.slides) == len(NOTES), (len(prs.slides), len(NOTES))
+    for slide, note in zip(prs.slides, NOTES):
+        slide.notes_slide.notes_text_frame.text = note
+    prs.save(PATH)
+    print("NOTES:", PATH, len(NOTES))
 
 
 if __name__ == "__main__":
@@ -8104,6 +8144,97 @@ if __name__ == "__main__":
     main()
 
 ====================================================================================================
+## scripts/build_easy_figures.py
+====================================================================================================
+
+"""쉬운 발표자료용 신호등 색 구간 차트."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+import joblib
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+from src.features import build_matrix
+from src.modeling import predict_prob
+
+OUT = ROOT / "reports" / "deck_build" / "figures_light" / "bands_traffic.png"
+DATA = ROOT / "data" / "processed"
+
+PAPER = "#F6F3EE"
+INK = "#141416"
+MUTED = "#6B6B70"
+GRID = "#DAD5CB"
+GRAY = "#B9B2A6"
+
+plt.rcParams.update({
+    "font.family": "Malgun Gothic",
+    "font.size": 12,
+    "figure.facecolor": PAPER,
+    "axes.facecolor": PAPER,
+    "savefig.facecolor": PAPER,
+    "text.color": INK,
+    "axes.labelcolor": MUTED,
+    "xtick.color": MUTED,
+    "ytick.color": MUTED,
+    "axes.edgecolor": GRID,
+    "grid.color": GRID,
+    "axes.grid": True,
+    "axes.axisbelow": True,
+})
+
+
+def main() -> None:
+    df = pd.read_csv(DATA / "top10_global_enriched.csv", parse_dates=["week"])
+    bundle = joblib.load(ROOT / "models" / "stay_rf_v3_calibrated.joblib")
+    X = build_matrix(df, bundle)
+    cal = predict_prob(bundle, X)
+    y = df["stay"].to_numpy()
+    valid = (df["week"] > pd.Timestamp("2025-12-28")).to_numpy()
+    p, yv = cal[valid], y[valid]
+    edges = [0.0, 0.3, 0.7, 1.01]
+    shares, actual = [], []
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        m = (p >= lo) & (p < hi)
+        shares.append(m.mean())
+        actual.append(yv[m].mean())
+
+    fig, ax = plt.subplots(figsize=(7.2, 4.2))
+    x = np.arange(3)
+    b1 = ax.bar(x - 0.18, shares, width=0.34, color=GRAY, label="비중")
+    b2 = ax.bar(x + 0.18, actual, width=0.34,
+                color=["#B23A3A", "#D9A400", "#2F6B43"], label="실제 잔류율")
+    for bars, color in ((b1, MUTED), (b2, INK)):
+        for b in bars:
+            ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 0.02,
+                    f"{b.get_height():.0%}", ha="center", va="bottom",
+                    color=color, fontsize=10)
+    ax.set_xticks(x, ["위험\n< 30%", "경계\n30~70%", "안정\n≥ 70%"])
+    ax.legend(loc="upper left", frameon=False, fontsize=10)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.spines["left"].set_color(GRID)
+    ax.spines["bottom"].set_color(GRID)
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    ax.grid(axis="x", visible=False)
+    ax.set_ylim(0, 1.02)
+    fig.savefig(OUT, dpi=200, bbox_inches="tight", facecolor=PAPER)
+    plt.close(fig)
+    print("FIG:", OUT)
+
+
+if __name__ == "__main__":
+    main()
+
+====================================================================================================
 ## scripts/build_portfolio_figures.py
 ====================================================================================================
 
@@ -8295,17 +8426,17 @@ SUB = ROOT / "submission"
 EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 
 PDF_SOURCES = [
-    ("eda_report", "1_EDA_리포트.pdf"),
-    ("modeling_report", "3_모델링_결과_보고서.pdf"),
-    ("insight_report", "4_비즈니스_인사이트_리포트.pdf"),
+    ("eda_report", "EDA_리포트.pdf"),
+    ("modeling_report", "모델링_결과_보고서.pdf"),
+    ("insight_report", "비즈니스_인사이트_리포트.pdf"),
 ]
 
 REPORT_CSS = """
-  @page { size: A4; margin: 14mm 12mm 15mm; background: #0B0B0D; }
+  @page { size: A4; margin: 12mm 11mm 13mm; background: #0B0B0D; }
   html, body { background: #0B0B0D !important; }
   body {
     font-family: "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
-    line-height: 1.7; max-width: 880px; margin: 0 auto; padding: 34px 22px 40px;
+    line-height: 1.8; max-width: 880px; margin: 0 auto; padding: 34px 22px 40px;
     color: #F3F3F4; -webkit-print-color-adjust: exact; print-color-adjust: exact;
     word-break: keep-all;
   }
@@ -8323,10 +8454,10 @@ REPORT_CSS = """
     background: #E50914; color: #fff; border-radius: 6px;
     font-size: 20pt; font-weight: 900;
   }
-  h2 { font-size: 15pt; margin: 26px 0 10px; padding-left: 11px;
+  h2 { font-size: 15pt; margin: 28px 0 12px; padding-left: 11px;
        border-left: 4px solid #E50914; }
-  h3 { font-size: 11.8pt; margin: 20px 0 7px; color: #F3F3F4; }
-  p { margin: 8px 0; }
+  h3 { font-size: 12.2pt; margin: 22px 0 9px; color: #F3F3F4; }
+  p { margin: 10px 0; }
   strong { color: #fff; }
   a { color: #FF7A7A; text-decoration: none; }
   ul, ol { margin: 8px 0 12px; padding-left: 22px; }
@@ -8341,7 +8472,7 @@ REPORT_CSS = """
   h1 + ul li::before { content: "•"; color: #E50914; margin-right: 7px; }
   h1 + ul li::marker { content: ""; }
   table { border-collapse: collapse; width: 100%; margin: 14px 0 18px;
-          font-size: 9.4pt; background: #121216; border: 1px solid #26262B; }
+          font-size: 9.8pt; background: #121216; border: 1px solid #26262B; }
   thead { display: table-header-group; }
   th, td { border: 1px solid #26262B; padding: 6px 9px; text-align: left;
            vertical-align: top; }
@@ -8360,7 +8491,7 @@ REPORT_CSS = """
                color: #9AA0A6; }
   hr { border: 0; border-top: 1px solid #26262B; margin: 24px 0; }
   @media print {
-    body { max-width: none; margin: 0; padding: 0; font-size: 10.2pt; }
+    body { max-width: none; margin: 0; padding: 0; font-size: 10.4pt; }
     body::before { font-size: 8.2pt; }
     h1, h2, h3 { break-after: avoid-page; }
     table, img, pre, blockquote { break-inside: avoid; }

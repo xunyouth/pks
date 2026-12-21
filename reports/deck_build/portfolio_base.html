@@ -18,11 +18,11 @@
   .pad { position: absolute; left: 64px; right: 64px; top: 46px; bottom: 56px; display: flex; flex-direction: column; }
   .title { font-size: 39px; font-weight: 800; line-height: 1.2; letter-spacing: -0.035em; color: var(--ink); word-break: keep-all; }
   .dark .title { color: #F3F3F4; }
-  .sub { font-size: 17px; line-height: 1.6; color: var(--muted); word-break: keep-all; }
-  .body { font-size: 17px; line-height: 1.7; color: #33333A; word-break: keep-all; }
+  .sub { font-size: 18px; line-height: 1.6; color: var(--muted); word-break: keep-all; }
+  .body { font-size: 18px; line-height: 1.7; color: #33333A; word-break: keep-all; }
   .dark .body { color: #C9CDD2; }
-  .small { font-size: 14px; line-height: 1.6; color: var(--muted); word-break: keep-all; }
-  .cap { font-size: 12px; line-height: 1.5; color: #8A857C; margin-top: 8px; word-break: keep-all; }
+  .small { font-size: 15px; line-height: 1.6; color: var(--muted); word-break: keep-all; }
+  .cap { font-size: 13px; line-height: 1.5; color: #8A857C; margin-top: 8px; word-break: keep-all; }
   .hero { font-size: 108px; font-weight: 800; line-height: 0.95; letter-spacing: -0.06em; color: var(--red); }
   .unit { font-size: 0.5em; letter-spacing: -0.02em; }
   .num { font-variant-numeric: tabular-nums; }
@@ -30,12 +30,12 @@
   .rule { height: 1px; background: var(--line); }
   .hair { border-top: 1px solid var(--line); }
   .dark .hair { border-color: #26262B; }
-  .chapter { font-size: 13px; font-weight: 700; color: var(--red); }
+  .chapter { font-size: 14px; font-weight: 700; color: var(--red); }
   .foot {
     position: absolute; left: 64px; right: 64px; bottom: 20px;
     display: flex; justify-content: space-between;
     border-top: 1px solid var(--line); padding-top: 8px;
-    font-size: 12px; color: #8A857C;
+    font-size: 13px; color: #8A857C;
   }
   .dark .foot { border-color: #26262B; color: #6E7378; }
   .fig { display: block; width: 100%; }
@@ -43,7 +43,7 @@
 </head>
 <body>
 <script>
-  const RATIO = { "stay_rank.png": 1.588, "bands.png": 1.574, "kpop.png": 2.36 }
+  const RATIO = { "stay_rank.png": 1.588, "bands.png": 1.574, "bands_traffic.png": 1.574, "kpop.png": 2.36 }
   const lfig = (src, caption, width) => {
     const w = parseInt(width || "460", 10)
     const h = Math.round(w / (RATIO[src] || 1.6))

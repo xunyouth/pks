@@ -29,17 +29,17 @@ SUB = ROOT / "submission"
 EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 
 PDF_SOURCES = [
-    ("eda_report", "1_EDA_리포트.pdf"),
-    ("modeling_report", "3_모델링_결과_보고서.pdf"),
-    ("insight_report", "4_비즈니스_인사이트_리포트.pdf"),
+    ("eda_report", "EDA_리포트.pdf"),
+    ("modeling_report", "모델링_결과_보고서.pdf"),
+    ("insight_report", "비즈니스_인사이트_리포트.pdf"),
 ]
 
 REPORT_CSS = """
-  @page { size: A4; margin: 14mm 12mm 15mm; background: #0B0B0D; }
+  @page { size: A4; margin: 12mm 11mm 13mm; background: #0B0B0D; }
   html, body { background: #0B0B0D !important; }
   body {
     font-family: "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
-    line-height: 1.7; max-width: 880px; margin: 0 auto; padding: 34px 22px 40px;
+    line-height: 1.8; max-width: 880px; margin: 0 auto; padding: 34px 22px 40px;
     color: #F3F3F4; -webkit-print-color-adjust: exact; print-color-adjust: exact;
     word-break: keep-all;
   }
@@ -57,10 +57,10 @@ REPORT_CSS = """
     background: #E50914; color: #fff; border-radius: 6px;
     font-size: 20pt; font-weight: 900;
   }
-  h2 { font-size: 15pt; margin: 26px 0 10px; padding-left: 11px;
+  h2 { font-size: 15pt; margin: 28px 0 12px; padding-left: 11px;
        border-left: 4px solid #E50914; }
-  h3 { font-size: 11.8pt; margin: 20px 0 7px; color: #F3F3F4; }
-  p { margin: 8px 0; }
+  h3 { font-size: 12.2pt; margin: 22px 0 9px; color: #F3F3F4; }
+  p { margin: 10px 0; }
   strong { color: #fff; }
   a { color: #FF7A7A; text-decoration: none; }
   ul, ol { margin: 8px 0 12px; padding-left: 22px; }
@@ -75,7 +75,7 @@ REPORT_CSS = """
   h1 + ul li::before { content: "•"; color: #E50914; margin-right: 7px; }
   h1 + ul li::marker { content: ""; }
   table { border-collapse: collapse; width: 100%; margin: 14px 0 18px;
-          font-size: 9.4pt; background: #121216; border: 1px solid #26262B; }
+          font-size: 9.8pt; background: #121216; border: 1px solid #26262B; }
   thead { display: table-header-group; }
   th, td { border: 1px solid #26262B; padding: 6px 9px; text-align: left;
            vertical-align: top; }
@@ -94,7 +94,7 @@ REPORT_CSS = """
                color: #9AA0A6; }
   hr { border: 0; border-top: 1px solid #26262B; margin: 24px 0; }
   @media print {
-    body { max-width: none; margin: 0; padding: 0; font-size: 10.2pt; }
+    body { max-width: none; margin: 0; padding: 0; font-size: 10.4pt; }
     body::before { font-size: 8.2pt; }
     h1, h2, h3 { break-after: avoid-page; }
     table, img, pre, blockquote { break-inside: avoid; }
