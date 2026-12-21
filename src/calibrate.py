@@ -11,9 +11,9 @@
     reports/figures/probability_bands_v3.png
 
 방법:
-- 학습 2023-06-18~2025-12-28, 검증 2026-01-04~2026-11-29 (시간 순서)
+- 학습 2023-06-18~2025-12-28, 검증 2026-01-04 이후 (시간 순서, 원본 최신 주까지)
 - 학습 구간 안에서 TimeSeriesSplit(5) OOF 예측으로 Platt 보정기를 적합
-- 검증 2026에서 보정 전후 Brier·LogLoss·ECE와 구간별 실제 잔류율을 비교
+- 검증 구간에서 보정 전후 Brier·LogLoss·ECE와 구간별 실제 잔류율을 비교
 """
 from __future__ import annotations
 
@@ -47,8 +47,9 @@ def load_data() -> pd.DataFrame:
     g_raw, c_raw = load_raw_data(ROOT / "data" / "raw")
     df = build_enriched_data(g_raw, c_raw, drop_last_week=True)
     df = df.sort_values(["week", "category", "weekly_rank"]).reset_index(drop=True)
-    assert len(df) == 7240, f"분석 행 수가 다르다: {len(df)}"
-    assert abs(df["stay"].mean() - 0.5617) < 1e-4
+    assert len(df) >= 7240, f"분석 행 수가 부족하다: {len(df)}"
+    assert df["week"].min() == pd.Timestamp("2023-06-18")
+    assert df["stay"].isin([0, 1]).all()
     return df
 
 
@@ -254,7 +255,10 @@ def md_table(df: pd.DataFrame, formatters: dict | None = None) -> str:
 
 def write_report(raw_metrics: pd.DataFrame, cal_metrics: pd.DataFrame,
                  rel: pd.DataFrame, bands: pd.DataFrame,
-                 thresholds: pd.DataFrame, oof_auc: float) -> None:
+                 thresholds: pd.DataFrame, oof_auc: float,
+                 n_rows: int, start: pd.Timestamp, end: pd.Timestamp,
+                 valid_start: pd.Timestamp, valid_end: pd.Timestamp,
+                 n_valid: int) -> None:
     risk = bands.iloc[0]
     edge = bands.iloc[1]
     stable = bands.iloc[2]
@@ -262,8 +266,8 @@ def write_report(raw_metrics: pd.DataFrame, cal_metrics: pd.DataFrame,
     lines = [
         "# v3 모델 확률 보정·임계값 리포트",
         "",
-        "- 데이터: Netflix Top 10 공식 TSV, 분석 기간 2023-06-18~2026-11-29 (7,240행)",
-        "- 검증: 시간 순서 분할 — 학습 ≤2025-12-28, 검증 2026-01-04~2026-11-29 (1,920행)",
+        f"- 데이터: Netflix Top 10 공식 TSV, 분석 기간 {start:%Y-%m-%d}~{end:%Y-%m-%d} ({n_rows:,}행)",
+        f"- 검증: 시간 순서 분할 — 학습 ≤{TRAIN_END:%Y-%m-%d}, 검증 {valid_start:%Y-%m-%d}~{valid_end:%Y-%m-%d} ({n_valid:,}행)",
         "- 운영 모델: `rf_v3_calibrated` = v3 랜덤포레스트 + Platt 보정",
         "- 재현: `python -m src.calibrate`",
         "",
@@ -374,7 +378,10 @@ def main() -> None:
     })
     joblib.dump(out_bundle, OUT_MODEL)
 
-    write_report(raw_metrics, cal_metrics, rel, bands, thresholds, oof_auc)
+    valid_weeks = df.loc[valid_mask, "week"]
+    write_report(raw_metrics, cal_metrics, rel, bands, thresholds, oof_auc,
+                 len(df), df["week"].min(), df["week"].max(),
+                 valid_weeks.min(), valid_weeks.max(), len(valid_weeks))
 
     print(f"저장: {OUT_MODEL}")
     print(f"저장: {REPORT}")

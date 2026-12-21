@@ -34,15 +34,72 @@ PDF_SOURCES = [
     ("insight_report", "4_비즈니스_인사이트_리포트.pdf"),
 ]
 
-PRINT_CSS = """
-  @page { size: A4; margin: 15mm 13mm 16mm; }
+REPORT_CSS = """
+  @page { size: A4; margin: 14mm 12mm 15mm; background: #0B0B0D; }
+  html, body { background: #0B0B0D !important; }
+  body {
+    font-family: "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
+    line-height: 1.7; max-width: 880px; margin: 0 auto; padding: 34px 22px 40px;
+    color: #F3F3F4; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    word-break: keep-all;
+  }
+  body::before {
+    content: "NETFLIX TOP 10 · REPORT";
+    display: block; color: #E50914; font-size: 8.6pt; font-weight: 800;
+    letter-spacing: .2em; margin: 0 0 10px;
+  }
+  h1, h2, h3 { line-height: 1.32; color: #fff; }
+  h1 { font-size: 22pt; font-weight: 800; margin: 0 0 18px; padding-bottom: 12px;
+       border-bottom: 2px solid #E50914; }
+  h1::before {
+    content: "N"; display: inline-block; width: 30px; height: 30px; line-height: 30px;
+    margin-right: 10px; text-align: center; vertical-align: 4px;
+    background: #E50914; color: #fff; border-radius: 6px;
+    font-size: 20pt; font-weight: 900;
+  }
+  h2 { font-size: 15pt; margin: 26px 0 10px; padding-left: 11px;
+       border-left: 4px solid #E50914; }
+  h3 { font-size: 11.8pt; margin: 20px 0 7px; color: #F3F3F4; }
+  p { margin: 8px 0; }
+  strong { color: #fff; }
+  a { color: #FF7A7A; text-decoration: none; }
+  ul, ol { margin: 8px 0 12px; padding-left: 22px; }
+  li { margin: 4px 0; }
+  li::marker { color: #E50914; }
+  h1 + ul {
+    list-style: none; padding: 12px 15px; margin: 0 0 22px;
+    background: #121216; border: 1px solid #26262B; border-radius: 10px;
+    color: #9AA0A6; font-size: 9.3pt; line-height: 1.65;
+  }
+  h1 + ul li { margin: 3px 0; }
+  h1 + ul li::before { content: "•"; color: #E50914; margin-right: 7px; }
+  h1 + ul li::marker { content: ""; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0 18px;
+          font-size: 9.4pt; background: #121216; border: 1px solid #26262B; }
+  thead { display: table-header-group; }
+  th, td { border: 1px solid #26262B; padding: 6px 9px; text-align: left;
+           vertical-align: top; }
+  th { background: #17171C; color: #9AA0A6; font-weight: 600; }
+  td { color: #E6E6E8; }
+  td:first-child { color: #fff; font-weight: 600; }
+  tr:nth-child(even) td { background: #101014; }
+  img { max-width: 100%; height: auto; display: block; margin: 14px auto;
+        background: #fff; padding: 9px; border: 1px solid #26262B; border-radius: 10px; }
+  p > em { display: block; color: #9AA0A6; font-size: 8.9pt; font-style: normal;
+           line-height: 1.55; margin: -4px 0 14px; }
+  code { background: #1A1A1F; color: #FFB3B3; padding: 1px 5px; border-radius: 4px; }
+  pre { background: #1A1A1F; border: 1px solid #26262B; padding: 12px;
+        border-radius: 8px; overflow-x: auto; }
+  blockquote { border-left: 3px solid #E50914; margin: 12px 0; padding-left: 14px;
+               color: #9AA0A6; }
+  hr { border: 0; border-top: 1px solid #26262B; margin: 24px 0; }
   @media print {
-    body { max-width: none; margin: 0; padding: 0; font-size: 10.5pt; }
+    body { max-width: none; margin: 0; padding: 0; font-size: 10.2pt; }
+    body::before { font-size: 8.2pt; }
     h1, h2, h3 { break-after: avoid-page; }
     table, img, pre, blockquote { break-inside: avoid; }
-    img { max-width: 74%; max-height: 160mm; display: block; margin: 12px auto; }
+    img { max-width: 74%; max-height: 160mm; margin: 12px auto; }
     p { orphans: 2; widows: 2; }
-    a { color: inherit; text-decoration: none; }
   }
 """
 
@@ -52,6 +109,8 @@ ZIP_README = """넷플릭스 Top 10 잔류 예측 대시보드
 [1] 정적 대시보드 (설치 없이 보기)
 - dashboard_{week}.html 파일을 브라우저로 연다.
 - {week} 주 40작품의 위험·경계·안정 구간, 경계 후보, 마케팅 우선순위, SHAP 상위 요인을 보여준다.
+- 포스터·표·순위 그래프는 파일에 내장되어 오프라인에서도 보인다.
+- 상세 패널의 v1 확률과 '일괄 계산'은 배포 서버 API를 호출하므로, 인터넷이 없으면 이 두 기능만 표시되지 않는다.
 
 [2] Streamlit 대시보드 (직접 실행)
 1) Python 3.12 환경에서: pip install -r requirements.txt
@@ -116,21 +175,7 @@ def html_from_md(md: Path, dst: Path) -> None:
 <meta charset="utf-8">
 <title>{title}</title>
 <style>
-  body {{ font-family: "Malgun Gothic", "Segoe UI", sans-serif; line-height: 1.65;
-         max-width: 880px; margin: 40px auto; padding: 0 20px; color: #1f2328; }}
-  h1, h2, h3 {{ line-height: 1.3; margin-top: 1.6em; }}
-  h1 {{ border-bottom: 2px solid #d0d7de; padding-bottom: 8px; }}
-  h2 {{ border-bottom: 1px solid #d8dee4; padding-bottom: 6px; }}
-  table {{ border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 0.94em; }}
-  th, td {{ border: 1px solid #d0d7de; padding: 6px 9px; text-align: left; }}
-  th {{ background: #f6f8fa; }}
-  tr:nth-child(even) td {{ background: #fbfcfd; }}
-  img {{ max-width: 100%; height: auto; border: 1px solid #eaeef2; border-radius: 6px; }}
-  code {{ background: #f6f8fa; padding: 1px 5px; border-radius: 4px; }}
-  pre {{ background: #f6f8fa; padding: 12px; border-radius: 6px; overflow-x: auto; }}
-  blockquote {{ border-left: 4px solid #d0d7de; margin: 0; padding-left: 14px; color: #57606a; }}
-  hr {{ border: 0; border-top: 1px solid #d8dee4; margin: 28px 0; }}
-{PRINT_CSS}
+{REPORT_CSS}
 </style>
 </head>
 <body>
@@ -185,12 +230,12 @@ def build_code_txt(dst: Path, gen_date: str) -> None:
         f"생성일: {gen_date}",
         "",
         "구성",
-        "  PART 1. 노트북 분석 코드 (1.0 → 6.0, 코드 셀만 수록)",
+        "  PART 1. 노트북 분석 코드 (1.0 → 7.0, 코드·설명 셀 수록)",
         "  PART 2. 재사용 모듈·배치·대시보드·스크립트 (src/*.py, app/app.py, scripts/*.ps1, tests/*.py)",
         "",
         "실행 환경: Python 3.12, requirements.txt 참고",
         "데이터 준비: python -m src.fetch_raw",
-        "노트북 실행 순서: 1.0 → 2.0 → 3.0 → 4.0 → 5.0 → 6.0",
+        "노트북 실행 순서: 1.0 → 6.0 (7.0은 순위 예측, 선택)",
         "",
         "PART 1. 노트북 분석 코드",
     ])
@@ -202,6 +247,7 @@ def build_code_txt(dst: Path, gen_date: str) -> None:
     files = (sorted((ROOT / "src").glob("*.py"))
              + [ROOT / "app" / "app.py"]
              + sorted((ROOT / "scripts").glob("*.ps1"))
+             + sorted((ROOT / "scripts").glob("*.py"))
              + sorted((ROOT / "tests").glob("*.py")))
     for path in files:
         rel = path.relative_to(ROOT).as_posix()
@@ -248,14 +294,15 @@ def git_head() -> str:
 
 def update_gitlab_txt(dst: Path, commit: str | None) -> None:
     path = dst / "6_GitLab_주소.txt"
-    line = f"최신 커밋: {commit or git_head()}"
+    line = f"기준 커밋 ({date.today().isoformat()}): {commit or git_head()}"
     text = path.read_text(encoding="utf-8-sig") if path.exists() else (
         "GitLab 저장소\n"
         "https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks\n\n"
-        "브랜치: main\n\n\n"
+        "브랜치: main\n"
+        f"{line}\n\n"
         "클론: git clone https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks.git\n"
     )
-    text = re.sub(r"^최신 커밋: .*$", line, text, count=1, flags=re.M)
+    text = re.sub(r"^(?:최신|기준) 커밋.*$", line, text, count=1, flags=re.M)
     path.write_text(text, encoding="utf-8-sig")
     print("GitLab:", line)
 
@@ -283,7 +330,7 @@ def main() -> None:
         if "txt" not in skip:
             build_code_txt(outdir / "2_분석_코드.txt", args.date)
         if "ppt" not in skip:
-            shutil.copy2(REPORTS / "presentation_midterm.pptx", outdir / "5_발표자료.pptx")
+            shutil.copy2(REPORTS / "포트폴리오_발표자료.pptx", outdir / "5_발표자료.pptx")
             print("PPT:", (outdir / "5_발표자료.pptx").stat().st_size, "bytes")
         if "zip" not in skip:
             make_dashboard_zip(outdir / "7_대시보드.zip", week, build_dir / "dashboard")

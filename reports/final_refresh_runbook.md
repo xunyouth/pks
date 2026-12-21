@@ -63,17 +63,17 @@ python scripts/build_submission.py --week 2026-12-20 --date 2026-12-23
 
 - PDF 3종: `reports/{eda,modeling,insight}_report.md` → HTML → Edge headless 인쇄
 - `2_분석_코드.txt`: 현재 코드로 재생성(코드 변경이 없으면 생성일만 바뀜)
-- `5_발표자료.pptx`: `reports/presentation_midterm.pptx` 복사
+- `5_발표자료.pptx`: `reports/포트폴리오_발표자료.pptx` 복사
 - `7_대시보드.zip`: 2026-12-20 대시보드 + 실행 묶음 22항목
 - `6_GitLab_주소.txt`: 현재 git HEAD를 최신 커밋으로 기록
 
 ## 5. 검증·커밋 (10:50~12:30)
 
 - [ ] `python -m pytest` 17개 통과
-- [ ] PDF 쪽수 8 / 9 / 8, 파일 크기 10KB 이상
+- [ ] PDF 쪽수 10 / 10 / 10, 파일 크기 10KB 이상
 - [ ] `7_대시보드.zip` 항목 22개, `dashboard_2026-12-20.html` 포함
 - [ ] 대시보드 URL이 2026-12-20 주를 표시
-- [ ] PPT 슬라이드 2·5 텍스트가 새 수치와 일치
+- [ ] PPT 10장·발표자 노트 10개, 새 수치와 일치
 - [ ] `git status`에 의도한 파일만 있음
 
 ```

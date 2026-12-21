@@ -1,0 +1,245 @@
+<script>
+document.write(`
+<section class="slide">
+  <div class="pad" style="top:46px;bottom:44px;">
+    <div class="row" style="align-items:center;gap:12px;">
+      <div style="width:30px;height:30px;border-radius:6px;background:#E50914;color:#FFFFFF;font-size:21px;font-weight:900;line-height:30px;text-align:center;">N</div>
+      <div style="font-size:15px;color:#9AA0A6;">넷플릭스 Top 10 잔류 예측</div>
+    </div>
+    <div class="row" style="flex:1;align-items:center;gap:40px;margin-top:4px;">
+      <div style="flex:1;">
+        <h1 style="font-size:48px;font-weight:800;line-height:1.18;letter-spacing:-0.04em;color:#FFFFFF;">홍보 자원을<br>어디에 쓸까</h1>
+        <p class="body" style="margin-top:20px;color:#9AA0A6;">비즈니스 인사이트 리포트 · 2026-12-13 채점</p>
+      </div>
+      <div style="width:390px;">
+        ${heroRow("47.4", "%", "경계의 실제 잔류율<br>2026 시험 · 449행", "#E50914", 82)}
+      </div>
+    </div>
+    <div style="border-top:1px solid #26262B;padding-top:12px;display:flex;justify-content:space-between;font-size:13px;color:#6E7378;">
+      <span>비즈니스 인사이트 리포트</span><span>2026-12-21</span>
+    </div>
+  </div>
+</section>
+`)
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">성적표가 작품 종류보다 크다</h2>
+  <div class="row" style="flex:1;align-items:center;gap:40px;margin-top:6px;">
+    <div style="width:306px;">
+      ${heroRow("78.2", "%p", "1위와 10위의<br>잔류율 차이", "#E50914", 64)}
+      <p class="body" style="margin-top:16px;">1위 98.2%에서 10위 20.0%까지. 5위 57.9%와 6위 46.1% 사이에서 50% 아래로 떨어진다.</p>
+      <p class="small" style="margin-top:10px;">조회수 620만 이상, 국가 61개 이상이면 10개 중 9개 넘게 남는다.</p>
+    </div>
+    <div style="flex:1;">
+      ${dfig("stay_rank.png", "순위별 다음 주 잔류율 · 원본 TSV 7,240행", "470px")}
+    </div>
+  </div>
+`, "비즈니스 인사이트 리포트", "02", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">작품 종류는 보조 힌트로만</h2>
+  <div class="row" style="flex:1;align-items:center;gap:40px;margin-top:6px;">
+    <div style="flex:1;display:flex;justify-content:center;">
+      ${dfig("title_category.png", "카테고리별 작품 평균 잔류율 · 작품-카테고리 2,864쌍", "420px")}
+    </div>
+    <div style="width:306px;">
+      ${heroRow("19.7", "%p", "비영어 TV 48.7%<br>vs 영어 영화 29.0%", "#E50914", 60)}
+      <p class="body" style="margin-top:16px;">언어 효과는 영화 +10.0%p, TV +12.3%p로 방향이 같다. 작품 길이는 TV에서만 컸다.</p>
+      <p class="small" style="margin-top:10px;">순위·조회수·국가 수가 비슷한 두 작품이면 비영어 TV를 먼저 보는 정도로 쓴다.</p>
+    </div>
+  </div>
+`, "비즈니스 인사이트 리포트", "03", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">자원은 경계에 먼저 준다</h2>
+  <p class="sub" style="margin-top:10px;">2026 시험 1,920행. 경계 23.4%가 결과가 바뀔 여지가 가장 큰 구간. 후보는 주당 11개 안팎.</p>
+  <div class="row" style="flex:1;align-items:center;">
+    <div style="flex:1;padding-right:28px;">
+      <div class="num" style="font-size:44px;font-weight:800;color:#9AA0A6;">13.3%</div>
+      <div style="font-size:16px;color:#FFFFFF;margin-top:10px;">위험 30% 미만 · 자원 회수</div>
+      <div class="small" style="margin-top:5px;">617행 · 32.1%</div>
+    </div>
+    <div style="flex:1;padding:0 28px;border-left:1px solid #26262B;border-right:1px solid #26262B;">
+      <div class="num" style="font-size:62px;font-weight:800;color:#E50914;">47.4%</div>
+      <div style="font-size:16px;color:#E50914;margin-top:4px;">경계 30~70% · 홍보 1순위</div>
+      <div class="small" style="margin-top:5px;">449행 · 23.4%</div>
+    </div>
+    <div style="flex:1;padding-left:28px;">
+      <div class="num" style="font-size:44px;font-weight:800;color:#9AA0A6;">87.6%</div>
+      <div style="font-size:16px;color:#FFFFFF;margin-top:10px;">안정 70% 이상 · 관찰</div>
+      <div class="small" style="margin-top:5px;">854행 · 44.5%</div>
+    </div>
+  </div>
+`, "비즈니스 인사이트 리포트", "04", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">배분안은 셋, 경계 집중이 낫다</h2>
+  <p class="sub" style="margin-top:10px;">추천은 A. 자리 수에 맞춰 자르고, 국가·채널 세분화는 실험 뒤에 넓힌다.</p>
+  <div class="row" style="flex:1;align-items:center;margin-top:4px;">
+    <div style="flex:1;padding-right:26px;">
+      <div style="font-size:20px;font-weight:800;color:#E50914;">A · 경계 집중</div>
+      <div class="small" style="margin-top:2px;color:#E50914;">추천</div>
+      <p class="body" style="margin-top:14px;font-size:16px;">449행에 홈 노출·SNS를 집중한다. 결과가 바뀔 여지가 가장 큰 구간이다.</p>
+      <p class="small" style="margin-top:8px;">한 주에 전부 감당할 자원은 없다. 50%에 가까운 순으로 자른다.</p>
+    </div>
+    <div style="flex:1;padding:0 26px;border-left:1px solid #26262B;border-right:1px solid #26262B;">
+      <div style="font-size:20px;font-weight:800;color:#FFFFFF;">B · 위험 제외만</div>
+      <div class="small" style="margin-top:2px;">차선</div>
+      <p class="body" style="margin-top:14px;font-size:16px;">위험 617행만 빼고 나머지는 기존대로 둔다. 가장 쉽고 낭비를 줄이는 데 확실하다.</p>
+      <p class="small" style="margin-top:8px;">경계와 안정을 구분하지 못해 홍보 여지가 큰 작품을 지나친다.</p>
+    </div>
+    <div style="flex:1;padding-left:26px;">
+      <div style="font-size:20px;font-weight:800;color:#9AA0A6;">C · 균등 배분</div>
+      <div class="small" style="margin-top:2px;">비추천</div>
+      <p class="body" style="margin-top:14px;font-size:16px;">전 구간에 비슷하게 나눈다. 형평성은 있지만 안정 854행에 자원이 샌다.</p>
+      <p class="small" style="margin-top:8px;">실제 87.6%가 남는 안정에 쓰고, 정작 경계를 놓친다.</p>
+    </div>
+  </div>
+`, "비즈니스 인사이트 리포트", "05", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">낭비와 놓침, 판정선을 비용으로 고른다</h2>
+  <div class="row" style="flex:1;align-items:center;gap:40px;margin-top:6px;">
+    <div style="width:340px;">
+      ${heroRow("50", "%", "기본 판정선<br>낭비 181 · 놓침 171", "#E50914", 62)}
+      <p class="body" style="margin-top:16px;">낭비는 떠날 작품에 홍보를 쓴 경우, 놓침은 남을 작품을 놓친 경우다.</p>
+      <p class="small" style="margin-top:10px;">비용이 1:2면 35%(낭비 288·놓침 106), 1:3이면 30%(342·82)로 낮춘다.</p>
+    </div>
+    <div style="flex:1;display:flex;justify-content:flex-end;">
+      ${dfig("threshold.png", "판정선별 기대 비용 · 낭비 비용을 1로 둔 배수", "300px")}
+    </div>
+  </div>
+`, "비즈니스 인사이트 리포트", "05", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">장기 흥행작은 마지막 주도 단정하지 않는다</h2>
+  <p class="small" style="margin-top:10px;font-size:15px;">KPop Demon Hunters — Top 10 69주, 최장 연속 63주. 마지막 주 37.4%(경계), 위험으로 본 2주는 둘 다 실제로 남았다. 위험 구간이라도 바로 끊지 않고 지켜본다.</p>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;margin-top:4px;">
+    ${dfig("kpop.png", "3단계 보정 확률의 주별 흐름 · 마지막 주 37.4%", "560px")}
+  </div>
+`, "비즈니스 인사이트 리포트", "06", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">매주 월요일, 여섯 단계로 돈다</h2>
+  <p class="sub" style="margin-top:10px;">2026-12-13 · 안정 18 / 경계 11 / 위험 11 · 경계 11개가 1순위</p>
+  <div class="row" style="flex:1;align-items:center;gap:16px;margin-top:2px;">
+    <div style="flex:1;"><div class="num" style="font-size:24px;font-weight:700;color:#E50914;">1</div><div style="font-size:17px;font-weight:700;color:#FFFFFF;margin-top:8px;">채점</div><div class="small" style="margin-top:5px;">40작품 확률·구간·예상 순위</div></div>
+    <div style="flex:1;"><div class="num" style="font-size:24px;font-weight:700;color:#E50914;">2</div><div style="font-size:17px;font-weight:700;color:#FFFFFF;margin-top:8px;">품질·경보</div><div class="small" style="margin-top:5px;">빈 값, 갑작스러운 하락</div></div>
+    <div style="flex:1;"><div class="num" style="font-size:24px;font-weight:700;color:#E50914;">3</div><div style="font-size:17px;font-weight:700;color:#FFFFFF;margin-top:8px;">후보</div><div class="small" style="margin-top:5px;">경계에서 50%에 가까운 순</div></div>
+    <div style="flex:1;"><div class="num" style="font-size:24px;font-weight:700;color:#E50914;">4</div><div style="font-size:17px;font-weight:700;color:#FFFFFF;margin-top:8px;">배정</div><div class="small" style="margin-top:5px;">작품×국가 홍보·비교 1:1</div></div>
+    <div style="flex:1;"><div class="num" style="font-size:24px;font-weight:700;color:#E50914;">5</div><div style="font-size:17px;font-weight:700;color:#FFFFFF;margin-top:8px;">대시보드</div><div class="small" style="margin-top:5px;">후보·전체 표, 작품별 흐름</div></div>
+    <div style="flex:1;"><div class="num" style="font-size:24px;font-weight:700;color:#E50914;">6</div><div style="font-size:17px;font-weight:700;color:#FFFFFF;margin-top:8px;">실행·기록</div><div class="small" style="margin-top:5px;">노출 위치·비용·준수</div></div>
+  </div>
+`, "비즈니스 인사이트 리포트", "07", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">효과는 12주 절반 비교로만 확인한다</h2>
+  <p class="sub" style="margin-top:10px;">0~2주 준비 → 4·8주 점검 → 12주 판정. 실제 집행이 없어 인과 효과는 아니다.</p>
+  <div class="row" style="flex:1;gap:48px;margin-top:8px;">
+    <div style="width:420px;">
+      <div class="hair" style="display:flex;gap:16px;padding:13px 0;"><div style="width:48px;font-size:14px;color:#9AA0A6;">대상</div><div class="body" style="flex:1;font-size:16px;">경계 30~70% · 작품×국가 1:1</div></div>
+      <div class="hair" style="display:flex;gap:16px;padding:13px 0;"><div style="width:48px;font-size:14px;color:#9AA0A6;">규모</div><div class="body" style="flex:1;font-size:16px;">주 386행(홍보 192 / 비교 194) · 12주 4,632행</div></div>
+      <div class="hair" style="display:flex;gap:16px;padding:13px 0;"><div style="width:48px;font-size:14px;color:#9AA0A6;">판정</div><div class="body" style="flex:1;font-size:16px;">5%p 이상 · 95% CI 하한 &gt; 0 · 건당 비용 한도</div></div>
+      <div class="hair"></div>
+      <p class="small" style="margin-top:10px;">4·8주차 중간 점검. 2%p 미만이고 5%p가 95% CI에서 배제되면 중단한다.</p>
+    </div>
+    <div style="flex:1;">
+      <div style="display:flex;gap:24px;">
+        <div style="flex:1;">
+          <div class="num" style="font-size:36px;font-weight:800;color:#FFFFFF;">+0.84%p</div>
+          <div class="small" style="margin-top:4px;">8주 연습</div>
+          <div class="small">2026-10-11 ~ 11-29 · 1,587행</div>
+          <div class="small">95% CI [-3.17, +4.85] → 중단</div>
+        </div>
+        <div style="flex:1;">
+          <div class="num" style="font-size:28px;font-weight:700;color:#C9CDD2;">+0.84%p</div>
+          <div class="small" style="margin-top:4px;">4주 연습</div>
+          <div class="small">2026-11-08 ~ 11-29 · 666행</div>
+          <div class="small">95% CI [-5.01, +6.68] → 계속</div>
+        </div>
+      </div>
+      <p class="small" style="margin-top:12px;">실제 집행이 없어 인과 효과는 아니다. 로그·중단 규칙만 확인했다.</p>
+    </div>
+  </div>
+`, "비즈니스 인사이트 리포트", "08", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">1순위는 이번 주부터</h2>
+  <p class="sub" style="margin-top:10px;">한계: 매출·구독자 데이터가 없어 ROI는 계산하지 않는다. 홍보 집행 기록도 아직 없다.</p>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+    <div class="hair" style="display:flex;gap:18px;padding:14px 0;">
+      <div style="width:34px;font-size:18px;font-weight:800;color:#E50914;">1</div>
+      <div style="flex:1;"><div style="font-size:17px;font-weight:700;color:#FFFFFF;">주간 경계 후보 명단 운영</div><div class="small" style="margin-top:3px;">경계 11개 내외 · 시험에서 47.4% vs 안정 87.6%</div></div>
+    </div>
+    <div class="hair" style="display:flex;gap:18px;padding:14px 0;">
+      <div style="width:34px;font-size:18px;font-weight:800;color:#E50914;">2</div>
+      <div style="flex:1;"><div style="font-size:17px;font-weight:700;color:#FFFFFF;">위험 구간 자원 회수</div><div class="small" style="margin-top:3px;">위험 실제 잔류율 13.3% · 기존 운영에서 제외</div></div>
+    </div>
+    <div class="hair" style="display:flex;gap:18px;padding:14px 0;">
+      <div style="width:34px;font-size:18px;font-weight:800;color:#E50914;">3</div>
+      <div style="flex:1;"><div style="font-size:17px;font-weight:700;color:#FFFFFF;">12주 절반 비교 실험</div><div class="small" style="margin-top:3px;">5%p 차이 확인 · 채널·예산·로그가 정해진 뒤</div></div>
+    </div>
+    <div class="hair" style="display:flex;gap:18px;padding:14px 0;">
+      <div style="width:34px;font-size:18px;font-weight:800;color:#E50914;">4</div>
+      <div style="flex:1;"><div style="font-size:17px;font-weight:700;color:#FFFFFF;">국가·채널 세분화</div><div class="small" style="margin-top:3px;">표본이 더 필요 · 설계 B는 54주 이상</div></div>
+    </div>
+    <div class="hair"></div>
+  </div>
+`, "비즈니스 인사이트 리포트", "09", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">근거와 재현</h2>
+  <div class="row" style="flex:1;gap:48px;margin-top:14px;">
+    <div style="flex:1;">
+      <div class="hair" style="padding:13px 0;">
+        <div style="font-size:15px;font-weight:700;color:#FFFFFF;">분석</div>
+        <div class="small" style="margin-top:3px;">notebooks/2.0-eda.ipynb · 4.0-insight.ipynb<br>notebooks/6.0-data-cleaning-enrichment.ipynb</div>
+      </div>
+      <div class="hair" style="padding:13px 0;">
+        <div style="font-size:15px;font-weight:700;color:#FFFFFF;">리포트</div>
+        <div class="small" style="margin-top:3px;">reports/insight_report.md · reports/report.md §5</div>
+      </div>
+      <div class="hair" style="padding:13px 0;">
+        <div style="font-size:15px;font-weight:700;color:#FFFFFF;">산출물</div>
+        <div class="small" style="margin-top:3px;">stay_scores · promo_targets · promo_assignment<br>reports/dashboard_&lt;주&gt;.html</div>
+      </div>
+      <div class="hair"></div>
+    </div>
+    <div style="flex:1;border-left:1px solid #26262B;padding-left:48px;">
+      <div class="hair" style="padding:13px 0;">
+        <div style="font-size:15px;font-weight:700;color:#FFFFFF;">다시 만들기</div>
+        <div class="small" style="margin-top:3px;">python -m src.score_latest<br>python -m src.targets --week 2026-12-06<br>python -m src.build_dashboard --week 2026-12-06</div>
+      </div>
+      <div class="hair" style="padding:13px 0;">
+        <div style="font-size:15px;font-weight:700;color:#FFFFFF;">실험</div>
+        <div class="small" style="margin-top:3px;">python -m src.assign<br>python -m src.log_promo · src.pilot_outcome · src.pilot_futility</div>
+      </div>
+      <div class="hair" style="padding:13px 0;">
+        <div style="font-size:15px;font-weight:700;color:#FFFFFF;">이 덱</div>
+        <div class="small" style="margin-top:3px;">reports/비즈니스_인사이트_리포트_발표자료.pptx</div>
+      </div>
+      <div class="hair"></div>
+    </div>
+  </div>
+`, "비즈니스 인사이트 리포트", "11", 11))
+</script>

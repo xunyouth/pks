@@ -1,4 +1,4 @@
-"""발표자료(reports/presentation_midterm.pptx)의 주간 수치를 최신 채점 주로 바꾼다.
+"""예전 8장 발표자료(reports/presentation_midterm_legacy.pptx)의 주간 수치를 바꾼다.
 
 실행:
     python scripts/update_presentation_week.py --week 2026-12-13
@@ -58,7 +58,7 @@ def set_run(shape, text: str, para: int = 0) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="발표자료 주간 수치 갱신")
     parser.add_argument("--week", required=True)
-    parser.add_argument("--pptx", default=str(ROOT / "reports" / "presentation_midterm.pptx"))
+    parser.add_argument("--pptx", default=str(ROOT / "reports" / "presentation_midterm_legacy.pptx"))
     parser.add_argument("--out", default=None, help="저장 경로 (기본: --pptx 덮어쓰기)")
     parser.add_argument("--stable", default=None)
     parser.add_argument("--border", default=None)
@@ -87,9 +87,9 @@ def main() -> None:
     s2, s5 = prs.slides[1], prs.slides[4]
 
     exam = s2.shapes[18]
-    set_run(exam, f"예: {md} 1위 {stable['show_title']} {prob_txt(stable)} · "
-                  f"{border['rank']}위 {border['show_title']} {prob_txt(border)} "
-                  f"— 순위만으로는 알 수 없다")
+    set_run(exam, f"예: {md} 1위 {stable['show_title']} {prob_txt(stable)}, "
+                  f"{border['rank']}위 {border['show_title']} {prob_txt(border)}. "
+                  f"순위만으로는 알 수 없다")
 
     title = s5.shapes[0]
     assert title.text_frame.text.startswith("프로모션은 경계부터"), title.text
@@ -98,7 +98,7 @@ def main() -> None:
     line = s5.shapes[25]
     assert "40작품" in line.text_frame.text, line.text
     set_run(line, f"{md} 40작품: 안정 {counts['안정']}, 경계 {counts['경계']}, "
-                  f"위험 {counts['위험']} · 추론 예시")
+                  f"위험 {counts['위험']}. 아래는 예시.")
 
     for idx, row in ((29, stable), (31, border), (33, risk)):
         sh = s5.shapes[idx]

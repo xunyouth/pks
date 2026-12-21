@@ -1,0 +1,261 @@
+<script>
+document.write(`
+<section class="slide">
+  <div class="pad" style="top:46px;bottom:44px;">
+    <div class="row" style="align-items:center;gap:12px;">
+      <div style="width:30px;height:30px;border-radius:6px;background:#E50914;color:#FFFFFF;font-size:21px;font-weight:900;line-height:30px;text-align:center;">N</div>
+      <div style="font-size:15px;color:#9AA0A6;">넷플릭스 Top 10 잔류 예측</div>
+    </div>
+    <div class="row" style="flex:1;align-items:center;gap:40px;margin-top:4px;">
+      <div style="flex:1;">
+        <h1 style="font-size:50px;font-weight:800;line-height:1.16;letter-spacing:-0.04em;color:#FFFFFF;">다음 주에도<br>남을 작품은?</h1>
+        <p class="body" style="margin-top:20px;color:#9AA0A6;">EDA 리포트 · 2023-06-18 ~ 2026-11-29</p>
+      </div>
+      <div style="width:390px;">
+        ${heroRow("56.17", "%", "주간 Top 10 잔류율<br>7,240행 · 181주", "#E50914", 84)}
+      </div>
+    </div>
+    <div style="border-top:1px solid #26262B;padding-top:12px;display:flex;justify-content:space-between;font-size:13px;color:#6E7378;">
+      <span>EDA 리포트</span><span>2026-12-21</span>
+    </div>
+  </div>
+</section>
+`)
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">181주, 7,240건 — 한 행이 주×작품 하나</h2>
+  <div class="row" style="flex:1;align-items:center;gap:52px;margin-top:10px;">
+    <div style="width:330px;">
+      ${heroRow("7,240", "건", "분석 행 · 181주", "#E50914", 86)}
+      <div style="margin-top:26px;">
+        <div style="display:flex;height:16px;border-radius:8px;overflow:hidden;">
+          <div style="width:56.17%;background:#E50914;"></div>
+          <div style="width:43.83%;background:#2E2E34;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:9px;font-size:13px;color:#9AA0A6;">
+          <span>남음 4,067 · 56.17%</span><span>떠남 3,173</span>
+        </div>
+      </div>
+      <div class="small" style="margin-top:16px;">2023-06-18 ~ 2026-11-29</div>
+    </div>
+    <div style="flex:1;">
+      <div class="hair" style="display:flex;gap:18px;padding:18px 0;">
+        <div style="width:76px;font-size:15px;color:#E50914;">정답</div>
+        <div class="body" style="flex:1;font-size:16px;">다음 주 같은 카테고리·키가 Top 10에 있으면 1, 없으면 0</div>
+      </div>
+      <div class="hair" style="display:flex;gap:18px;padding:18px 0;">
+        <div style="width:76px;font-size:15px;color:#9AA0A6;">단위</div>
+        <div class="body" style="flex:1;font-size:16px;">매주 40작품, 카테고리 4종 각 1,810행</div>
+      </div>
+      <div class="hair" style="display:flex;gap:18px;padding:18px 0;">
+        <div style="width:76px;font-size:15px;color:#9AA0A6;">제외</div>
+        <div class="body" style="flex:1;font-size:16px;">2026-12-06은 정답 계산에만 쓰고 분석에서는 뺀다</div>
+      </div>
+      <div class="hair"></div>
+    </div>
+  </div>
+`, "EDA 리포트", "02", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">남는 비율은 56.17%, 두 갈래로 다룰 만큼 균형</h2>
+  <div class="row" style="flex:1;align-items:center;gap:44px;margin-top:6px;">
+    <div style="width:360px;">
+      ${heroRow("56.17", "%", "남은 행 4,067 / 7,240", "#E50914", 70)}
+      <div class="body" style="margin-top:18px;">떠난 행은 3,173개(43.83%). 한쪽으로 크게 치우치지 않아 정확도만 보지 않는다.</div>
+      <div class="small" style="margin-top:12px;">남을 작품을 얼마나 잘 골라내는지(가려내기 점수)와 확률이 실제 비율과 맞는지(확률 오차)를 같이 확인한다.</div>
+    </div>
+    <div style="flex:1;">
+      ${dfig("stay_distribution.png", "남은 행 4,067개, 떠난 행 3,173개. 한쪽에 심하게 몰리지 않는다.", "380px")}
+    </div>
+  </div>
+`, "EDA 리포트", "03", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">그 주의 성적표가 가장 크게 가른다</h2>
+  <div class="row" style="flex:1;align-items:center;gap:40px;margin-top:6px;">
+    <div style="width:300px;">
+      ${heroRow("78.2", "%p", "1위와 10위의<br>잔류율 차이", "#E50914", 68)}
+      <p class="body" style="margin-top:18px;">1위 98.2%에서 10위 20.0%까지. 5위 57.9%와 6위 46.1% 사이에서 50% 아래로 떨어진다.</p>
+      <p class="small" style="margin-top:10px;">조회수 상위 91.5%, 국가 61개 이상 92.8%도 같은 방향이다.</p>
+    </div>
+    <div style="flex:1;">
+      ${dfig("stay_rank.png", "순위별 다음 주 잔류율 · 원본 TSV 7,240행")}
+    </div>
+  </div>
+`, "EDA 리포트", "04", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">조회수와 국가 수가 같은 방향을 가리킨다</h2>
+  <div class="row" style="flex:1;align-items:center;gap:40px;margin-top:6px;">
+    <div style="flex:1;display:flex;justify-content:center;">
+      ${dfig("stay_countries.png", "Top 10 국가 수 구간별 다음 주 잔류율", "460px")}
+    </div>
+    <div style="width:306px;">
+      ${heroRow("92.8", "%", "61개국 이상<br>다음 주 잔류율", "#E50914", 64)}
+      <p class="body" style="margin-top:18px;">1~10개국 33.6%에서 59.2%p 오른다. 조회수 상위 5분위도 91.5%다.</p>
+      <p class="small" style="margin-top:10px;">국가 수 0인 142행은 연결 실패지만 33.1%가 남아 지우지 않는다.</p>
+    </div>
+  </div>
+`, "EDA 리포트", "05", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">누적 주수는 한 줄 숫자로 두면 안 된다</h2>
+  <div class="row" style="flex:1;align-items:center;gap:40px;margin-top:6px;">
+    <div style="width:300px;">
+      ${heroRow("74.4", "%", "16주 이상<br>다음 주 잔류율", "#E50914", 60)}
+      <p class="body" style="margin-top:18px;">1주 61.8%, 8~15주 55.0%, 16주 이상 74.4%로 오르락내리락한다.</p>
+      <p class="small" style="margin-top:10px;">한 줄 숫자 대신 1, 2~3, 4~7, 8~15, 16주 이상 구간으로 넣는다.</p>
+    </div>
+    <div style="flex:1;">
+      ${dfig("stay_cumulative.png", "누적 Top 10 주수 구간별 다음 주 잔류율")}
+    </div>
+  </div>
+`, "EDA 리포트", "06", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">작품 종류는 보조 힌트로만</h2>
+  <div class="row" style="flex:1;align-items:center;gap:40px;margin-top:6px;">
+    <div style="flex:1;display:flex;justify-content:center;">
+      ${dfig("title_category.png", "카테고리별 작품 평균 잔류율 · 작품-카테고리 2,864쌍", "460px")}
+    </div>
+    <div style="width:306px;">
+      ${heroRow("19.7", "%p", "비영어 TV 48.7%<br>vs 영어 영화 29.0%", "#E50914", 60)}
+      <p class="body" style="margin-top:18px;">영어에서 비영어로 가면 영화 +10.0%p, TV +12.3%p. 방향은 같다.</p>
+      <p class="small" style="margin-top:10px;">TV 길이는 21.2%에서 55.1%로 오르지만, 영화는 29.7%에서 35.8%로 평평하다.</p>
+    </div>
+  </div>
+`, "EDA 리포트", "07", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">숫자끼리 겹친다 — 대표만 남긴다</h2>
+  <div class="row" style="flex:1;align-items:center;gap:40px;margin-top:6px;">
+    <div style="width:314px;">
+      <div style="display:flex;gap:14px;align-items:flex-end;">
+        <div class="num" style="font-size:54px;font-weight:800;line-height:1;color:#E50914;">-0.73</div>
+        <div class="small" style="padding-bottom:4px;">순위–조회수<br>같이 움직이는 정도</div>
+      </div>
+      <p class="body" style="margin-top:18px;">시청 시간–국가 수 0.75, 조회수–국가 수 0.72로 겹침이 크다. 모두 넣으면 무엇이 중요한지 알기 어렵다.</p>
+      <p class="small" style="margin-top:10px;">순위·조회수·국가 수만 넣고, 시청 시간은 빼며, 누적 주수는 구간으로 넣는다.</p>
+    </div>
+    <div style="flex:1;">
+      ${dfig("corr.png", "변수 간 상관관계. 색이 진할수록 같이 움직이는 정도가 강하다.", "380px")}
+    </div>
+  </div>
+`, "EDA 리포트", "08", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">빈 칸과 0은 지우지 않고 이유를 남긴다</h2>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;margin-top:8px;">
+    <div class="hair" style="display:flex;gap:20px;padding:14px 0;">
+      <div style="width:170px;font-size:15px;font-weight:700;color:#FFFFFF;">시즌 이름 결측</div>
+      <div class="num" style="width:86px;font-size:20px;font-weight:800;color:#E50914;">51.73%</div>
+      <div style="flex:1;font-size:15px;color:#9AA0A6;">영화는 시즌이 없다. key는 작품 이름으로 대체한다.</div>
+    </div>
+    <div class="hair" style="display:flex;gap:20px;padding:14px 0;">
+      <div style="width:170px;font-size:15px;font-weight:700;color:#FFFFFF;">작품 길이 0</div>
+      <div class="num" style="width:86px;font-size:20px;font-weight:800;color:#E50914;">2.4%</div>
+      <div style="flex:1;font-size:15px;color:#9AA0A6;">실제 0분이 아니다. 본 시간÷조회수로 다시 계산한다.</div>
+    </div>
+    <div class="hair" style="display:flex;gap:20px;padding:14px 0;">
+      <div style="width:170px;font-size:15px;font-weight:700;color:#FFFFFF;">국가 수 0</div>
+      <div class="num" style="width:86px;font-size:20px;font-weight:800;color:#E50914;">1.96%</div>
+      <div style="flex:1;font-size:15px;color:#9AA0A6;">국가별 파일 연결 실패. 그래도 33.1%가 남아 0으로 유지한다.</div>
+    </div>
+    <div class="hair" style="display:flex;gap:20px;padding:14px 0;">
+      <div style="width:170px;font-size:15px;font-weight:700;color:#FFFFFF;">중복·범위</div>
+      <div class="num" style="width:86px;font-size:20px;font-weight:800;color:#9AA0A6;">0</div>
+      <div style="flex:1;font-size:15px;color:#9AA0A6;">전체 행 중복 0, 순위 1~10, 주별 40행. 카테고리 4종 각 1,810행.</div>
+    </div>
+    <div class="hair" style="display:flex;gap:20px;padding:14px 0;">
+      <div style="width:170px;font-size:15px;font-weight:700;color:#FFFFFF;">국가별 파일</div>
+      <div class="num" style="width:86px;font-size:20px;font-weight:800;color:#9AA0A6;">94개국</div>
+      <div style="flex:1;font-size:15px;color:#9AA0A6;">러시아는 2022-03-06부터 빠졌고 나미비아는 없다. 분석 기간에는 영향이 없다.</div>
+    </div>
+    <div class="hair"></div>
+  </div>
+`, "EDA 리포트", "09", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">다음 단계로 넘기는 다섯 가지</h2>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+    <div class="hair" style="display:flex;gap:18px;padding:13px 0;">
+      <div class="num" style="width:34px;font-size:20px;font-weight:700;color:#E50914;">1</div>
+      <div class="body" style="flex:1;font-size:16px;">남는 비율 56.17% — 두 갈래로 맞히는 문제로 다룰 만큼 균형이 맞다</div>
+    </div>
+    <div class="hair" style="display:flex;gap:18px;padding:13px 0;">
+      <div class="num" style="width:34px;font-size:20px;font-weight:700;color:#E50914;">2</div>
+      <div class="body" style="flex:1;font-size:16px;">가장 강한 힌트는 그 주의 성적표 — 순위 1위 98.2%, 10위 20.0%</div>
+    </div>
+    <div class="hair" style="display:flex;gap:18px;padding:13px 0;">
+      <div class="num" style="width:34px;font-size:20px;font-weight:700;color:#E50914;">3</div>
+      <div class="body" style="flex:1;font-size:16px;">작품 종류는 보조 힌트 — 비영어 TV 48.7%, 영어 영화 29.0%</div>
+    </div>
+    <div class="hair" style="display:flex;gap:18px;padding:13px 0;">
+      <div class="num" style="width:34px;font-size:20px;font-weight:700;color:#E50914;">4</div>
+      <div class="body" style="flex:1;font-size:16px;">숫자끼리 겹친다 — 대표 숫자만 넣고 시청 시간은 뺀다</div>
+    </div>
+    <div class="hair" style="display:flex;gap:18px;padding:13px 0;">
+      <div class="num" style="width:34px;font-size:20px;font-weight:700;color:#E50914;">5</div>
+      <div class="body" style="flex:1;font-size:16px;">시험은 시간 순서로 — 2025년까지 공부, 2026년으로 시험</div>
+    </div>
+    <div class="hair"></div>
+    <p class="small" style="margin-top:12px;">한계: Top 10 밖 작품, 장르·공개일·제작 정보는 원본에 없다.</p>
+  </div>
+`, "EDA 리포트", "09", 11))
+</script>
+
+<script>
+document.write(page(`
+  <h2 class="title">근거와 재현</h2>
+  <div class="row" style="flex:1;gap:48px;margin-top:14px;">
+    <div style="flex:1;">
+      <div class="hair" style="padding:13px 0;">
+        <div style="font-size:15px;font-weight:700;color:#FFFFFF;">분석</div>
+        <div class="small" style="margin-top:3px;">notebooks/2.0-eda.ipynb</div>
+      </div>
+      <div class="hair" style="padding:13px 0;">
+        <div style="font-size:15px;font-weight:700;color:#FFFFFF;">데이터</div>
+        <div class="small" style="margin-top:3px;">data/processed/top10_global_labeled.csv · 7,240행<br>data/processed/title_attributes.csv · 2,864행</div>
+      </div>
+      <div class="hair" style="padding:13px 0;">
+        <div style="font-size:15px;font-weight:700;color:#FFFFFF;">리포트</div>
+        <div class="small" style="margin-top:3px;">reports/eda_report.md · 원본 TSV는 수정하지 않는다</div>
+      </div>
+      <div class="hair"></div>
+    </div>
+    <div style="flex:1;border-left:1px solid #26262B;padding-left:48px;">
+      <div class="hair" style="padding:13px 0;">
+        <div style="font-size:15px;font-weight:700;color:#FFFFFF;">다시 만들기</div>
+        <div class="small" style="margin-top:3px;">python -m src.fetch_raw<br>notebooks 1.0 → 2.0 순서로 실행</div>
+      </div>
+      <div class="hair" style="padding:13px 0;">
+        <div style="font-size:15px;font-weight:700;color:#FFFFFF;">그림</div>
+        <div class="small" style="margin-top:3px;">reports/figures/eda_*.png<br>reports/deck_build/figures_deck/</div>
+      </div>
+      <div class="hair" style="padding:13px 0;">
+        <div style="font-size:15px;font-weight:700;color:#FFFFFF;">이 덱</div>
+        <div class="small" style="margin-top:3px;">reports/EDA_리포트_발표자료.pptx</div>
+      </div>
+      <div class="hair"></div>
+    </div>
+  </div>
+`, "EDA 리포트", "11", 11))
+</script>

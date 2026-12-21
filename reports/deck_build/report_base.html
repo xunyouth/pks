@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  .slide {
+    width: 960px; height: 540px; position: relative; overflow: hidden;
+    background: #0B0B0D; color: #F3F3F4;
+    font-family: "Noto Sans KR", sans-serif;
+  }
+  .pad { position: absolute; left: 56px; right: 56px; top: 40px; bottom: 64px; display: flex; flex-direction: column; }
+  .title { font-size: 37px; font-weight: 700; line-height: 1.22; letter-spacing: -0.025em; color: #FFFFFF; }
+  .sub { font-size: 17px; line-height: 1.55; color: #9AA0A6; word-break: keep-all; }
+  .body { font-size: 17px; line-height: 1.62; color: #C9CDD2; word-break: keep-all; }
+  .small { font-size: 14px; line-height: 1.55; color: #9AA0A6; word-break: keep-all; }
+  .cap { font-size: 13px; line-height: 1.5; color: #9AA0A6; margin-top: 8px; word-break: keep-all; }
+  .label { font-size: 15px; line-height: 1.5; color: #9AA0A6; word-break: keep-all; }
+  .num { font-variant-numeric: tabular-nums; }
+  .row { display: flex; }
+  .figcard { background: #FFFFFF; padding: 10px; border-radius: 6px; }
+  .figcard img { display: block; width: 100%; }
+  .darkfig img { display: block; width: 100%; }
+  .foot {
+    position: absolute; left: 56px; right: 56px; bottom: 20px;
+    display: flex; justify-content: space-between;
+    border-top: 1px solid #1C1C21; padding-top: 8px;
+    font-size: 12px; color: #6E7378;
+  }
+  .rule { height: 1px; background: #26262B; }
+  .hair { border-top: 1px solid #26262B; }
+</style>
+</head>
+<body>
+<script>
+  let _pageNo = 1
+  const pfoot = (section, n, total) => `<div class="foot"><span>${section}</span><span>${n} / ${total}</span></div>`
+  const fig = (src, caption, width) => `<div style="width:${width || "100%"}">
+    <div class="figcard"><img src="reports/deck_build/figures/${src}"></div>
+    <div class="cap">${caption}</div></div>`
+  const dfig = (src, caption, width) => `<div class="darkfig" style="width:${width || "100%"}">
+    <img src="reports/deck_build/figures_deck/${src}">
+    <div class="cap">${caption}</div></div>`
+  const heroRow = (num, unit, label, color = "#E50914", size = 76) => `<div style="display:flex;align-items:flex-end;gap:14px;">
+    <div class="num" style="font-size:${size}px;font-weight:800;line-height:1;letter-spacing:-0.055em;color:${color};">${num}<span style="font-size:${Math.round(size * 0.52)}px;letter-spacing:-0.03em;">${unit}</span></div>
+    <div class="small" style="padding-bottom:6px;">${label}</div>
+  </div>`
+  const page = (inner, section, n, total) => { _pageNo += 1; return `<section class="slide"><div class="pad">${inner}${pfoot(section, _pageNo, total)}</div></section>` }
+</script>
+</body>
+</html>

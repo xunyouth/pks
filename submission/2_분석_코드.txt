@@ -1,13 +1,13 @@
 ﻿넷플릭스 Top 10 잔류 예측 — 분석 코드
-생성일: 2026-12-19
+생성일: 2026-12-21
 
 구성
-  PART 1. 노트북 분석 코드 (1.0 → 6.0, 코드 셀만 수록)
+  PART 1. 노트북 분석 코드 (1.0 → 7.0, 코드·설명 셀 수록)
   PART 2. 재사용 모듈·배치·대시보드·스크립트 (src/*.py, app/app.py, scripts/*.ps1, tests/*.py)
 
 실행 환경: Python 3.12, requirements.txt 참고
 데이터 준비: python -m src.fetch_raw
-노트북 실행 순서: 1.0 → 2.0 → 3.0 → 4.0 → 5.0 → 6.0
+노트북 실행 순서: 1.0 → 6.0 (7.0은 순위 예측, 선택)
 
 PART 1. 노트북 분석 코드
 
@@ -1946,7 +1946,7 @@ import pandas as pd
 
 from src.store import StoreNotConfigured, read_config
 from src.title_details import api_key as tmdb_api_key
-from src.title_details import details_for, fetch_missing, week_entries
+from src.title_details import details_for, details_for_weeks, fetch_missing, week_entries
 
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
@@ -2015,7 +2015,7 @@ CSS = """
 *{margin:0;padding:0;box-sizing:border-box}
 [hidden]{display:none !important}
 body{background:var(--bg);color:var(--fg);font-family:"Noto Sans KR","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}
-.wrap{max-width:1160px;margin:0 auto;padding:24px 24px 148px}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 24px 148px}
 .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);letter-spacing:.02em}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--fg)}
 .logo{width:26px;height:26px;background:var(--red);border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:15px}
@@ -2066,10 +2066,13 @@ h1{font-size:30px;line-height:1.25;letter-spacing:-.8px;font-weight:800;max-widt
 .ax{stroke:var(--line);stroke-width:1}
 .axislabel{fill:var(--dim);font-size:10px}
 .sortnote{margin:2px 0 10px;font-size:13px;font-weight:500;color:var(--sort-fg);line-height:1.55}
-.viewbar{display:inline-flex;gap:2px;margin-top:14px;border-bottom:1px solid var(--line);max-width:100%;overflow-x:auto}
-.viewbtn{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:6px 12px;font-size:13px;font-family:inherit;color:var(--mut);cursor:pointer;white-space:nowrap}
-.viewbtn:hover{color:var(--fg)}
-.viewbtn.active{color:var(--fg);font-weight:700;border-bottom-color:var(--fg)}
+.layout{display:grid;grid-template-columns:168px minmax(0,1fr);gap:24px;margin-top:16px;align-items:start}
+.sidenav{position:sticky;top:16px;display:flex;flex-direction:column;gap:2px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.viewbtn{display:block;width:100%;text-align:left;background:none;border:0;border-radius:7px;padding:9px 12px;font-size:13px;font-family:inherit;color:var(--mut);cursor:pointer;white-space:nowrap}
+.viewbtn:hover{background:var(--ctrl-bg);color:var(--fg)}
+.viewbtn.active{background:var(--ctrl-bg);color:var(--fg);font-weight:700;box-shadow:inset 2px 0 0 var(--fg)}
+.panel{min-width:0}
+.panel > section:first-child{margin-top:0}
 section{margin-top:16px}
 .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:8px}
 h2{font-size:19px;font-weight:700;letter-spacing:-.3px}
@@ -2112,8 +2115,8 @@ td.title{font-weight:600;line-height:1.3}
 .detail-btn{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .detail-btn:hover{text-decoration:underline;text-underline-offset:2px}
 .detail-btn:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px;border-radius:4px}
-#cand-rows tr[data-id],#rows tr[data-title]{cursor:pointer}
-#cand-rows tr[data-id]:hover,#rows tr[data-title]:hover{background:var(--ctrl-bg)}
+#cand-rows tr[data-id],#rows tr[data-title],#week-rows tr[data-title]{cursor:pointer}
+#cand-rows tr[data-id]:hover,#rows tr[data-title]:hover,#week-rows tr[data-title]:hover{background:var(--ctrl-bg)}
 .detail-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55)}
 .detail-panel{position:fixed;top:0;right:0;bottom:0;z-index:95;width:min(470px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-18px 0 50px rgba(0,0,0,.35);transform:translateX(102%);transition:transform .22s ease;overflow-y:auto;padding:26px 24px 36px}
 .detail-panel.open{transform:none}
@@ -2298,6 +2301,10 @@ td.muted{font-size:14px}
 #sec-cand .pick-btn{font-size:14px}
 #sec-cand .factor{font-size:13.5px}
 #sec-cand .cand-notes-lead{font-size:14.5px}
+@media (max-width:1180px){
+ .layout{grid-template-columns:150px minmax(0,1fr);gap:16px}
+ .viewbtn{padding:8px 10px}
+}
 @media (max-width:900px){
  .wrap{padding:14px 14px 28px}
  .top{flex-direction:column;align-items:flex-start;gap:6px;font-size:11px}
@@ -2305,6 +2312,11 @@ td.muted{font-size:14px}
  .hero > div{width:100%;max-width:100%;min-width:0}
  .guide-stats{width:100%;justify-content:space-between;white-space:normal;flex-wrap:wrap}
  .summary{grid-template-columns:1fr}
+ .layout{grid-template-columns:1fr;gap:12px;margin-top:12px}
+ .sidenav{position:static;flex-direction:row;gap:2px;padding:0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;overflow-x:auto;max-width:100%}
+ .viewbtn{width:auto;border-radius:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:6px 12px}
+ .viewbtn:hover{background:none}
+ .viewbtn.active{background:none;box-shadow:none;border-bottom-color:var(--fg)}
  .detail-chartbox{height:104px}
  .bandnote .sep-dot{display:none}
  .kpis{grid-template-columns:repeat(2,1fr)}
@@ -2359,6 +2371,7 @@ const BAND_LABEL = {"위험":"위험","경계":"후보","안정":"안정"};
 const COUNTRY_KO = {"US":"미국","GB":"영국","KR":"한국","JP":"일본","FR":"프랑스","DE":"독일","ES":"스페인","IT":"이탈리아","SE":"스웨덴","NO":"노르웨이","DK":"덴마크","NL":"네덜란드","BE":"벨기에","CA":"캐나다","AU":"호주","IN":"인도","BR":"브라질","MX":"멕시코","CO":"콜롬비아","PL":"폴란드","AR":"아르헨티나","TR":"튀르키예","TH":"태국","PH":"필리핀","ID":"인도네시아","CN":"중국","TW":"대만","HK":"홍콩","SG":"싱가포르","MY":"말레이시아","IL":"이스라엘","IE":"아일랜드","AT":"오스트리아","CH":"스위스","FI":"핀란드","PT":"포르투갈","GR":"그리스","RU":"러시아","UA":"우크라이나","CZ":"체코","HU":"헝가리","RO":"루마니아","ZA":"남아프리카공화국","NG":"나이지리아","EG":"이집트","SA":"사우디아라비아","AE":"아랍에미리트","NZ":"뉴질랜드","CL":"칠레","PE":"페루","VE":"베네수엘라","CU":"쿠바","PR":"푸에르토리코"};
 const state = {band:"all", q:"", sort:"default", page:1};
 const PAGE_SIZE = 10;
+const DASH_WEEK = "__WEEK__";
 const tbody = document.getElementById("rows");
 const empty = document.getElementById("empty");
 const pager = document.getElementById("pager");
@@ -2508,9 +2521,9 @@ function renderWeek(){
   weekMeta.innerHTML = `<b>${weekPick.value}</b> 주 · 작품 ${rows.length}개 · 위험 ${counts["위험"]} · 후보 ${counts["경계"]} · 안정 ${counts["안정"]}`;
   weekRows.innerHTML = rows.map(r => {
     const cls = BAND_CLASS[r.band];
-    return `<tr>
+    return `<tr data-title="${escA(r.title)}" data-category="${escA(r.category)}">
       <td><span class="chip ${cls}">${BAND_LABEL[r.band]}</span></td>
-      <td class="title"><div class="titlewrap"><div class="titlebody">${esc(r.title)}${r.season ? ` <span class="season">${esc(r.season)}</span>` : ""}</div></div></td>
+      <td class="title"><div class="titlewrap"><div class="titlebody"><button type="button" class="title detail-btn" data-detail-title="${escA(r.title)}" data-detail-category="${escA(r.category)}" title="출연진·줄거리 보기">${esc(r.title)}${r.season ? ` <span class="season">${esc(r.season)}</span>` : ""}</button></div></div></td>
       <td class="muted">${esc(r.cat)}</td>
       <td class="num">${r.rank}</td>
       <td class="num">${r.countries}개국</td>
@@ -2856,10 +2869,12 @@ function overviewHtml(text){
 function countryNames(list){
   return (list || []).map(c => COUNTRY_KO[c]).filter(Boolean).join(", ");
 }
-function openDetail(title, category, trigger, pinned = true){
+function openDetail(title, category, trigger, pinned = true, historyRow = null){
   if (!title) return;
   const d = DETAILS[title + "||" + category];
-  const row = ROWS.find(r => r.title === title && r.category === category);
+  const current = ROWS.find(r => r.title === title && r.category === category);
+  const row = historyRow ? (historyRow.week === DASH_WEEK && current ? current : historyRow) : current;
+  const week = historyRow ? historyRow.week : "";
   const country = d ? countryNames(d.country) : "";
   let html = "";
   if (d) {
@@ -2880,8 +2895,9 @@ function openDetail(title, category, trigger, pinned = true){
       + `<div class="detail-stat"><span>Top 10 국가</span><b>${row.countries}개국</b></div>`
       + `</div>`
       + `<div class="detail-meta"><span class="chip ${BAND_CLASS[row.band]}">${BAND_LABEL[row.band]}</span>`
-      + `<span class="detail-person">${esc(row.cat_label || row.category)}</span>`
-      + `<span class="detail-person">이번 주 조회수 ${fmtViews(row.views)}</span></div>`;
+      + (week ? `<span class="detail-person">${esc(week)} 주</span>` : "")
+      + `<span class="detail-person">${esc(row.cat_label || row.cat || row.category)}</span>`
+      + `<span class="detail-person">조회수 ${fmtViews(row.views)}</span></div>`;
     if (row.pred_rank != null) {
       html += `<div class="detail-block"><h3>잔류 시 예상 순위</h3>`
         + `<div class="detail-v1row"><b>${fmtRank(row.pred_rank)}</b><span>다음 주 · 참고</span></div>`
@@ -3007,17 +3023,22 @@ document.addEventListener("click", e => {
   const btn = e.target.closest("[data-detail-title]");
   if (btn) {
     e.preventDefault();
-    openDetail(btn.dataset.detailTitle, btn.dataset.detailCategory, btn);
+    openDetail(btn.dataset.detailTitle, btn.dataset.detailCategory, btn, true, weekHistoryRow(btn));
     return;
   }
-  const tr = e.target.closest("#cand-rows tr[data-id], #rows tr[data-title]");
+  const tr = e.target.closest("#cand-rows tr[data-id], #rows tr[data-title], #week-rows tr[data-title]");
   if (!tr) return;
   if (e.target.closest(".pick-btn, .st-link, a, button, img.thumb, input, select, label")) return;
-  openDetail(tr.dataset.title, tr.dataset.category, tr);
+  openDetail(tr.dataset.title, tr.dataset.category, tr, true, weekHistoryRow(tr));
 });
 
+function weekHistoryRow(el){
+  const tr = el && el.closest ? el.closest("#week-rows tr[data-title]") : null;
+  if (!tr) return null;
+  return (HISTORY[weekPick.value] || []).find(r => r.title === tr.dataset.title && r.category === tr.dataset.category) || null;
+}
 function detailRow(el){
-  return el && el.closest ? el.closest("#cand-rows tr[data-id], #rows tr[data-title]") : null;
+  return el && el.closest ? el.closest("#cand-rows tr[data-id], #rows tr[data-title], #week-rows tr[data-title]") : null;
 }
 function detailHotspot(el){
   return el && el.closest ? el.closest("[data-detail-title]") : null;
@@ -3043,7 +3064,7 @@ document.addEventListener("pointerover", e => {
     const title = tr.dataset.title || "";
     const category = tr.dataset.category || "";
     if (!title) return;
-    openDetail(title, category, null, false);
+    openDetail(title, category, null, false, weekHistoryRow(tr));
     hoverOpenKey = title + "||" + category;
   }, 300);
 });
@@ -3242,6 +3263,7 @@ def week_history(current: str, limit: int = 12) -> dict[str, list[dict]]:
         history[w] = [{
             "title": str(r["show_title"]),
             "season": season_suffix(r),
+            "week": w,
             "category": str(r["category"]),
             "cat": CATEGORY_LABELS.get(str(r["category"]), str(r["category"])),
             "rank": int(r["weekly_rank"]),
@@ -3385,25 +3407,29 @@ def build(week: str, out: Path | None = None) -> Path:
     history_json = json.dumps(history, ensure_ascii=False).replace("</", "<\\/")
 
     try:
+        # 주간 채점 표에서도 상세를 열 수 있게 최근 주 작품의 상세까지 모은다.
+        history_weeks = sorted(history)
+        if tmdb_api_key():
+            for w in history_weeks:
+                fetch_missing(week_entries(w))
+        details = details_for_weeks(history_weeks)
+        current_details = details_for(week)
+    except Exception as exc:  # 상세 정보가 없어도 대시보드는 만들어야 한다.
+        details, current_details = {}, {}
+        print(f"작품 상세 생략: {exc}")
+    details_json = json.dumps(details, ensure_ascii=False).replace("</", "<\\/")
+
+    try:
         sb_url, sb_key = read_config()
     except StoreNotConfigured:
         sb_url, sb_key = "", ""
     picks_cfg = {"url": sb_url, "key": sb_key, "week": week}
     picks_json = json.dumps(picks_cfg, ensure_ascii=False).replace("</", "<\\/")
 
-    try:
-        if tmdb_api_key():
-            fetch_missing(week_entries(week))
-        details = details_for(week)
-    except Exception as exc:  # 상세 정보가 없어도 대시보드는 만들어야 한다.
-        details = {}
-        print(f"작품 상세 생략: {exc}")
-    details_json = json.dumps(details, ensure_ascii=False).replace("</", "<\\/")
-
     posters = {}
     poster_full = {}
-    # 모든 작품 포스터를 TMDB에서 받아 압축해 넣는다(오프라인에서도 표시).
-    for cache_name, info in details.items():
+    # 표에 보이는 이번 주 작품 포스터만 넣는다(오프라인에서도 표시).
+    for cache_name, info in current_details.items():
         title = cache_name.split("||", 1)[0]
         url = str(info.get("poster") or "")
         if not url:
@@ -3517,11 +3543,13 @@ def build(week: str, out: Path | None = None) -> Path:
     </div>
   </div>
 
-  <div class="viewbar" role="tablist" aria-label="섹션 보기">
+  <div class="layout">
+  <nav class="sidenav" role="tablist" aria-orientation="vertical" aria-label="섹션 보기">
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-cand" data-view="cand">홍보 후보 {edge_count}</button>
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-all" data-view="all">전체 {total}작품</button>
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-week" data-view="week">주간 채점 {len(history)}주</button>
-  </div>
+  </nav>
+  <div class="panel">
 
   <section id="sec-cand">
     <div class="sec-head">
@@ -3601,6 +3629,9 @@ def build(week: str, out: Path | None = None) -> Path:
       </table>
     </div>
   </section>
+
+  </div>
+  </div>
 
   <div class="foot">
     데이터: Netflix Tudum Top 10 · {week} 주 {total}작품 · 모델 {model_label}<br>
@@ -3738,9 +3769,9 @@ if __name__ == "__main__":
     reports/figures/probability_bands_v3.png
 
 방법:
-- 학습 2023-06-18~2025-12-28, 검증 2026-01-04~2026-11-29 (시간 순서)
+- 학습 2023-06-18~2025-12-28, 검증 2026-01-04 이후 (시간 순서, 원본 최신 주까지)
 - 학습 구간 안에서 TimeSeriesSplit(5) OOF 예측으로 Platt 보정기를 적합
-- 검증 2026에서 보정 전후 Brier·LogLoss·ECE와 구간별 실제 잔류율을 비교
+- 검증 구간에서 보정 전후 Brier·LogLoss·ECE와 구간별 실제 잔류율을 비교
 """
 from __future__ import annotations
 
@@ -3774,8 +3805,9 @@ def load_data() -> pd.DataFrame:
     g_raw, c_raw = load_raw_data(ROOT / "data" / "raw")
     df = build_enriched_data(g_raw, c_raw, drop_last_week=True)
     df = df.sort_values(["week", "category", "weekly_rank"]).reset_index(drop=True)
-    assert len(df) == 7240, f"분석 행 수가 다르다: {len(df)}"
-    assert abs(df["stay"].mean() - 0.5617) < 1e-4
+    assert len(df) >= 7240, f"분석 행 수가 부족하다: {len(df)}"
+    assert df["week"].min() == pd.Timestamp("2023-06-18")
+    assert df["stay"].isin([0, 1]).all()
     return df
 
 
@@ -3981,7 +4013,10 @@ def md_table(df: pd.DataFrame, formatters: dict | None = None) -> str:
 
 def write_report(raw_metrics: pd.DataFrame, cal_metrics: pd.DataFrame,
                  rel: pd.DataFrame, bands: pd.DataFrame,
-                 thresholds: pd.DataFrame, oof_auc: float) -> None:
+                 thresholds: pd.DataFrame, oof_auc: float,
+                 n_rows: int, start: pd.Timestamp, end: pd.Timestamp,
+                 valid_start: pd.Timestamp, valid_end: pd.Timestamp,
+                 n_valid: int) -> None:
     risk = bands.iloc[0]
     edge = bands.iloc[1]
     stable = bands.iloc[2]
@@ -3989,8 +4024,8 @@ def write_report(raw_metrics: pd.DataFrame, cal_metrics: pd.DataFrame,
     lines = [
         "# v3 모델 확률 보정·임계값 리포트",
         "",
-        "- 데이터: Netflix Top 10 공식 TSV, 분석 기간 2023-06-18~2026-11-29 (7,240행)",
-        "- 검증: 시간 순서 분할 — 학습 ≤2025-12-28, 검증 2026-01-04~2026-11-29 (1,920행)",
+        f"- 데이터: Netflix Top 10 공식 TSV, 분석 기간 {start:%Y-%m-%d}~{end:%Y-%m-%d} ({n_rows:,}행)",
+        f"- 검증: 시간 순서 분할 — 학습 ≤{TRAIN_END:%Y-%m-%d}, 검증 {valid_start:%Y-%m-%d}~{valid_end:%Y-%m-%d} ({n_valid:,}행)",
         "- 운영 모델: `rf_v3_calibrated` = v3 랜덤포레스트 + Platt 보정",
         "- 재현: `python -m src.calibrate`",
         "",
@@ -4101,7 +4136,10 @@ def main() -> None:
     })
     joblib.dump(out_bundle, OUT_MODEL)
 
-    write_report(raw_metrics, cal_metrics, rel, bands, thresholds, oof_auc)
+    valid_weeks = df.loc[valid_mask, "week"]
+    write_report(raw_metrics, cal_metrics, rel, bands, thresholds, oof_auc,
+                 len(df), df["week"].min(), df["week"].max(),
+                 valid_weeks.min(), valid_weeks.max(), len(valid_weeks))
 
     print(f"저장: {OUT_MODEL}")
     print(f"저장: {REPORT}")
@@ -6772,6 +6810,13 @@ def details_for(week: str) -> dict[str, dict]:
             for t, c in week_entries(week) if cache_key(t, c) in cache}
 
 
+def details_for_weeks(weeks: list[str]) -> dict[str, dict]:
+    """여러 주 작품의 캐시 항목을 한 번에 골라 돌려준다."""
+    cache = load_cache()
+    keep = {cache_key(t, c) for w in weeks for t, c in week_entries(w)}
+    return {k: cache[k] for k in keep if k in cache}
+
+
 def latest_week() -> str:
     weeks = [m.group(1) for p in PROCESSED.glob("stay_scores_*.csv")
              if (m := re.fullmatch(r"stay_scores_(\d{4}-\d{2}-\d{2})\.csv", p.name))]
@@ -7597,6 +7642,1128 @@ try {
 finally {
     Pop-Location
 }
+
+====================================================================================================
+## scripts/add_deck_notes.py
+====================================================================================================
+
+"""발표자료 네 덱에 발표자 노트를 넣는다.
+
+노트는 슬라이드 순서와 1:1로 대응한다. 이미 노트가 있으면 덮어쓴다.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from pptx import Presentation
+
+ROOT = Path(__file__).resolve().parents[1]
+
+DECKS = {
+    "reports/EDA_리포트_발표자료.pptx": [
+        "이번 덱은 EDA 리포트입니다. 다음 주에 남을 작품을 가리는 힌트를 찾고, 모델링으로 넘깁니다.",
+        "한 행이 주×작품 하나입니다. 2023-06-18부터 181주, 7,240행을 썼고 마지막 주는 정답 계산 전용입니다.",
+        "남는 비율은 56.17%입니다. 두 갈래 문제로 다룰 만큼 균형이 맞습니다.",
+        "가장 강한 힌트는 그 주의 순위입니다. 1위 98.2%, 10위 20.0%로 78.2%p 차이입니다.",
+        "국가 61개 이상이면 92.8%가 남습니다. 조회수도 같은 방향이라 널리 퍼진 작품이 오래 갑니다.",
+        "누적 주수는 1주 61.8%, 16주 이상 74.4%로 단조가 아닙니다. 그래서 구간으로 넣습니다.",
+        "작품 종류는 보조 힌트입니다. 비영어 TV 48.7%, 영어 영화 29.0%로 19.7%p 차이입니다.",
+        "순위·조회수·국가 수는 서로 겹칩니다. 대표 변수만 남기고 시청 시간은 뺍니다.",
+        "빈 칸과 0은 지우지 않고 이유를 남겼습니다. 영화 시즌 결측, 작품 길이 0, 국가 수 0입니다.",
+        "정리하면 성적표가 가장 강하고, 시험은 시간 순서로 나눕니다. 다음은 모델링입니다.",
+    ],
+    "reports/모델링_결과_보고서_발표자료.pptx": [
+        "모델링 결과 보고서입니다. 2026 시험 AUC 0.8926, ECE 0.0263입니다.",
+        "정답은 다음 주 같은 카테고리·키가 Top 10에 있으면 1입니다. 공부 5,320행, 시험 1,920행입니다.",
+        "무작위 분할은 쓰지 않았습니다. 2025년까지 공부하고 2026년으로 시험합니다.",
+        "순위만 쓴 기준 0.8166을 먼저 넘습니다. 1단계 단순 계산은 0.8342입니다.",
+        "3단계에서 0.8926, 확률 맞추기로 ECE를 0.0263까지 낮췄습니다.",
+        "보정은 학습 구간 OOF로만 적합했습니다. 2026 시험은 보정기 적합에 쓰지 않았습니다.",
+        "경계 47.4%가 가장 불확실합니다. 그래서 경계를 홍보 후보로 씁니다.",
+        "오류 352행 중 164행이 경계에 몰립니다. 판정선은 낭비와 놓침 비용으로 조정합니다.",
+        "별도 홀드아웃도 0.8820입니다. 다만 설정 선택에 2026을 썼으므로 2027이 최종 확인입니다.",
+        "세 기준 모두 달성했습니다. 다음은 2027 홀드아웃과 재보정입니다.",
+    ],
+    "reports/비즈니스_인사이트_리포트_발표자료.pptx": [
+        "비즈니스 인사이트 리포트입니다. 홍보 자원을 경계에 먼저 주는 것이 핵심입니다.",
+        "성적표가 작품 종류보다 큽니다. 순위 1위 98.2%, 10위 20.0%입니다.",
+        "작품 종류는 보조 힌트입니다. 비영어 TV 48.7%, 영어 영화 29.0%입니다.",
+        "경계는 23.4%인데 실제 47.4%가 남습니다. 홍보 1순위 구간입니다.",
+        "배분안은 A 경계 집중을 추천합니다. B는 차선, C는 비추천입니다.",
+        "낭비와 놓침 비용으로 판정선을 고릅니다. 기본 50%, 1:2면 35%, 1:3이면 30%입니다.",
+        "KPop Demon Hunters는 마지막 주 37.4% 경계였습니다. 장기 흥행작은 위험 구간이라도 바로 끊지 않습니다.",
+        "월요일 여섯 단계로 채점부터 실행·기록까지 돕니다.",
+        "효과는 12주 작품×국가 절반 비교로만 확인합니다. 연습은 인과 효과가 아닙니다.",
+        "1순위는 이번 주 경계 후보 명단 운영입니다. 위험 구간은 자원을 회수합니다.",
+    ],
+    "reports/archive/종합_발표자료_상세.pptx": [
+        "종합 발표입니다. 세 리포트를 관찰-예측-실행 순서로 묶었습니다.",
+        "세 리포트가 한 질문에 차례로 답합니다.",
+        "데이터는 181주 7,240행, 남는 비율 56.17%입니다.",
+        "가장 강한 힌트는 그 주의 성적표입니다. 1위 98.2%, 10위 20.0%.",
+        "국가 61개 이상이면 92.8%가 남습니다.",
+        "작품 종류는 보조 힌트입니다. 비영어 TV 48.7%, 영어 영화 29.0%.",
+        "세 단계를 거쳐 0.8926, 확률 오차 0.0263입니다.",
+        "구간으로 바꾸면 경계가 홍보 후보가 됩니다. 실제 47.4%가 남습니다.",
+        "오류는 경계에 몰리고, 판정선은 비용으로 조정합니다.",
+        "별도 홀드아웃 0.8820, 2027이 최종 확인입니다.",
+        "남은 작품의 다음 순위도 참고값으로 제공합니다.",
+        "자원은 경계에 먼저 줍니다. 위험은 회수, 안정은 관찰입니다.",
+        "KPop 사례는 장기 흥행작을 단정하지 말라는 교훈입니다.",
+        "효과는 12주 절반 비교로만 확인합니다.",
+        "매주 월요일 여섯 단계로 운영합니다.",
+        "확인된 것과 아직 모르는 것을 구분합니다.",
+        "경계에 먼저, 효과는 실험으로 확인합니다.",
+    ],
+}
+
+
+def main() -> None:
+    for rel, notes in DECKS.items():
+        path = ROOT / rel
+        prs = Presentation(path)
+        assert len(prs.slides) == len(notes), (rel, len(prs.slides), len(notes))
+        for slide, note in zip(prs.slides, notes):
+            slide.notes_slide.notes_text_frame.text = note
+        prs.save(path)
+        print("NOTES:", rel, len(notes))
+
+
+if __name__ == "__main__":
+    main()
+
+====================================================================================================
+## scripts/add_portfolio_notes.py
+====================================================================================================
+
+"""포트폴리오 발표자료에 발표자 노트를 넣는다."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from pptx import Presentation
+
+ROOT = Path(__file__).resolve().parents[1]
+PATH = ROOT / "reports" / "포트폴리오_발표자료.pptx"
+
+NOTES = [
+    "넷플릭스 인기 순위는 매주 바뀝니다. 이번 주 인기 작품이 다음 주에도 남을지 미리 알아보는 이야기입니다. 2026년 시험에서는 10번 중 8~9번 정도 맞혔습니다.",
+    "먼저 왜 이 문제를 풀었는지, 그다음 무엇을 발견하고 어떻게 맞혔는지, 마지막으로 실제로 어떻게 쓰고 무엇이 아직 모르는지 말하겠습니다.",
+    "매주 40개 작품이 Top 10에 오르는데, 다음 주에는 약 18개가 사라집니다. 남는 건 56%뿐입니다. 홈 화면과 SNS 자리는 한정되어 있으니, 떠날 작품에 힘을 빼고 남을 작품을 놓치지 않는 게 문제였습니다.",
+    "가장 큰 힌트는 이번 주 순위였습니다. 1등은 100번 중 98번 다음 주에도 남았고, 10등은 100번 중 20번만 남았습니다. 5등과 6등 사이에서 반반이 됩니다. 영화인지 TV인지보다 이번 주 성적이 더 중요했습니다.",
+    "처음에는 순위 하나만 써서 0.82였습니다. 조회수, 국가 수, 지난주 기록을 더하고 확률을 맞추면서 0.89까지 올렸습니다. 10번 중 8~9번 맞히는 정도입니다. 공부는 2025년까지, 시험은 2026년으로 나눴습니다.",
+    "확률은 세 칸으로 나눕니다. 30% 미만은 위험, 70% 이상은 안정, 그 사이는 경계입니다. 시험에서 위험은 13%, 안정은 88%가 남았고, 경계는 47%가 남았습니다. 경계는 반반이라 홍보로 결과가 바뀔 여지가 가장 큽니다. 그래서 매주 경계 작품 11개 정도를 후보로 뽑습니다.",
+    "KPop Demon Hunters는 오래 사랑받은 작품이라 마지막 주에도 37.4%로 경계였습니다. 이런 작품은 위험하다고 바로 끊지 않고 조금 더 지켜봅니다. 홍보가 정말 효과가 있는지는 아직 모릅니다. 그래서 반은 홍보하고 반은 그대로 두는 실험을 설계했습니다.",
+    "월요일에는 여섯 단계를 돕니다. 새 데이터로 점수를 매기고, 이상한 점을 확인하고, 경계 후보를 뽑고, 작품과 국가를 반씩 나누고, 화면에서 확인하고, 실제 노출과 비용을 기록합니다. 2026-12-13에는 경계가 11개였고, 그 11개가 1순위 명단이었습니다.",
+    "아직 모르는 것도 있습니다. 홍보 효과는 실제 기록이 없어서 모릅니다. 확률 맞추기도 2026년 한 구간에서만 확인했습니다. Top 10 밖 작품, 장르와 공개일 정보도 없고요. 그래서 2027년 상반기 새 시험으로 다시 확인할 계획입니다.",
+    "결국 돈과 시간을 쓰기 전에 경계 작품을 먼저 보자는 것입니다. 효과는 반씩 비교하는 실험으로 확인하겠습니다. 감사합니다.",
+]
+
+
+def main() -> None:
+    prs = Presentation(PATH)
+    assert len(prs.slides) == len(NOTES), (len(prs.slides), len(NOTES))
+    for slide, note in zip(prs.slides, NOTES):
+        slide.notes_slide.notes_text_frame.text = note
+    prs.save(PATH)
+    print("NOTES:", PATH, len(NOTES))
+
+
+if __name__ == "__main__":
+    main()
+
+====================================================================================================
+## scripts/build_deck_figures.py
+====================================================================================================
+
+"""발표자료 전용 차트를 다크·레드 톤으로 다시 그린다.
+
+리포트 PDF의 그림은 그대로 두고, 덱에서만 쓰는 변형을 만든다.
+출력: reports/deck_build/figures_deck/*.png
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+import joblib
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+from src.features import build_matrix
+from src.modeling import predict_prob
+
+OUT = ROOT / "reports" / "deck_build" / "figures_deck"
+DATA = ROOT / "data" / "processed"
+
+BG = "#0B0B0D"
+PANEL = "#121216"
+GRID = "#26262B"
+TEXT = "#C9CDD2"
+MUTED = "#9AA0A6"
+FAINT = "#6E7378"
+RED = "#E50914"
+LIGHT = "#F3F3F4"
+DIM = "#3A3A42"
+
+plt.rcParams.update({
+    "font.family": "Malgun Gothic",
+    "font.size": 12,
+    "figure.facecolor": BG,
+    "axes.facecolor": BG,
+    "savefig.facecolor": BG,
+    "text.color": TEXT,
+    "axes.labelcolor": TEXT,
+    "xtick.color": MUTED,
+    "ytick.color": MUTED,
+    "axes.edgecolor": GRID,
+    "grid.color": GRID,
+    "axes.grid": True,
+    "axes.axisbelow": True,
+    "axes.unicode_minus": False,
+})
+
+
+def finish(ax, xlabel: str = "", ylabel: str = "", ylim: tuple | None = None) -> None:
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_color(GRID)
+    ax.spines["bottom"].set_color(GRID)
+    ax.grid(axis="y", color=GRID, linewidth=0.8, alpha=0.8)
+    ax.grid(axis="x", visible=False)
+    if xlabel:
+        ax.set_xlabel(xlabel, color=MUTED, fontsize=12, labelpad=8)
+    if ylabel:
+        ax.set_ylabel(ylabel, color=MUTED, fontsize=12, labelpad=8)
+    if ylim:
+        ax.set_ylim(*ylim)
+
+
+def save(fig, name: str) -> None:
+    fig.savefig(OUT / name, dpi=200, bbox_inches="tight", facecolor=BG)
+    plt.close(fig)
+    print("FIG:", name)
+
+
+def bar_labels(ax, bars, fmt="{:.1%}", color=TEXT, size=10, dy=0.02) -> None:
+    for b in bars:
+        h = b.get_height()
+        ax.text(b.get_x() + b.get_width() / 2, h + dy, fmt.format(h),
+                ha="center", va="bottom", color=color, fontsize=size)
+
+
+def eda_figures() -> None:
+    df = pd.read_csv(DATA / "top10_global_labeled.csv", parse_dates=["week"])
+    attrs = pd.read_csv(DATA / "title_attributes.csv")
+
+    # 남음/떠남
+    fig, ax = plt.subplots(figsize=(5.4, 4.0))
+    counts = df["stay"].value_counts().sort_index()
+    bars = ax.bar(["남음", "떠남"], [counts[1], counts[0]], color=[RED, DIM], width=0.55)
+    for b, v in zip(bars, [counts[1], counts[0]]):
+        ax.text(b.get_x() + b.get_width() / 2, v + 60,
+                f"{v:,}\n{v / len(df):.1%}", ha="center", va="bottom",
+                color=TEXT, fontsize=11, linespacing=1.4)
+    finish(ax, ylabel="행 수", ylim=(0, 4700))
+    ax.set_xticks([0, 1], ["남음", "떠남"])
+    save(fig, "stay_distribution.png")
+
+    # 순위별
+    rank = df.groupby("weekly_rank")["stay"].mean()
+    fig, ax = plt.subplots(figsize=(7.2, 4.2))
+    ax.plot(rank.index, rank.values, color=RED, linewidth=2.4, marker="o",
+            markersize=6, markerfacecolor=LIGHT, markeredgecolor=BG)
+    for x, y in rank.items():
+        ax.text(x, y + 0.035, f"{y:.0%}", ha="center", va="bottom",
+                color=TEXT, fontsize=10)
+    finish(ax, "이번 주 순위", "다음 주 잔류율", (0, 1.05))
+    ax.set_xticks(range(1, 11))
+    save(fig, "stay_rank.png")
+
+    # 국가 수
+    bins = [-0.1, 10, 20, 30, 40, 50, 60, 94]
+    labels = ["1~10", "11~20", "21~30", "31~40", "41~50", "51~60", "61+"]
+    grp = df.groupby(pd.cut(df["n_countries"], bins=bins, labels=labels))["stay"].mean()
+    colors = [DIM] * (len(grp) - 1) + [RED]
+    fig, ax = plt.subplots(figsize=(7.2, 4.2))
+    bars = ax.bar(grp.index.astype(str), grp.values, color=colors, width=0.62)
+    bar_labels(ax, bars)
+    finish(ax, "Top 10 국가 수", "다음 주 잔류율", (0, 1.05))
+    save(fig, "stay_countries.png")
+
+    # 누적 주수
+    cbins = [0, 1, 3, 7, 15, 999]
+    clabels = ["1주", "2~3주", "4~7주", "8~15주", "16주+"]
+    cgrp = df.groupby(pd.cut(df["cumulative_weeks_in_top_10"], bins=cbins,
+                             labels=clabels, include_lowest=True))["stay"].mean()
+    colors = [DIM] * (len(cgrp) - 1) + [RED]
+    fig, ax = plt.subplots(figsize=(7.0, 4.2))
+    bars = ax.bar(cgrp.index.astype(str), cgrp.values, color=colors, width=0.62)
+    bar_labels(ax, bars)
+    finish(ax, "누적 Top 10 주수", "다음 주 잔류율", (0, 1.05))
+    save(fig, "stay_cumulative.png")
+
+    # 작품 종류
+    order = ["Films (English)", "Films (Non-English)", "TV (English)", "TV (Non-English)"]
+    grp = attrs.groupby("category")["stay_rate"].mean().reindex(order)
+    colors = [DIM, DIM, DIM, RED]
+    fig, ax = plt.subplots(figsize=(7.2, 4.2))
+    bars = ax.barh(range(len(grp)), grp.values, color=colors, height=0.58)
+    ax.set_yticks(range(len(grp)), ["영어 영화", "비영어 영화", "영어 TV", "비영어 TV"])
+    for b, v in zip(bars, grp.values):
+        ax.text(v + 0.01, b.get_y() + b.get_height() / 2, f"{v:.1%}",
+                va="center", color=TEXT, fontsize=11)
+    finish(ax, "작품 평균 잔류율", "", None)
+    ax.set_xlim(0, 0.55)
+    ax.grid(axis="y", visible=False)
+    ax.grid(axis="x", color=GRID, linewidth=0.8, alpha=0.8)
+    save(fig, "title_category.png")
+
+    # 상관
+    cols = ["weekly_rank", "weekly_views", "weekly_hours_viewed",
+            "n_countries", "cumulative_weeks_in_top_10", "stay"]
+    names = ["순위", "조회수", "시청시간", "국가 수", "누적 주수", "잔류"]
+    corr = df[cols].corr(method="spearman")
+    fig, ax = plt.subplots(figsize=(7.0, 5.4))
+    cmap = matplotlib.colors.LinearSegmentedColormap.from_list(
+        "deck", ["#3A3A42", PANEL, RED])
+    im = ax.imshow(corr, cmap=cmap, vmin=-1, vmax=1)
+    ax.set_xticks(range(len(names)), names, rotation=35, ha="right")
+    ax.set_yticks(range(len(names)), names)
+    for i in range(len(names)):
+        for j in range(len(names)):
+            v = corr.iloc[i, j]
+            ax.text(j, i, f"{v:.2f}", ha="center", va="center",
+                    color=LIGHT if abs(v) > 0.45 else MUTED, fontsize=10)
+    ax.grid(False)
+    for s in ax.spines.values():
+        s.set_visible(False)
+    save(fig, "corr.png")
+
+
+def model_figures() -> None:
+    df = pd.read_csv(DATA / "top10_global_enriched.csv", parse_dates=["week"])
+    assert len(df) == 7240, len(df)
+    bundle = joblib.load(ROOT / "models" / "stay_rf_v3_calibrated.joblib")
+    X = build_matrix(df, bundle)
+    raw = bundle["model"].predict_proba(X)[:, 1]
+    cal = predict_prob(bundle, X)
+    y = df["stay"].to_numpy()
+    train = (df["week"] <= pd.Timestamp("2025-12-28")).to_numpy()
+    valid = ~train
+    yv, rawv, calv = y[valid], raw[valid], cal[valid]
+
+    # 확률 보정 곡선
+    edges = np.arange(0, 1.01, 0.1)
+    fig, ax = plt.subplots(figsize=(6.4, 5.2))
+    for prob, name, color, ls in [(rawv, "보정 전", MUTED, "--"),
+                                  (calv, "Platt 보정", RED, "-")]:
+        idx = np.clip(np.digitize(prob, edges[1:-1]), 0, len(edges) - 2)
+        xs, ys = [], []
+        for b in range(len(edges) - 1):
+            m = idx == b
+            if m.any():
+                xs.append(prob[m].mean())
+                ys.append(yv[m].mean())
+        ax.plot(xs, ys, marker="o", markersize=5, label=name, color=color,
+                linestyle=ls, linewidth=2)
+    ax.plot([0, 1], [0, 1], ":", color=FAINT, linewidth=1.2, label="완벽 보정")
+    ax.legend(loc="upper left", frameon=False, fontsize=10)
+    finish(ax, "예측 잔류 확률", "실제 잔류율", (0, 1.02))
+    save(fig, "calibration.png")
+
+    # 구간
+    band_names = ["위험\n< 30%", "경계\n30~70%", "안정\n≥ 70%"]
+    edges2 = [0.0, 0.3, 0.7, 1.01]
+    shares, actual = [], []
+    for lo, hi in zip(edges2[:-1], edges2[1:]):
+        m = (calv >= lo) & (calv < hi)
+        shares.append(m.mean())
+        actual.append(yv[m].mean())
+    fig, ax = plt.subplots(figsize=(7.2, 4.2))
+    x = np.arange(3)
+    b1 = ax.bar(x - 0.18, shares, width=0.34, color=DIM, label="비중")
+    b2 = ax.bar(x + 0.18, actual, width=0.34, color=RED, label="실제 잔류율")
+    bar_labels(ax, b1, color=MUTED)
+    bar_labels(ax, b2, color=LIGHT)
+    ax.set_xticks(x, band_names)
+    ax.legend(loc="upper left", frameon=False, fontsize=10)
+    finish(ax, "", "", (0, 1.02))
+    save(fig, "bands.png")
+
+    # 임계값 비용
+    grid = np.round(np.arange(0.05, 0.951, 0.01), 2)
+    fig, ax = plt.subplots(figsize=(6.4, 5.2))
+    for w, color, ls in [(1, MUTED, "--"), (2, LIGHT, "-"), (3, RED, "-")]:
+        costs = []
+        for t in grid:
+            pred = (calv >= t).astype(int)
+            fp = ((pred == 1) & (yv == 0)).sum()
+            fn = ((pred == 0) & (yv == 1)).sum()
+            costs.append((fp + w * fn) / len(yv))
+        ax.plot(grid, costs, color=color, linestyle=ls, linewidth=2,
+                label=f"놓침 비용 {w}배")
+    ax.legend(frameon=False, fontsize=10)
+    finish(ax, "잔류 판정 임계값", "행당 기대 비용 (낭비=1)", (0.15, 0.75))
+    save(fig, "threshold.png")
+
+    # 변수 중요도
+    names = list(bundle["num_cols"]) + list(bundle["dummy_cols"]) + [
+        f"cum_{lab}" for lab in bundle["cum_labels"][1:]]
+    imp = pd.Series(bundle["model"].feature_importances_, index=names).sort_values()
+    imp = imp.tail(15)
+    ko = {
+        "weekly_rank": "이번 주 순위", "log_views": "조회수(로그)",
+        "n_countries": "Top 10 국가 수", "rank_prev_fill": "전주 순위",
+        "rank_delta": "순위 변화", "log_views_ratio": "조회수 변화율",
+        "log_streak": "연속 주수", "best_country_rank": "최고 국가 순위",
+        "median_country_rank": "중앙 국가 순위", "std_country_rank": "국가 순위 편차",
+        "share_top3": "상위 3개국 비중", "share_top5": "상위 5개국 비중",
+        "n_countries_rank1": "1위 국가 수", "n_countries_prev": "전주 국가 수",
+        "best_country_rank_prev": "전주 최고 국가 순위",
+        "median_country_rank_prev": "전주 중앙 국가 순위",
+        "weeks_since_prev": "전주와의 간격", "true_cum_weeks": "누적 주수",
+        "best_rank_before": "이전 최고 순위", "prior_stay_rate": "과거 잔류율",
+        "entry_no": "진입 차수", "season_no": "시즌 번호",
+        "is_limited": "리미티드 시리즈", "is_multi_part": "다부작",
+        "is_raw": "Raw", "month": "월", "week_of_year": "주차",
+        "runtime_clean": "작품 길이", "Films (Non-English)": "비영어 영화",
+        "TV (English)": "영어 TV", "TV (Non-English)": "비영어 TV",
+    }
+    labels = [ko.get(n, n.replace("cum_", "누적 ")) for n in imp.index]
+    colors = [RED if n in ("weekly_rank", "n_countries", "log_views") else DIM
+              for n in imp.index]
+    fig, ax = plt.subplots(figsize=(6.6, 5.5))
+    bars = ax.barh(range(len(imp)), imp.values, color=colors, height=0.62)
+    ax.set_yticks(range(len(imp)), labels, fontsize=10)
+    for b, v in zip(bars, imp.values):
+        ax.text(v + imp.max() * 0.012, b.get_y() + b.get_height() / 2,
+                f"{v:.2f}", va="center", color=MUTED, fontsize=9)
+    finish(ax, "변수 중요도", "", None)
+    ax.set_xlim(0, imp.max() * 1.14)
+    ax.grid(axis="y", visible=False)
+    ax.grid(axis="x", color=GRID, linewidth=0.8, alpha=0.8)
+    save(fig, "rf_importance.png")
+
+    # 순위 MAE
+    fig, ax = plt.subplots(figsize=(6.4, 4.2))
+    bars = ax.bar(["현재 순위 유지", "HistGB"], [2.27, 1.53], color=[DIM, RED], width=0.5)
+    for b, v, sub in zip(bars, [2.27, 1.53], ["±1 이내 44.1%", "±1 이내 58.5%"]):
+        ax.text(b.get_x() + b.get_width() / 2, v + 0.06, f"{v:.2f}\n{sub}",
+                ha="center", va="bottom", color=TEXT, fontsize=11, linespacing=1.4)
+    finish(ax, "", "평균 순위 오차 (낮을수록 좋음)", (0, 3.0))
+    save(fig, "rank_mae.png")
+
+    # 2단계 모델 비교
+    fig, ax = plt.subplots(figsize=(6.4, 4.2))
+    names = ["단순 계산", "HistGB", "랜덤포레스트"]
+    vals = [0.8664, 0.8704, 0.8769]
+    bars = ax.bar(names, vals, color=[DIM, MUTED, RED], width=0.52)
+    for b, v in zip(bars, vals):
+        ax.text(b.get_x() + b.get_width() / 2, v + 0.0015, f"{v:.4f}",
+                ha="center", va="bottom", color=TEXT, fontsize=11)
+    finish(ax, "", "2026 시험 AUC", (0.86, 0.882))
+    save(fig, "model_compare.png")
+
+    # KPop 사례
+    mask = df["show_title"].eq("KPop Demon Hunters").to_numpy()
+    k = df.loc[mask, ["week", "stay"]].copy()
+    k["prob"] = cal[mask]
+    k = k.sort_values("week")
+    fig, ax = plt.subplots(figsize=(10.0, 4.0))
+    ax.plot(k["week"], k["prob"], color=RED, linewidth=1.8, label="잔류 확률")
+    stay = k["stay"].eq(1)
+    ax.scatter(k.loc[stay, "week"], k.loc[stay, "prob"], color=LIGHT, s=22,
+               zorder=3, label="실제 잔류")
+    ax.scatter(k.loc[~stay, "week"], k.loc[~stay, "prob"], color=RED, s=46,
+               marker="x", zorder=4, label="실제 이탈")
+    ax.axhline(0.5, color=FAINT, linestyle="--", linewidth=1)
+    last = k.iloc[-1]
+    ax.annotate(f"{last['prob']:.1%}", (last["week"], last["prob"]),
+                xytext=(6, 8), textcoords="offset points", color=RED, fontsize=12,
+                fontweight="bold")
+    ax.legend(loc="upper right", frameon=False, fontsize=10)
+    finish(ax, "", "잔류 확률", (0, 1.05))
+    save(fig, "kpop.png")
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    eda_figures()
+    model_figures()
+    print("완료:", OUT)
+
+
+if __name__ == "__main__":
+    main()
+
+====================================================================================================
+## scripts/build_portfolio_figures.py
+====================================================================================================
+
+"""포트폴리오 발표자료 전용 라이트 톤 차트를 만든다.
+
+출력: reports/deck_build/figures_light/*.png
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+import joblib
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+from src.features import build_matrix
+from src.modeling import predict_prob
+
+OUT = ROOT / "reports" / "deck_build" / "figures_light"
+DATA = ROOT / "data" / "processed"
+
+PAPER = "#F6F3EE"
+INK = "#141416"
+MUTED = "#6B6B70"
+GRID = "#DAD5CB"
+RED = "#E50914"
+GRAY = "#B9B2A6"
+LIGHT = "#FFFFFF"
+
+plt.rcParams.update({
+    "font.family": "Malgun Gothic",
+    "font.size": 12,
+    "figure.facecolor": PAPER,
+    "axes.facecolor": PAPER,
+    "savefig.facecolor": PAPER,
+    "text.color": INK,
+    "axes.labelcolor": MUTED,
+    "xtick.color": MUTED,
+    "ytick.color": MUTED,
+    "axes.edgecolor": GRID,
+    "grid.color": GRID,
+    "axes.grid": True,
+    "axes.axisbelow": True,
+    "axes.unicode_minus": False,
+})
+
+
+def finish(ax, xlabel: str = "", ylabel: str = "", ylim: tuple | None = None) -> None:
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_color(GRID)
+    ax.spines["bottom"].set_color(GRID)
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    ax.grid(axis="x", visible=False)
+    if xlabel:
+        ax.set_xlabel(xlabel, color=MUTED, fontsize=12, labelpad=8)
+    if ylabel:
+        ax.set_ylabel(ylabel, color=MUTED, fontsize=12, labelpad=8)
+    if ylim:
+        ax.set_ylim(*ylim)
+
+
+def save(fig, name: str) -> None:
+    fig.savefig(OUT / name, dpi=200, bbox_inches="tight", facecolor=PAPER)
+    plt.close(fig)
+    print("FIG:", name)
+
+
+def rank_figure() -> None:
+    df = pd.read_csv(DATA / "top10_global_labeled.csv")
+    rank = df.groupby("weekly_rank")["stay"].mean()
+    fig, ax = plt.subplots(figsize=(7.2, 4.2))
+    ax.plot(rank.index, rank.values, color=RED, linewidth=2.4, marker="o",
+            markersize=6, markerfacecolor=LIGHT, markeredgecolor=RED)
+    for x, y in rank.items():
+        ax.text(x, y + 0.035, f"{y:.0%}", ha="center", va="bottom",
+                color=INK, fontsize=10)
+    finish(ax, "이번 주 순위", "다음 주 잔류율", (0, 1.05))
+    ax.set_xticks(range(1, 11))
+    save(fig, "stay_rank.png")
+
+
+def model_data() -> tuple[pd.DataFrame, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    df = pd.read_csv(DATA / "top10_global_enriched.csv", parse_dates=["week"])
+    bundle = joblib.load(ROOT / "models" / "stay_rf_v3_calibrated.joblib")
+    X = build_matrix(df, bundle)
+    cal = predict_prob(bundle, X)
+    y = df["stay"].to_numpy()
+    valid = (df["week"] > pd.Timestamp("2025-12-28")).to_numpy()
+    return df, cal, y, valid, cal
+
+
+def band_figure() -> None:
+    df, cal, y, valid, _ = model_data()
+    p, yv = cal[valid], y[valid]
+    names = ["위험\n< 30%", "경계\n30~70%", "안정\n≥ 70%"]
+    edges = [0.0, 0.3, 0.7, 1.01]
+    shares, actual = [], []
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        m = (p >= lo) & (p < hi)
+        shares.append(m.mean())
+        actual.append(yv[m].mean())
+    fig, ax = plt.subplots(figsize=(7.2, 4.2))
+    x = np.arange(3)
+    b1 = ax.bar(x - 0.18, shares, width=0.34, color=GRAY, label="비중")
+    b2 = ax.bar(x + 0.18, actual, width=0.34, color=RED, label="실제 잔류율")
+    for bars, color in ((b1, MUTED), (b2, INK)):
+        for b in bars:
+            ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 0.02,
+                    f"{b.get_height():.1%}", ha="center", va="bottom",
+                    color=color, fontsize=10)
+    ax.set_xticks(x, names)
+    ax.legend(loc="upper left", frameon=False, fontsize=10)
+    finish(ax, "", "", (0, 1.02))
+    save(fig, "bands.png")
+
+
+def kpop_figure() -> None:
+    df, cal, _, _, _ = model_data()
+    mask = df["show_title"].eq("KPop Demon Hunters").to_numpy()
+    k = df.loc[mask, ["week", "stay"]].copy()
+    k["prob"] = cal[mask]
+    k = k.sort_values("week")
+    fig, ax = plt.subplots(figsize=(8.0, 3.4))
+    ax.plot(k["week"], k["prob"], color=RED, linewidth=1.8)
+    stay = k["stay"].eq(1)
+    ax.scatter(k.loc[stay, "week"], k.loc[stay, "prob"], color=RED, s=18, zorder=3)
+    ax.scatter(k.loc[~stay, "week"], k.loc[~stay, "prob"], color=INK, s=34,
+               marker="x", zorder=4)
+    ax.axhline(0.5, color=MUTED, linestyle="--", linewidth=1)
+    last = k.iloc[-1]
+    ax.annotate(f"{last['prob']:.1%}", (last["week"], last["prob"]),
+                xytext=(6, 8), textcoords="offset points", color=RED, fontsize=12,
+                fontweight="bold")
+    finish(ax, "", "잔류 확률", (0, 1.05))
+    save(fig, "kpop.png")
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    rank_figure()
+    band_figure()
+    kpop_figure()
+    print("완료:", OUT)
+
+
+if __name__ == "__main__":
+    main()
+
+====================================================================================================
+## scripts/build_submission.py
+====================================================================================================
+
+"""제출물(리포트 PDF·코드 TXT·발표자료·대시보드 zip·GitLab 주소)을 다시 만든다.
+
+실행:
+    python scripts/build_submission.py                  # submission/ 전체 재생성
+    python scripts/build_submission.py --outdir _dryrun # 임시 폴더로 드라이런
+    python scripts/build_submission.py --week 2026-12-20 --skip txt
+
+PDF는 reports/*.md를 그림 내장 HTML로 바꾼 뒤 Edge headless로 인쇄한다.
+zip에 넣을 주는 --week(기본: reports/dashboard_<주>.html 중 최신)로 정한다.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+import zipfile
+from datetime import date
+from pathlib import Path
+
+import mistune
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORTS = ROOT / "reports"
+SUB = ROOT / "submission"
+EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
+
+PDF_SOURCES = [
+    ("eda_report", "1_EDA_리포트.pdf"),
+    ("modeling_report", "3_모델링_결과_보고서.pdf"),
+    ("insight_report", "4_비즈니스_인사이트_리포트.pdf"),
+]
+
+REPORT_CSS = """
+  @page { size: A4; margin: 14mm 12mm 15mm; background: #0B0B0D; }
+  html, body { background: #0B0B0D !important; }
+  body {
+    font-family: "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
+    line-height: 1.7; max-width: 880px; margin: 0 auto; padding: 34px 22px 40px;
+    color: #F3F3F4; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    word-break: keep-all;
+  }
+  body::before {
+    content: "NETFLIX TOP 10 · REPORT";
+    display: block; color: #E50914; font-size: 8.6pt; font-weight: 800;
+    letter-spacing: .2em; margin: 0 0 10px;
+  }
+  h1, h2, h3 { line-height: 1.32; color: #fff; }
+  h1 { font-size: 22pt; font-weight: 800; margin: 0 0 18px; padding-bottom: 12px;
+       border-bottom: 2px solid #E50914; }
+  h1::before {
+    content: "N"; display: inline-block; width: 30px; height: 30px; line-height: 30px;
+    margin-right: 10px; text-align: center; vertical-align: 4px;
+    background: #E50914; color: #fff; border-radius: 6px;
+    font-size: 20pt; font-weight: 900;
+  }
+  h2 { font-size: 15pt; margin: 26px 0 10px; padding-left: 11px;
+       border-left: 4px solid #E50914; }
+  h3 { font-size: 11.8pt; margin: 20px 0 7px; color: #F3F3F4; }
+  p { margin: 8px 0; }
+  strong { color: #fff; }
+  a { color: #FF7A7A; text-decoration: none; }
+  ul, ol { margin: 8px 0 12px; padding-left: 22px; }
+  li { margin: 4px 0; }
+  li::marker { color: #E50914; }
+  h1 + ul {
+    list-style: none; padding: 12px 15px; margin: 0 0 22px;
+    background: #121216; border: 1px solid #26262B; border-radius: 10px;
+    color: #9AA0A6; font-size: 9.3pt; line-height: 1.65;
+  }
+  h1 + ul li { margin: 3px 0; }
+  h1 + ul li::before { content: "•"; color: #E50914; margin-right: 7px; }
+  h1 + ul li::marker { content: ""; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0 18px;
+          font-size: 9.4pt; background: #121216; border: 1px solid #26262B; }
+  thead { display: table-header-group; }
+  th, td { border: 1px solid #26262B; padding: 6px 9px; text-align: left;
+           vertical-align: top; }
+  th { background: #17171C; color: #9AA0A6; font-weight: 600; }
+  td { color: #E6E6E8; }
+  td:first-child { color: #fff; font-weight: 600; }
+  tr:nth-child(even) td { background: #101014; }
+  img { max-width: 100%; height: auto; display: block; margin: 14px auto;
+        background: #fff; padding: 9px; border: 1px solid #26262B; border-radius: 10px; }
+  p > em { display: block; color: #9AA0A6; font-size: 8.9pt; font-style: normal;
+           line-height: 1.55; margin: -4px 0 14px; }
+  code { background: #1A1A1F; color: #FFB3B3; padding: 1px 5px; border-radius: 4px; }
+  pre { background: #1A1A1F; border: 1px solid #26262B; padding: 12px;
+        border-radius: 8px; overflow-x: auto; }
+  blockquote { border-left: 3px solid #E50914; margin: 12px 0; padding-left: 14px;
+               color: #9AA0A6; }
+  hr { border: 0; border-top: 1px solid #26262B; margin: 24px 0; }
+  @media print {
+    body { max-width: none; margin: 0; padding: 0; font-size: 10.2pt; }
+    body::before { font-size: 8.2pt; }
+    h1, h2, h3 { break-after: avoid-page; }
+    table, img, pre, blockquote { break-inside: avoid; }
+    img { max-width: 74%; max-height: 160mm; margin: 12px auto; }
+    p { orphans: 2; widows: 2; }
+  }
+"""
+
+ZIP_README = """넷플릭스 Top 10 잔류 예측 대시보드
+====================================
+
+[1] 정적 대시보드 (설치 없이 보기)
+- dashboard_{week}.html 파일을 브라우저로 연다.
+- {week} 주 40작품의 위험·경계·안정 구간, 경계 후보, 마케팅 우선순위, SHAP 상위 요인을 보여준다.
+- 포스터·표·순위 그래프는 파일에 내장되어 오프라인에서도 보인다.
+- 상세 패널의 v1 확률과 '일괄 계산'은 배포 서버 API를 호출하므로, 인터넷이 없으면 이 두 기능만 표시되지 않는다.
+
+[2] Streamlit 대시보드 (직접 실행)
+1) Python 3.12 환경에서: pip install -r requirements.txt
+2) 이 폴더에서: streamlit run app/app.py
+3) 브라우저에서 http://localhost:8501 접속
+
+- 「잔류 예측」 탭: 전주 정보가 필요 없는 단건 계산기(v1 로지스틱, models/stay_logistic.joblib).
+- 「주간 채점」 탭: Supabase에 올라온 배치 결과를 읽는다. 키가 없으면 안내 문구가 표시된다.
+
+[3] 폴더 구성
+- app/app.py          Streamlit 앱
+- src/                공용 모듈(store 등)
+- data/processed/     계산기·차트용 데이터(top10_global_labeled.csv)
+- models/             계산기 모델(stay_logistic.joblib)
+- dashboard_{week}.html  정적 대시보드
+"""
+
+ZIP_ENTRIES = [
+    "requirements.txt",
+    ".streamlit/config.toml",
+    "app/app.py",
+    "models/stay_logistic.joblib",
+    "src/assign.py",
+    "src/build_dashboard.py",
+    "src/build_report_html.py",
+    "src/calibrate.py",
+    "src/features.py",
+    "src/fetch_raw.py",
+    "src/log_promo.py",
+    "src/modeling.py",
+    "src/monitor.py",
+    "src/pilot_futility.py",
+    "src/pilot_outcome.py",
+    "src/rank.py",
+    "src/score_latest.py",
+    "src/store.py",
+    "src/targets.py",
+    "src/__init__.py",
+    "data/processed/top10_global_labeled.csv",
+]
+
+
+def embed_images(html: str, base_dir: Path) -> str:
+    def repl(match: re.Match) -> str:
+        src = match.group(1)
+        path = base_dir / src
+        if not path.exists():
+            raise FileNotFoundError(path)
+        data = base64.b64encode(path.read_bytes()).decode("ascii")
+        return f'src="data:image/png;base64,{data}"'
+    return re.sub(r'src="(figures/[^"]+)"', repl, html)
+
+
+def html_from_md(md: Path, dst: Path) -> None:
+    text = md.read_text(encoding="utf-8")
+    title = next(line[2:].strip() for line in text.splitlines() if line.startswith("# "))
+    body = mistune.create_markdown(escape=False, plugins=["table", "strikethrough"])(text)
+    body = embed_images(body, md.parent)
+    dst.write_text(f"""<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>{title}</title>
+<style>
+{REPORT_CSS}
+</style>
+</head>
+<body>
+{body}
+</body>
+</html>
+""", encoding="utf-8")
+
+
+def to_pdf(src: Path, dst: Path) -> None:
+    if dst.exists():
+        dst.unlink()
+    subprocess.run(
+        [str(EDGE), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+         f"--print-to-pdf={dst}", src.as_uri()],
+        check=True, timeout=180,
+    )
+    if not dst.exists() or dst.stat().st_size < 10_000:
+        raise RuntimeError(f"PDF 생성 실패: {dst}")
+
+
+def build_pdfs(html_dir: Path, outdir: Path) -> None:
+    for stem, pdf_name in PDF_SOURCES:
+        html = html_dir / f"{stem}.html"
+        html_from_md(REPORTS / f"{stem}.md", html)
+        to_pdf(html, outdir / pdf_name)
+        print("PDF:", pdf_name, f"{(outdir / pdf_name).stat().st_size:,} bytes")
+
+
+def notebook_body(path: Path) -> str:
+    """노트북 셀을 순서대로. 코드 셀은 '# --- cell N ---' 머리말을 붙인다."""
+    nb = json.loads(path.read_text(encoding="utf-8"))
+    chunks: list[str] = []
+    n = 0
+    for cell in nb["cells"]:
+        src = "".join(cell.get("source", [])).rstrip()
+        if cell.get("cell_type") == "code":
+            n += 1
+            chunks.append(f"# --- cell {n} ---\n{src}".rstrip())
+        elif cell.get("cell_type") == "markdown" and src:
+            chunks.append(src)
+    return "\n\n".join(chunks)
+
+
+def section(title: str, body: str) -> str:
+    return f"\n\n{'=' * 100}\n## {title}\n{'=' * 100}\n\n{body}"
+
+
+def build_code_txt(dst: Path, gen_date: str) -> None:
+    header = "\n".join([
+        "넷플릭스 Top 10 잔류 예측 — 분석 코드",
+        f"생성일: {gen_date}",
+        "",
+        "구성",
+        "  PART 1. 노트북 분석 코드 (1.0 → 7.0, 코드·설명 셀 수록)",
+        "  PART 2. 재사용 모듈·배치·대시보드·스크립트 (src/*.py, app/app.py, scripts/*.ps1, tests/*.py)",
+        "",
+        "실행 환경: Python 3.12, requirements.txt 참고",
+        "데이터 준비: python -m src.fetch_raw",
+        "노트북 실행 순서: 1.0 → 6.0 (7.0은 순위 예측, 선택)",
+        "",
+        "PART 1. 노트북 분석 코드",
+    ])
+    text = header
+    for nb in sorted((ROOT / "notebooks").glob("*.ipynb")):
+        text += section(f"notebooks/{nb.name}", notebook_body(nb))
+    text += f"\n\n\n{'=' * 100}\nPART 2. 재사용 모듈·배치·대시보드·스크립트\n{'=' * 100}"
+
+    files = (sorted((ROOT / "src").glob("*.py"))
+             + [ROOT / "app" / "app.py"]
+             + sorted((ROOT / "scripts").glob("*.ps1"))
+             + sorted((ROOT / "scripts").glob("*.py"))
+             + sorted((ROOT / "tests").glob("*.py")))
+    for path in files:
+        rel = path.relative_to(ROOT).as_posix()
+        text += section(rel, path.read_text(encoding="utf-8").rstrip("\n"))
+
+    dst.write_text(text + "\n", encoding="utf-8-sig")
+    print("TXT:", dst.name, f"{dst.stat().st_size:,} bytes")
+
+
+def make_dashboard_zip(dst: Path, week: str, stage: Path) -> None:
+    if stage.exists():
+        shutil.rmtree(stage)
+    (stage / "app").mkdir(parents=True)
+    (stage / "src").mkdir()
+    (stage / "data" / "processed").mkdir(parents=True)
+    (stage / "models").mkdir()
+    (stage / ".streamlit").mkdir()
+    for rel in ZIP_ENTRIES:
+        target = stage / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / rel, target)
+    dash = REPORTS / f"dashboard_{week}.html"
+    if not dash.exists():
+        raise FileNotFoundError(f"대시보드 없음: {dash}")
+    shutil.copy2(dash, stage / f"dashboard_{week}.html")
+    (stage / "README.txt").write_text(ZIP_README.format(week=week), encoding="utf-8-sig")
+    if dst.exists():
+        dst.unlink()
+    with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zf:
+        for path in stage.rglob("*"):
+            if path.is_file():
+                zf.write(path, path.relative_to(stage))
+    with zipfile.ZipFile(dst) as zf:
+        assert len(zf.namelist()) == len(ZIP_ENTRIES) + 2, zf.namelist()
+    print("ZIP:", dst.name, f"{dst.stat().st_size:,} bytes", f"{len(ZIP_ENTRIES) + 2}항목")
+
+
+def git_head() -> str:
+    return subprocess.run(
+        ["git", "log", "-1", "--date=format:%Y-%m-%d", "--format=%h %s (%ad)"],
+        cwd=ROOT, check=True, capture_output=True, text=True,
+        encoding="utf-8").stdout.strip()
+
+
+def update_gitlab_txt(dst: Path, commit: str | None) -> None:
+    path = dst / "6_GitLab_주소.txt"
+    line = f"기준 커밋 ({date.today().isoformat()}): {commit or git_head()}"
+    text = path.read_text(encoding="utf-8-sig") if path.exists() else (
+        "GitLab 저장소\n"
+        "https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks\n\n"
+        "브랜치: main\n"
+        f"{line}\n\n"
+        "클론: git clone https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks.git\n"
+    )
+    text = re.sub(r"^(?:최신|기준) 커밋.*$", line, text, count=1, flags=re.M)
+    path.write_text(text, encoding="utf-8-sig")
+    print("GitLab:", line)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="제출물 재생성")
+    parser.add_argument("--outdir", default=str(SUB), help="제출물 출력 폴더 (기본: submission)")
+    parser.add_argument("--week", default=None, help="zip에 넣을 대시보드 주 (기본: 최신)")
+    parser.add_argument("--date", default=date.today().isoformat(), help="코드 TXT 생성일")
+    parser.add_argument("--commit", default=None, help="6_GitLab_주소.txt에 적을 커밋 (기본: git HEAD)")
+    parser.add_argument("--skip", default="", help="건너뛸 단계: pdf,txt,ppt,zip,gitlab (쉼표 구분)")
+    args = parser.parse_args()
+
+    skip = {s.strip() for s in args.skip.split(",") if s.strip()}
+    outdir = Path(args.outdir).resolve()
+    outdir.mkdir(parents=True, exist_ok=True)
+
+    week = args.week or max(
+        (p.stem.split("_", 1)[1] for p in REPORTS.glob("dashboard_*.html")))
+
+    build_dir = Path(tempfile.mkdtemp(prefix="submission_build_"))
+    try:
+        if "pdf" not in skip:
+            build_pdfs(build_dir, outdir)
+        if "txt" not in skip:
+            build_code_txt(outdir / "2_분석_코드.txt", args.date)
+        if "ppt" not in skip:
+            shutil.copy2(REPORTS / "포트폴리오_발표자료.pptx", outdir / "5_발표자료.pptx")
+            print("PPT:", (outdir / "5_발표자료.pptx").stat().st_size, "bytes")
+        if "zip" not in skip:
+            make_dashboard_zip(outdir / "7_대시보드.zip", week, build_dir / "dashboard")
+        if "gitlab" not in skip:
+            update_gitlab_txt(outdir, args.commit)
+    finally:
+        shutil.rmtree(build_dir, ignore_errors=True)
+
+    print("완료:", outdir)
+
+
+if __name__ == "__main__":
+    main()
+
+====================================================================================================
+## scripts/export_model_json.py
+====================================================================================================
+
+"""stay_logistic.joblib의 계수·스케일을 서버리스 API용 JSON으로 내보낸다."""
+import json
+from pathlib import Path
+
+import joblib
+
+ROOT = Path(__file__).resolve().parents[1]
+bundle = joblib.load(ROOT / "models" / "stay_logistic.joblib")
+model, scaler = bundle["model"], bundle["scaler"]
+num_cols = list(bundle["num_cols"])
+dummy_cols = list(bundle["dummy_cols"])
+coef = [float(v) for v in model.coef_[0]]
+out = {
+    "model": "logistic_v1",
+    "intercept": float(model.intercept_[0]),
+    "num_cols": num_cols,
+    "dummy_cols": dummy_cols,
+    "coef": coef,
+    "mean": [float(v) for v in scaler.mean_],
+    "scale": [float(v) for v in scaler.scale_],
+    "note": "coef 순서: num_cols → dummy_cols",
+}
+path = ROOT / "serverless" / "model.json"
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+print(path)
+print(json.dumps(out, ensure_ascii=False)[:300])
+
+====================================================================================================
+## scripts/update_presentation_week.py
+====================================================================================================
+
+"""예전 8장 발표자료(reports/presentation_midterm_legacy.pptx)의 주간 수치를 바꾼다.
+
+실행:
+    python scripts/update_presentation_week.py --week 2026-12-13
+    python scripts/update_presentation_week.py --week 2026-12-20 --out temp.pptx
+
+바꾸는 곳: 슬라이드 2 예시 문장, 슬라이드 5 제목·주간 요약·예시 3개.
+예시 작품은 기본으로 1위 대표(안정), 최상위 경계 후보, 최저 확률(위험)을 고른다.
+--stable/--border/--risk로 작품명을 직접 지정할 수 있다.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+from datetime import date
+from pathlib import Path
+
+from pptx import Presentation
+
+ROOT = Path(__file__).resolve().parents[1]
+SCORES = ROOT / "data" / "processed"
+
+
+def load_scores(week: str) -> list[dict]:
+    path = SCORES / f"stay_scores_{week}.csv"
+    if not path.exists():
+        raise FileNotFoundError(path)
+    with path.open(encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    for r in rows:
+        r["rank"] = int(r["weekly_rank"])
+        r["prob"] = float(r["prob"])
+        r["views"] = float(r["weekly_views"] or 0)
+        r["n"] = int(float(r["n_countries"] or 0))
+    return rows
+
+
+def pick(rows: list[dict], title: str | None, role: str) -> dict:
+    if title:
+        for r in rows:
+            if r["show_title"] == title:
+                return r
+        raise SystemExit(f"{role} 작품을 찾을 수 없음: {title}")
+    if role == "stable":
+        return max((r for r in rows if r["rank"] == 1), key=lambda r: r["views"])
+    if role == "border":
+        return max((r for r in rows if r["band"] == "경계"),
+                   key=lambda r: (-r["rank"], r["views"]))
+    return min(rows, key=lambda r: r["prob"])  # risk
+
+
+def set_run(shape, text: str, para: int = 0) -> None:
+    runs = shape.text_frame.paragraphs[para].runs
+    assert len(runs) == 1, f"런이 1개가 아님: {shape.text!r}"
+    runs[0].text = text
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="발표자료 주간 수치 갱신")
+    parser.add_argument("--week", required=True)
+    parser.add_argument("--pptx", default=str(ROOT / "reports" / "presentation_midterm_legacy.pptx"))
+    parser.add_argument("--out", default=None, help="저장 경로 (기본: --pptx 덮어쓰기)")
+    parser.add_argument("--stable", default=None)
+    parser.add_argument("--border", default=None)
+    parser.add_argument("--risk", default=None)
+    args = parser.parse_args()
+
+    rows = load_scores(args.week)
+    stable = pick(rows, args.stable, "stable")
+    border = pick(rows, args.border, "border")
+    risk = pick(rows, args.risk, "risk")
+    labels = {r["band"] for r in rows}
+    counts = {b: sum(r["band"] == b for r in rows) for b in ("안정", "경계", "위험")}
+    n_candidates = counts["경계"]
+    assert labels == {"안정", "경계", "위험"}, labels
+
+    d = date.fromisoformat(args.week)
+    md = f"{d.month}월 {d.day}일"
+
+    def prob_txt(r: dict) -> str:
+        return f"{r['prob'] * 100:.0f}%"
+
+    def views_txt(r: dict) -> str:
+        return f"{r['views'] / 10000:,.0f}만"
+
+    prs = Presentation(args.pptx)
+    s2, s5 = prs.slides[1], prs.slides[4]
+
+    exam = s2.shapes[18]
+    set_run(exam, f"예: {md} 1위 {stable['show_title']} {prob_txt(stable)}, "
+                  f"{border['rank']}위 {border['show_title']} {prob_txt(border)}. "
+                  f"순위만으로는 알 수 없다")
+
+    title = s5.shapes[0]
+    assert title.text_frame.text.startswith("프로모션은 경계부터"), title.text
+    set_run(title, f"프로모션은 경계부터, 이번 주 후보 {n_candidates}개")
+
+    line = s5.shapes[25]
+    assert "40작품" in line.text_frame.text, line.text
+    set_run(line, f"{md} 40작품: 안정 {counts['안정']}, 경계 {counts['경계']}, "
+                  f"위험 {counts['위험']}. 아래는 예시.")
+
+    for idx, row in ((29, stable), (31, border), (33, risk)):
+        sh = s5.shapes[idx]
+        set_run(sh, row["show_title"], para=0)
+        set_run(sh, f"{row['rank']}위 · {prob_txt(row)} · {views_txt(row)} 조회", para=1)
+
+    out = args.out or args.pptx
+    prs.save(out)
+    print("저장:", out)
+    print(f"안정 {counts['안정']} / 경계 {counts['경계']} / 위험 {counts['위험']}")
+    for role, row in (("stable", stable), ("border", border), ("risk", risk)):
+        print(f"{role}: {row['show_title']} {row['rank']}위 {prob_txt(row)} {views_txt(row)}")
+
+
+if __name__ == "__main__":
+    main()
 
 ====================================================================================================
 ## tests/conftest.py

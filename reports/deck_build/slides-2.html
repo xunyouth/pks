@@ -1,0 +1,250 @@
+<script>
+document.write(`
+<section class="slide">
+  <div class="pad">
+    <h2 class="title">따로 떼어 둔 2026 시험에서도 0.8820</h2>
+    <div class="row" style="flex:1;align-items:center;gap:52px;margin-top:6px;">
+      <div style="width:330px;">
+        ${heroRow("0.8820", "", "홀드아웃 AUC<br>확률 맞추기 없이", "#E50914", 74)}
+        <p class="body" style="margin-top:16px;">정확도 80.1%. 운영 모델 0.8926과 0.01 안쪽이다.</p>
+        <p class="small" style="margin-top:10px;">설정을 고정하고 2026을 공부에 쓰지 않은 모델. 다만 설정 선택에 2026을 썼으므로 완전히 독립은 아니다.</p>
+      </div>
+      <div style="flex:1;">
+        <div class="small" style="margin-bottom:14px;">시험 구간 실제 잔류율</div>
+        <div style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;font-size:14px;color:#C9CDD2;"><span>안정 ≥ 70%</span><span class="num">89.9%</span></div>
+          <div style="height:12px;background:#1C1C21;border-radius:6px;margin-top:6px;overflow:hidden;"><div style="width:89.9%;height:12px;background:#F3F3F4;"></div></div>
+        </div>
+        <div style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;font-size:14px;color:#E50914;"><span>경계 30~70%</span><span class="num">41.5%</span></div>
+          <div style="height:12px;background:#1C1C21;border-radius:6px;margin-top:6px;overflow:hidden;"><div style="width:41.5%;height:12px;background:#E50914;"></div></div>
+        </div>
+        <div style="margin-bottom:18px;">
+          <div style="display:flex;justify-content:space-between;font-size:14px;color:#9AA0A6;"><span>위험 &lt; 30%</span><span class="num">11.4%</span></div>
+          <div style="height:12px;background:#1C1C21;border-radius:6px;margin-top:6px;overflow:hidden;"><div style="width:11.4%;height:12px;background:#6E7378;"></div></div>
+        </div>
+        <div style="border:1px solid #26262B;border-radius:6px;padding:13px 15px;">
+          <div style="font-size:14px;font-weight:700;color:#FFFFFF;">2027 상반기 홀드아웃</div>
+          <div class="small" style="margin-top:4px;">AUC ≥ 0.8726 · ECE ≤ 0.05 · 사전 등록</div>
+        </div>
+      </div>
+    </div>
+    ${foot("모델링 결과 보고서", "10")}
+  </div>
+</section>
+`)
+</script>
+
+<script>
+document.write(`
+<section class="slide">
+  <div class="pad">
+    <h2 class="title">남은 작품의 다음 순위까지 예측한다</h2>
+    <div class="row" style="flex:1;align-items:center;gap:46px;margin-top:6px;">
+      <div style="flex:1;">
+        ${dfig("rank_mae.png", "평균 순위 오차 · 현재 순위 유지 vs HistGB", "420px")}
+      </div>
+      <div style="width:310px;">
+        ${heroRow("1.53", "", "평균 순위 오차<br>현재 순위 유지 2.27", "#E50914", 58)}
+        <p class="body" style="margin-top:18px;">±1 이내 58.5%, 정확히 일치 22.7%, 순위 상관 0.72.</p>
+        <p class="small" style="margin-top:10px;">남을 확률을 대신하지 않는 참고값. 대시보드에는 "남았을 때 예상 순위"로 표시한다.</p>
+      </div>
+    </div>
+    ${foot("모델링 결과 보고서", "11")}
+  </div>
+</section>
+`)
+</script>
+
+<script>
+document.write(`
+<section class="slide">
+  <div class="pad">
+    <h2 class="title">자원은 경계에 먼저 준다</h2>
+    <p class="sub" style="margin-top:10px;">23.4%의 행, 결과가 바뀔 여지가 가장 큰 구간. 후보는 주당 11개 안팎.</p>
+    <div class="row" style="flex:1;align-items:center;">
+      <div style="flex:1;padding-right:28px;">
+        <div class="num" style="font-size:44px;font-weight:800;color:#9AA0A6;">13.3%</div>
+        <div style="font-size:16px;color:#FFFFFF;margin-top:10px;">위험 30% 미만 · 자원 회수</div>
+        <div class="small" style="margin-top:5px;">617행 · 32.1%</div>
+      </div>
+      <div style="flex:1;padding:0 28px;border-left:1px solid #26262B;border-right:1px solid #26262B;">
+        <div class="num" style="font-size:62px;font-weight:800;color:#E50914;">47.4%</div>
+        <div style="font-size:16px;color:#E50914;margin-top:4px;">경계 30~70% · 홍보 1순위</div>
+        <div class="small" style="margin-top:5px;">449행 · 23.4%</div>
+      </div>
+      <div style="flex:1;padding-left:28px;">
+        <div class="num" style="font-size:44px;font-weight:800;color:#9AA0A6;">87.6%</div>
+        <div style="font-size:16px;color:#FFFFFF;margin-top:10px;">안정 70% 이상 · 관찰</div>
+        <div class="small" style="margin-top:5px;">854행 · 44.5%</div>
+      </div>
+    </div>
+    ${foot("비즈니스 인사이트 리포트", "12")}
+  </div>
+</section>
+`)
+</script>
+
+<script>
+document.write(`
+<section class="slide">
+  <div class="pad" style="top:38px;bottom:46px;">
+    <h2 class="title">장기 흥행작은 마지막 주도 단정하지 않는다</h2>
+    <p class="small" style="margin-top:10px;font-size:15px;">KPop Demon Hunters — Top 10 69주, 최장 연속 63주. 마지막 주 37.4%(경계), 위험으로 본 2주는 둘 다 실제로 남았다.</p>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;margin-top:4px;">
+      ${dfig("kpop.png", "3단계 보정 확률의 주별 흐름. 2단계는 마지막 주를 8.8%(위험)로 봤지만, 3단계는 급락을 과신하지 않았다.", "600px")}
+    </div>
+    ${foot("비즈니스 인사이트 리포트", "13")}
+  </div>
+</section>
+`)
+</script>
+
+<script>
+document.write(`
+<section class="slide">
+  <div class="pad">
+    <h2 class="title">효과는 12주 절반 비교로만 확인한다</h2>
+    <p class="sub" style="margin-top:10px;">0~2주 준비 → 4·8주 점검 → 12주 판정. 실제 집행이 없어 인과 효과는 아니다.</p>
+    <div class="row" style="flex:1;gap:52px;margin-top:8px;">
+      <div style="width:420px;">
+        <div class="hair" style="display:flex;gap:16px;padding:14px 0;">
+          <div style="width:52px;font-size:14px;color:#9AA0A6;">대상</div>
+          <div class="body" style="flex:1;font-size:16px;">경계 30~70% · 작품×국가 1:1 배정</div>
+        </div>
+        <div class="hair" style="display:flex;gap:16px;padding:14px 0;">
+          <div style="width:52px;font-size:14px;color:#9AA0A6;">규모</div>
+          <div class="body" style="flex:1;font-size:16px;">주 386행(홍보 192 / 비교 194) · 12주 4,632행</div>
+        </div>
+        <div class="hair" style="display:flex;gap:16px;padding:14px 0;">
+          <div style="width:52px;font-size:14px;color:#9AA0A6;">판정</div>
+          <div class="body" style="flex:1;font-size:16px;">홍보−비교 5%p 이상 · 95% CI 하한 &gt; 0 · 건당 비용 한도</div>
+        </div>
+        <div class="hair"></div>
+      </div>
+      <div style="flex:1;">
+        <div style="display:flex;gap:24px;">
+          <div style="flex:1;">
+            <div class="num" style="font-size:36px;font-weight:800;color:#FFFFFF;">+0.84%p</div>
+            <div class="small" style="margin-top:4px;">8주 연습</div>
+            <div class="small">2026-10-11 ~ 11-29 · 1,587행</div>
+            <div class="small">95% CI [-3.17, +4.85] → 중단</div>
+          </div>
+          <div style="flex:1;">
+            <div class="num" style="font-size:28px;font-weight:700;color:#C9CDD2;">+0.84%p</div>
+            <div class="small" style="margin-top:4px;">4주 연습</div>
+            <div class="small">2026-11-08 ~ 11-29 · 666행</div>
+            <div class="small">95% CI [-5.01, +6.68] → 계속</div>
+          </div>
+        </div>
+        <p class="small" style="margin-top:12px;">실제 집행이 없어 인과 효과는 아니다. 로그·중단 규칙만 확인했다.</p>
+      </div>
+    </div>
+    ${foot("비즈니스 인사이트 리포트", "14")}
+  </div>
+</section>
+`)
+</script>
+
+<script>
+document.write(`
+<section class="slide">
+  <div class="pad">
+    <h2 class="title">매주 월요일, 여섯 단계로 돈다</h2>
+    <p class="sub" style="margin-top:10px;">2026-12-13 · 안정 18 / 경계 11 / 위험 11 · 경계 11개가 1순위 명단</p>
+    <div class="row" style="flex:1;align-items:center;gap:16px;margin-top:2px;">
+      <div style="flex:1;">
+        <div class="num" style="font-size:24px;font-weight:700;color:#E50914;">1</div>
+        <div style="font-size:17px;font-weight:700;color:#FFFFFF;margin-top:8px;">채점</div>
+        <div class="small" style="margin-top:5px;">40작품 확률·구간·예상 순위</div>
+      </div>
+      <div style="flex:1;">
+        <div class="num" style="font-size:24px;font-weight:700;color:#E50914;">2</div>
+        <div style="font-size:17px;font-weight:700;color:#FFFFFF;margin-top:8px;">품질·경보</div>
+        <div class="small" style="margin-top:5px;">빈 값, 갑작스러운 확률 하락</div>
+      </div>
+      <div style="flex:1;">
+        <div class="num" style="font-size:24px;font-weight:700;color:#E50914;">3</div>
+        <div style="font-size:17px;font-weight:700;color:#FFFFFF;margin-top:8px;">후보</div>
+        <div class="small" style="margin-top:5px;">경계에서 50%에 가까운 순</div>
+      </div>
+      <div style="flex:1;">
+        <div class="num" style="font-size:24px;font-weight:700;color:#E50914;">4</div>
+        <div style="font-size:17px;font-weight:700;color:#FFFFFF;margin-top:8px;">배정</div>
+        <div class="small" style="margin-top:5px;">작품×국가 홍보·비교 1:1</div>
+      </div>
+      <div style="flex:1;">
+        <div class="num" style="font-size:24px;font-weight:700;color:#E50914;">5</div>
+        <div style="font-size:17px;font-weight:700;color:#FFFFFF;margin-top:8px;">대시보드</div>
+        <div class="small" style="margin-top:5px;">후보·전체 표, 작품별 흐름</div>
+      </div>
+      <div style="flex:1;">
+        <div class="num" style="font-size:24px;font-weight:700;color:#E50914;">6</div>
+        <div style="font-size:17px;font-weight:700;color:#FFFFFF;margin-top:8px;">실행·기록</div>
+        <div class="small" style="margin-top:5px;">노출 위치·비용·준수 여부</div>
+      </div>
+    </div>
+    ${foot("주간 운영", "15")}
+  </div>
+</section>
+`)
+</script>
+
+<script>
+document.write(`
+<section class="slide">
+  <div class="pad">
+    <h2 class="title">지금 확인된 것, 아직 모르는 것</h2>
+    <div class="row" style="flex:1;gap:48px;margin-top:12px;">
+      <div style="flex:1;">
+        <div style="display:flex;align-items:baseline;gap:14px;margin-top:10px;">
+          <span style="font-size:16px;font-weight:700;color:#E50914;">확인됨</span>
+          <span class="num" style="font-size:50px;font-weight:800;color:#FFFFFF;">0.8926</span>
+        </div>
+        <div class="small" style="margin-top:2px;">2026 시험 AUC · ECE 0.0263</div>
+        <div class="hair" style="margin:16px 0;"></div>
+        <p class="body" style="font-size:16px;">홀드아웃 0.8820, 정확도 80.1%</p>
+        <p class="body" style="font-size:16px;margin-top:6px;">구간 실제 잔류율 13.3 / 47.4 / 87.6</p>
+        <p class="body" style="font-size:16px;margin-top:6px;">2026-12-13 경계 후보 11개</p>
+      </div>
+      <div style="flex:1;border-left:1px solid #26262B;padding-left:48px;">
+        <div style="font-size:14px;font-weight:700;color:#9AA0A6;">남음</div>
+        <p class="body" style="font-size:16px;margin-top:10px;"><span style="color:#FFFFFF;font-weight:700;">효과</span> — 프로모션 기록이 없어 12주 절반 비교로 확인한다</p>
+        <p class="body" style="font-size:16px;margin-top:8px;"><span style="color:#FFFFFF;font-weight:700;">보정</span> — 2026 한 창에서만 확인. 시장이 바뀌면 다시 맞춘다</p>
+        <p class="body" style="font-size:16px;margin-top:8px;"><span style="color:#FFFFFF;font-weight:700;">데이터</span> — Top 10 밖, 장르·공개일·제작 정보는 없다</p>
+        <div style="border:1px solid #26262B;border-radius:6px;padding:12px 14px;margin-top:16px;">
+          <div style="font-size:13px;color:#9AA0A6;">2027 상반기 홀드아웃 판정</div>
+          <div class="num" style="font-size:18px;font-weight:700;color:#FFFFFF;margin-top:3px;">AUC ≥ 0.8726 · ECE ≤ 0.05</div>
+        </div>
+      </div>
+    </div>
+    ${foot("한계와 다음", "16")}
+  </div>
+</section>
+`)
+</script>
+
+<script>
+document.write(`
+<section class="slide">
+  <div class="pad" style="justify-content:center;">
+    <h2 style="font-size:46px;font-weight:800;line-height:1.24;letter-spacing:-0.035em;color:#FFFFFF;">경계에 먼저,<br>효과는 실험으로.</h2>
+    <div class="row" style="align-items:flex-end;gap:56px;margin-top:34px;">
+      <div>
+        ${heroRow("11", "개", "주당 경계 후보", "#E50914", 56)}
+      </div>
+      <div>
+        <div class="num" style="font-size:36px;font-weight:700;color:#FFFFFF;">50%</div>
+        <div class="small" style="margin-top:6px;">기본 판정선 · 1:2면 35%</div>
+      </div>
+      <div>
+        <div class="num" style="font-size:36px;font-weight:700;color:#FFFFFF;">12주</div>
+        <div class="small" style="margin-top:6px;">절반 비교 실험</div>
+      </div>
+    </div>
+    <p class="body" style="margin-top:30px;color:#9AA0A6;">다음 주 월요일, 경계 11개부터 확인한다.</p>
+    ${foot("마무리", "17")}
+  </div>
+</section>
+`)
+</script>
