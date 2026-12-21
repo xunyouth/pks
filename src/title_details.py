@@ -228,6 +228,13 @@ def details_for(week: str) -> dict[str, dict]:
             for t, c in week_entries(week) if cache_key(t, c) in cache}
 
 
+def details_for_weeks(weeks: list[str]) -> dict[str, dict]:
+    """여러 주 작품의 캐시 항목을 한 번에 골라 돌려준다."""
+    cache = load_cache()
+    keep = {cache_key(t, c) for w in weeks for t, c in week_entries(w)}
+    return {k: cache[k] for k in keep if k in cache}
+
+
 def latest_week() -> str:
     weeks = [m.group(1) for p in PROCESSED.glob("stay_scores_*.csv")
              if (m := re.fullmatch(r"stay_scores_(\d{4}-\d{2}-\d{2})\.csv", p.name))]

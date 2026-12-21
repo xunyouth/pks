@@ -28,7 +28,7 @@ import pandas as pd
 
 from src.store import StoreNotConfigured, read_config
 from src.title_details import api_key as tmdb_api_key
-from src.title_details import details_for, fetch_missing, week_entries
+from src.title_details import details_for, details_for_weeks, fetch_missing, week_entries
 
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
@@ -97,7 +97,7 @@ CSS = """
 *{margin:0;padding:0;box-sizing:border-box}
 [hidden]{display:none !important}
 body{background:var(--bg);color:var(--fg);font-family:"Noto Sans KR","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}
-.wrap{max-width:1160px;margin:0 auto;padding:24px 24px 148px}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 24px 148px}
 .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);letter-spacing:.02em}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--fg)}
 .logo{width:26px;height:26px;background:var(--red);border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:15px}
@@ -148,10 +148,13 @@ h1{font-size:30px;line-height:1.25;letter-spacing:-.8px;font-weight:800;max-widt
 .ax{stroke:var(--line);stroke-width:1}
 .axislabel{fill:var(--dim);font-size:10px}
 .sortnote{margin:2px 0 10px;font-size:13px;font-weight:500;color:var(--sort-fg);line-height:1.55}
-.viewbar{display:inline-flex;gap:2px;margin-top:14px;border-bottom:1px solid var(--line);max-width:100%;overflow-x:auto}
-.viewbtn{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:6px 12px;font-size:13px;font-family:inherit;color:var(--mut);cursor:pointer;white-space:nowrap}
-.viewbtn:hover{color:var(--fg)}
-.viewbtn.active{color:var(--fg);font-weight:700;border-bottom-color:var(--fg)}
+.layout{display:grid;grid-template-columns:168px minmax(0,1fr);gap:24px;margin-top:16px;align-items:start}
+.sidenav{position:sticky;top:16px;display:flex;flex-direction:column;gap:2px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.viewbtn{display:block;width:100%;text-align:left;background:none;border:0;border-radius:7px;padding:9px 12px;font-size:13px;font-family:inherit;color:var(--mut);cursor:pointer;white-space:nowrap}
+.viewbtn:hover{background:var(--ctrl-bg);color:var(--fg)}
+.viewbtn.active{background:var(--ctrl-bg);color:var(--fg);font-weight:700;box-shadow:inset 2px 0 0 var(--fg)}
+.panel{min-width:0}
+.panel > section:first-child{margin-top:0}
 section{margin-top:16px}
 .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:8px}
 h2{font-size:19px;font-weight:700;letter-spacing:-.3px}
@@ -194,8 +197,8 @@ td.title{font-weight:600;line-height:1.3}
 .detail-btn{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .detail-btn:hover{text-decoration:underline;text-underline-offset:2px}
 .detail-btn:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px;border-radius:4px}
-#cand-rows tr[data-id],#rows tr[data-title]{cursor:pointer}
-#cand-rows tr[data-id]:hover,#rows tr[data-title]:hover{background:var(--ctrl-bg)}
+#cand-rows tr[data-id],#rows tr[data-title],#week-rows tr[data-title]{cursor:pointer}
+#cand-rows tr[data-id]:hover,#rows tr[data-title]:hover,#week-rows tr[data-title]:hover{background:var(--ctrl-bg)}
 .detail-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55)}
 .detail-panel{position:fixed;top:0;right:0;bottom:0;z-index:95;width:min(470px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-18px 0 50px rgba(0,0,0,.35);transform:translateX(102%);transition:transform .22s ease;overflow-y:auto;padding:26px 24px 36px}
 .detail-panel.open{transform:none}
@@ -380,6 +383,10 @@ td.muted{font-size:14px}
 #sec-cand .pick-btn{font-size:14px}
 #sec-cand .factor{font-size:13.5px}
 #sec-cand .cand-notes-lead{font-size:14.5px}
+@media (max-width:1180px){
+ .layout{grid-template-columns:150px minmax(0,1fr);gap:16px}
+ .viewbtn{padding:8px 10px}
+}
 @media (max-width:900px){
  .wrap{padding:14px 14px 28px}
  .top{flex-direction:column;align-items:flex-start;gap:6px;font-size:11px}
@@ -387,6 +394,11 @@ td.muted{font-size:14px}
  .hero > div{width:100%;max-width:100%;min-width:0}
  .guide-stats{width:100%;justify-content:space-between;white-space:normal;flex-wrap:wrap}
  .summary{grid-template-columns:1fr}
+ .layout{grid-template-columns:1fr;gap:12px;margin-top:12px}
+ .sidenav{position:static;flex-direction:row;gap:2px;padding:0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;overflow-x:auto;max-width:100%}
+ .viewbtn{width:auto;border-radius:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:6px 12px}
+ .viewbtn:hover{background:none}
+ .viewbtn.active{background:none;box-shadow:none;border-bottom-color:var(--fg)}
  .detail-chartbox{height:104px}
  .bandnote .sep-dot{display:none}
  .kpis{grid-template-columns:repeat(2,1fr)}
@@ -441,6 +453,7 @@ const BAND_LABEL = {"위험":"위험","경계":"후보","안정":"안정"};
 const COUNTRY_KO = {"US":"미국","GB":"영국","KR":"한국","JP":"일본","FR":"프랑스","DE":"독일","ES":"스페인","IT":"이탈리아","SE":"스웨덴","NO":"노르웨이","DK":"덴마크","NL":"네덜란드","BE":"벨기에","CA":"캐나다","AU":"호주","IN":"인도","BR":"브라질","MX":"멕시코","CO":"콜롬비아","PL":"폴란드","AR":"아르헨티나","TR":"튀르키예","TH":"태국","PH":"필리핀","ID":"인도네시아","CN":"중국","TW":"대만","HK":"홍콩","SG":"싱가포르","MY":"말레이시아","IL":"이스라엘","IE":"아일랜드","AT":"오스트리아","CH":"스위스","FI":"핀란드","PT":"포르투갈","GR":"그리스","RU":"러시아","UA":"우크라이나","CZ":"체코","HU":"헝가리","RO":"루마니아","ZA":"남아프리카공화국","NG":"나이지리아","EG":"이집트","SA":"사우디아라비아","AE":"아랍에미리트","NZ":"뉴질랜드","CL":"칠레","PE":"페루","VE":"베네수엘라","CU":"쿠바","PR":"푸에르토리코"};
 const state = {band:"all", q:"", sort:"default", page:1};
 const PAGE_SIZE = 10;
+const DASH_WEEK = "__WEEK__";
 const tbody = document.getElementById("rows");
 const empty = document.getElementById("empty");
 const pager = document.getElementById("pager");
@@ -590,9 +603,9 @@ function renderWeek(){
   weekMeta.innerHTML = `<b>${weekPick.value}</b> 주 · 작품 ${rows.length}개 · 위험 ${counts["위험"]} · 후보 ${counts["경계"]} · 안정 ${counts["안정"]}`;
   weekRows.innerHTML = rows.map(r => {
     const cls = BAND_CLASS[r.band];
-    return `<tr>
+    return `<tr data-title="${escA(r.title)}" data-category="${escA(r.category)}">
       <td><span class="chip ${cls}">${BAND_LABEL[r.band]}</span></td>
-      <td class="title"><div class="titlewrap"><div class="titlebody">${esc(r.title)}${r.season ? ` <span class="season">${esc(r.season)}</span>` : ""}</div></div></td>
+      <td class="title"><div class="titlewrap"><div class="titlebody"><button type="button" class="title detail-btn" data-detail-title="${escA(r.title)}" data-detail-category="${escA(r.category)}" title="출연진·줄거리 보기">${esc(r.title)}${r.season ? ` <span class="season">${esc(r.season)}</span>` : ""}</button></div></div></td>
       <td class="muted">${esc(r.cat)}</td>
       <td class="num">${r.rank}</td>
       <td class="num">${r.countries}개국</td>
@@ -938,10 +951,12 @@ function overviewHtml(text){
 function countryNames(list){
   return (list || []).map(c => COUNTRY_KO[c]).filter(Boolean).join(", ");
 }
-function openDetail(title, category, trigger, pinned = true){
+function openDetail(title, category, trigger, pinned = true, historyRow = null){
   if (!title) return;
   const d = DETAILS[title + "||" + category];
-  const row = ROWS.find(r => r.title === title && r.category === category);
+  const current = ROWS.find(r => r.title === title && r.category === category);
+  const row = historyRow ? (historyRow.week === DASH_WEEK && current ? current : historyRow) : current;
+  const week = historyRow ? historyRow.week : "";
   const country = d ? countryNames(d.country) : "";
   let html = "";
   if (d) {
@@ -962,8 +977,9 @@ function openDetail(title, category, trigger, pinned = true){
       + `<div class="detail-stat"><span>Top 10 국가</span><b>${row.countries}개국</b></div>`
       + `</div>`
       + `<div class="detail-meta"><span class="chip ${BAND_CLASS[row.band]}">${BAND_LABEL[row.band]}</span>`
-      + `<span class="detail-person">${esc(row.cat_label || row.category)}</span>`
-      + `<span class="detail-person">이번 주 조회수 ${fmtViews(row.views)}</span></div>`;
+      + (week ? `<span class="detail-person">${esc(week)} 주</span>` : "")
+      + `<span class="detail-person">${esc(row.cat_label || row.cat || row.category)}</span>`
+      + `<span class="detail-person">조회수 ${fmtViews(row.views)}</span></div>`;
     if (row.pred_rank != null) {
       html += `<div class="detail-block"><h3>잔류 시 예상 순위</h3>`
         + `<div class="detail-v1row"><b>${fmtRank(row.pred_rank)}</b><span>다음 주 · 참고</span></div>`
@@ -1089,17 +1105,22 @@ document.addEventListener("click", e => {
   const btn = e.target.closest("[data-detail-title]");
   if (btn) {
     e.preventDefault();
-    openDetail(btn.dataset.detailTitle, btn.dataset.detailCategory, btn);
+    openDetail(btn.dataset.detailTitle, btn.dataset.detailCategory, btn, true, weekHistoryRow(btn));
     return;
   }
-  const tr = e.target.closest("#cand-rows tr[data-id], #rows tr[data-title]");
+  const tr = e.target.closest("#cand-rows tr[data-id], #rows tr[data-title], #week-rows tr[data-title]");
   if (!tr) return;
   if (e.target.closest(".pick-btn, .st-link, a, button, img.thumb, input, select, label")) return;
-  openDetail(tr.dataset.title, tr.dataset.category, tr);
+  openDetail(tr.dataset.title, tr.dataset.category, tr, true, weekHistoryRow(tr));
 });
 
+function weekHistoryRow(el){
+  const tr = el && el.closest ? el.closest("#week-rows tr[data-title]") : null;
+  if (!tr) return null;
+  return (HISTORY[weekPick.value] || []).find(r => r.title === tr.dataset.title && r.category === tr.dataset.category) || null;
+}
 function detailRow(el){
-  return el && el.closest ? el.closest("#cand-rows tr[data-id], #rows tr[data-title]") : null;
+  return el && el.closest ? el.closest("#cand-rows tr[data-id], #rows tr[data-title], #week-rows tr[data-title]") : null;
 }
 function detailHotspot(el){
   return el && el.closest ? el.closest("[data-detail-title]") : null;
@@ -1125,7 +1146,7 @@ document.addEventListener("pointerover", e => {
     const title = tr.dataset.title || "";
     const category = tr.dataset.category || "";
     if (!title) return;
-    openDetail(title, category, null, false);
+    openDetail(title, category, null, false, weekHistoryRow(tr));
     hoverOpenKey = title + "||" + category;
   }, 300);
 });
@@ -1324,6 +1345,7 @@ def week_history(current: str, limit: int = 12) -> dict[str, list[dict]]:
         history[w] = [{
             "title": str(r["show_title"]),
             "season": season_suffix(r),
+            "week": w,
             "category": str(r["category"]),
             "cat": CATEGORY_LABELS.get(str(r["category"]), str(r["category"])),
             "rank": int(r["weekly_rank"]),
@@ -1467,25 +1489,29 @@ def build(week: str, out: Path | None = None) -> Path:
     history_json = json.dumps(history, ensure_ascii=False).replace("</", "<\\/")
 
     try:
+        # 주간 채점 표에서도 상세를 열 수 있게 최근 주 작품의 상세까지 모은다.
+        history_weeks = sorted(history)
+        if tmdb_api_key():
+            for w in history_weeks:
+                fetch_missing(week_entries(w))
+        details = details_for_weeks(history_weeks)
+        current_details = details_for(week)
+    except Exception as exc:  # 상세 정보가 없어도 대시보드는 만들어야 한다.
+        details, current_details = {}, {}
+        print(f"작품 상세 생략: {exc}")
+    details_json = json.dumps(details, ensure_ascii=False).replace("</", "<\\/")
+
+    try:
         sb_url, sb_key = read_config()
     except StoreNotConfigured:
         sb_url, sb_key = "", ""
     picks_cfg = {"url": sb_url, "key": sb_key, "week": week}
     picks_json = json.dumps(picks_cfg, ensure_ascii=False).replace("</", "<\\/")
 
-    try:
-        if tmdb_api_key():
-            fetch_missing(week_entries(week))
-        details = details_for(week)
-    except Exception as exc:  # 상세 정보가 없어도 대시보드는 만들어야 한다.
-        details = {}
-        print(f"작품 상세 생략: {exc}")
-    details_json = json.dumps(details, ensure_ascii=False).replace("</", "<\\/")
-
     posters = {}
     poster_full = {}
-    # 모든 작품 포스터를 TMDB에서 받아 압축해 넣는다(오프라인에서도 표시).
-    for cache_name, info in details.items():
+    # 표에 보이는 이번 주 작품 포스터만 넣는다(오프라인에서도 표시).
+    for cache_name, info in current_details.items():
         title = cache_name.split("||", 1)[0]
         url = str(info.get("poster") or "")
         if not url:
@@ -1599,11 +1625,13 @@ def build(week: str, out: Path | None = None) -> Path:
     </div>
   </div>
 
-  <div class="viewbar" role="tablist" aria-label="섹션 보기">
+  <div class="layout">
+  <nav class="sidenav" role="tablist" aria-orientation="vertical" aria-label="섹션 보기">
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-cand" data-view="cand">홍보 후보 {edge_count}</button>
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-all" data-view="all">전체 {total}작품</button>
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-week" data-view="week">주간 채점 {len(history)}주</button>
-  </div>
+  </nav>
+  <div class="panel">
 
   <section id="sec-cand">
     <div class="sec-head">
@@ -1683,6 +1711,9 @@ def build(week: str, out: Path | None = None) -> Path:
       </table>
     </div>
   </section>
+
+  </div>
+  </div>
 
   <div class="foot">
     데이터: Netflix Tudum Top 10 · {week} 주 {total}작품 · 모델 {model_label}<br>
