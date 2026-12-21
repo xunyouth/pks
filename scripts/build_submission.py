@@ -81,7 +81,7 @@ REPORT_CSS = """
            vertical-align: top; }
   th { background: #17171C; color: #9AA0A6; font-weight: 600; }
   td { color: #E6E6E8; }
-  td:first-child { color: #fff; font-weight: 600; }
+  td:first-child:not(.plain) { color: #fff; font-weight: 600; }
   tr:nth-child(even) td { background: #101014; }
   img { max-width: 100%; height: auto; display: block; margin: 14px auto;
         background: #fff; padding: 9px; border: 1px solid #26262B; border-radius: 10px; }

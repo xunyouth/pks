@@ -31,13 +31,6 @@
   .hair { border-top: 1px solid var(--line); }
   .dark .hair { border-color: #26262B; }
   .chapter { font-size: 14px; font-weight: 700; color: var(--red); }
-  .foot {
-    position: absolute; left: 64px; right: 64px; bottom: 20px;
-    display: flex; justify-content: space-between;
-    border-top: 1px solid var(--line); padding-top: 8px;
-    font-size: 13px; color: #8A857C;
-  }
-  .dark .foot { border-color: #26262B; color: #6E7378; }
   .fig { display: block; width: 100%; }
 </style>
 </head>
@@ -49,7 +42,6 @@
     const h = Math.round(w / (RATIO[src] || 1.6))
     return `<div style="width:${w}px"><img class="fig" src="reports/deck_build/figures_light/${src}" width="${w}" height="${h}"><div class="cap">${caption}</div></div>`
   }
-  const foot = (section, n) => `<div class="foot"><span>${section}</span><span>${n} / 10</span></div>`
 </script>
 </body>
 </html>
