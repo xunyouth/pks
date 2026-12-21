@@ -133,6 +133,43 @@ h1{font-size:30px;line-height:1.25;letter-spacing:-.8px;font-weight:800;max-widt
 .bandbar .stable{background:var(--green)}
 .bandnote{margin-top:4px;font-size:12.5px;color:var(--mut);line-height:1.5;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 .bandnote .sep-dot{color:var(--dim)}
+.effect-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.effect-strip-card{display:flex;flex-direction:column;gap:2px;padding:9px 13px;background:var(--panel);border:1px solid var(--line);border-radius:10px;text-align:left;font-family:inherit;color:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.effect-strip-card:hover{border-color:var(--focus-border);background:var(--ctrl-bg)}
+.effect-strip-card:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
+.effect-strip-card span{font-size:11px;color:var(--dim);font-weight:600}
+.effect-strip-card b{font-size:14px;letter-spacing:-.2px;color:var(--fg)}
+.effect-strip-card small{font-size:11.5px;color:var(--mut)}
+.effect-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:4px}
+.effect-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.effect-card.wide{grid-column:1/-1}
+.effect-kicker{font-size:11px;font-weight:700;letter-spacing:.09em;color:var(--dim)}
+.effect-title{margin-top:4px;font-size:18px;font-weight:800;letter-spacing:-.35px;line-height:1.35}
+.effect-copy{margin-top:8px;font-size:13.5px;line-height:1.7;color:var(--mut)}
+.effect-copy strong{color:var(--fg);font-weight:800}
+.effect-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:13px}
+.effect-stat{background:var(--ctrl-bg);border:1px solid var(--line);border-radius:9px;padding:9px 11px}
+.effect-stat span{display:block;font-size:11px;color:var(--dim)}
+.effect-stat b{display:block;margin-top:2px;font-size:21px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;line-height:1.15}
+.effect-stat b small{font-size:11.5px;color:var(--mut);font-weight:500;letter-spacing:0}
+.effect-badge{display:inline-flex;align-items:center;gap:6px;margin-top:9px;padding:4px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:rgba(245,197,24,.12);color:var(--amber-fg)}
+.effect-pilot{margin-top:11px;padding:9px 12px;border-radius:9px;background:var(--ctrl-bg);border:1px solid var(--line);font-size:12.5px;line-height:1.65;color:var(--mut)}
+.effect-pilot b{color:var(--fg)}
+.effect-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.effect-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;background:var(--ctrl-bg);border:1px solid var(--line);font-size:12px;color:var(--mut)}
+.effect-chip b{color:var(--fg);font-variant-numeric:tabular-nums}
+.effect-cta{margin-top:12px;background:var(--fg);border:1px solid var(--fg);color:var(--bg);padding:7px 12px;border-radius:8px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.effect-cta:hover{opacity:.88}
+.effect-cta:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
+.effect-source{margin-top:10px;font-size:11.5px;color:var(--dim);line-height:1.6}
+.picksbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 28px);padding:9px 10px 9px 16px;border:1px solid var(--ctrl-border);border-radius:12px;background:var(--panel);box-shadow:0 12px 36px rgba(0,0,0,.35);font-size:12.5px;color:var(--mut);white-space:nowrap}
+.picksbar[hidden]{display:none}
+.picksbar b{color:var(--fg);font-variant-numeric:tabular-nums}
+.picksbar .picksbar-note{font-size:11.5px;color:var(--dim)}
+.picksbar button{background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--fg);padding:6px 10px;border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.picksbar button:hover{border-color:var(--focus-border)}
+.picksbar button.primary{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.picksbar button:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
 .dot.risk{background:var(--red)}
 .dot.edge{background:var(--amber)}
@@ -155,7 +192,7 @@ h1{font-size:30px;line-height:1.25;letter-spacing:-.8px;font-weight:800;max-widt
 .viewbtn.active{background:var(--ctrl-bg);color:var(--fg);font-weight:700;box-shadow:inset 2px 0 0 var(--fg)}
 .panel{min-width:0}
 .panel > section:first-child{margin-top:0}
-section{margin-top:16px}
+section{margin-top:16px;scroll-margin-top:16px}
 .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:8px}
 h2{font-size:19px;font-weight:700;letter-spacing:-.3px}
 .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -181,6 +218,7 @@ input{width:160px}
 input::placeholder{color:var(--dim)}
 input:focus,select:focus{border-color:var(--focus-border)}
 .tblwrap{overflow-x:auto}
+.tblwrap thead th{position:sticky;top:0;z-index:2;background:var(--bg)}
 table{width:100%;border-collapse:collapse}
 th{font-size:12px;color:var(--dim);font-weight:500;text-align:left;padding:0 8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:9px 8px;border-bottom:1px solid var(--line-soft);font-size:14px;vertical-align:middle}
@@ -309,7 +347,8 @@ td.muted{color:var(--mut);font-size:13px}
 .st-link:hover{color:var(--fg)}
 .pick-btn[aria-pressed="true"] .pick-box{background:var(--amber);border-color:var(--amber);color:#111}
 .pick-btn[aria-pressed="true"] .pick-box::after{content:"✓";font-weight:900}
-#cand-rows tr.is-picked{background:rgba(245,197,24,.04)}
+#cand-rows tr{transition:background .15s}
+#cand-rows tr.is-picked{background:rgba(245,197,24,.04);box-shadow:inset 3px 0 0 var(--amber)}
 .cand-notes{margin-top:10px;display:flex;flex-direction:column;gap:6px}
 .cand-notes-lead{font-size:13px;color:var(--mut);line-height:1.5}
 .exp-note{font-size:12.5px;color:var(--mut)}
@@ -390,6 +429,8 @@ td.muted{font-size:14px}
 @media (max-width:900px){
  .wrap{padding:14px 14px 28px}
  .top{flex-direction:column;align-items:flex-start;gap:6px;font-size:11px}
+ .topright{width:100%;justify-content:space-between;gap:8px}
+ .themebar{flex:none}
  .hero{flex-direction:column;align-items:flex-start;gap:12px;margin-top:14px;width:100%;max-width:100%}
  .hero > div{width:100%;max-width:100%;min-width:0}
  .guide-stats{width:100%;justify-content:space-between;white-space:normal;flex-wrap:wrap}
@@ -401,10 +442,19 @@ td.muted{font-size:14px}
  .viewbtn.active{background:none;box-shadow:none;border-bottom-color:var(--fg)}
  .detail-chartbox{height:104px}
  .bandnote .sep-dot{display:none}
- .kpis{grid-template-columns:repeat(2,1fr)}
- .kpi{padding:8px 10px}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kpi{padding:8px 10px;min-width:0}
+ .kpi .label{white-space:normal}
  .kpi:nth-child(3){border-left:0}
  .kpi:nth-child(n+3){border-top:1px solid var(--line)}
+ .effect-strip,.effect-grid{grid-template-columns:1fr}
+ .effect-card.wide{grid-column:auto}
+ .effect-card{padding:15px 16px}
+ .effect-stats{grid-template-columns:1fr}
+ .picksbar{left:14px;right:14px;bottom:12px;transform:none;max-width:none;white-space:normal;flex-wrap:wrap;gap:8px 10px;padding:10px 12px}
+ .picksbar > span:first-child{flex:1 0 100%}
+ .picksbar .picksbar-note{flex:1 0 100%;order:3;font-size:11px}
+ .wrap{padding-bottom:132px}
  h1{font-size:24px;letter-spacing:-0.6px;max-width:100%}
  .hero p{font-size:13.5px;max-width:100%}
  .sec-head{flex-direction:column;align-items:flex-start;gap:8px}
@@ -461,6 +511,7 @@ const qInput = document.getElementById("q");
 const secCand = document.getElementById("sec-cand");
 const secAll = document.getElementById("sec-all");
 const secWeek = document.getElementById("sec-week");
+const secEffect = document.getElementById("sec-effect");
 const weekPick = document.getElementById("week-pick");
 const weekRows = document.getElementById("week-rows");
 const weekMeta = document.getElementById("week-meta");
@@ -643,6 +694,7 @@ function setView(v){
   secCand.hidden = !(v === "both" || v === "cand");
   secAll.hidden = !(v === "both" || v === "all");
   secWeek.hidden = v !== "week";
+  secEffect.hidden = v !== "effect";
 }
 function scrollToSection(el){
   if (!el) return;
@@ -663,7 +715,14 @@ viewBtns.forEach(b => b.addEventListener("click", () => {
   if (v === "cand") scrollToSection(secCand);
   else if (v === "all") scrollToSection(secAll);
   else if (v === "week") scrollToSection(secWeek);
+  else if (v === "effect") scrollToSection(secEffect);
 }));
+document.querySelectorAll("[data-view-link]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    setView(btn.dataset.viewLink);
+    scrollToSection(secEffect);
+  });
+});
 document.querySelectorAll(".kpi[data-kpi-band]").forEach(btn => {
   btn.addEventListener("click", () => {
     const band = btn.dataset.kpiBand;
@@ -818,6 +877,8 @@ function syncPicks(){
   }
   const bulk = document.getElementById("st-bulk");
   if (bulk) bulk.hidden = picks.size === 0;
+  updatePicksBar();
+  renderEffectPicks();
 }
 function pickedItems(){
   return Array.from(candBody.querySelectorAll("tr[data-id]"))
@@ -825,10 +886,60 @@ function pickedItems(){
     .map(tr => ({
       title: tr.dataset.title || "",
       category: tr.dataset.category || "",
+      season: tr.dataset.season || "",
       rank: Number(tr.dataset.rank),
       views: Number(tr.dataset.views),
       countries: Number(tr.dataset.countries),
+      prob: Number(tr.dataset.prob),
     }));
+}
+function renderEffectPicks(){
+  const titleEl = document.getElementById("effect-picks-title");
+  const copyEl = document.getElementById("effect-picks-copy");
+  const statsEl = document.getElementById("effect-picks-stats");
+  const listEl = document.getElementById("effect-picks-list");
+  const effectEl = document.getElementById("effect-picks-effect");
+  const ctaEl = document.getElementById("effect-go-cand");
+  if (!titleEl || !copyEl || !statsEl || !listEl) return;
+  const items = pickedItems();
+  if (ctaEl) ctaEl.textContent = items.length ? "후보 표에서 더 고르기" : "홍보 후보 보기";
+  if (!items.length) {
+    titleEl.textContent = "아직 선정한 작품이 없습니다";
+    copyEl.textContent = "후보 표에서 작품을 선택하면 자연 잔류 기대와 선정 작품 목록이 여기에 표시됩니다.";
+    statsEl.hidden = true;
+    listEl.innerHTML = "";
+    if (effectEl) effectEl.hidden = true;
+    return;
+  }
+  const expected = items.reduce((s, x) => s + (Number.isFinite(x.prob) ? x.prob : 0), 0);
+  const avg = expected / items.length;
+  const views = items.reduce((s, x) => s + (x.views || 0), 0);
+  const countries = items.reduce((s, x) => s + (x.countries || 0), 0) / items.length;
+  titleEl.textContent = `${items.length}개 선정 · 자연 잔류 기대 ${expected.toFixed(1)}개`;
+  copyEl.innerHTML = `평균 남을 확률 <strong>${(avg * 100).toFixed(1)}%</strong> · 합계 이번 주 조회수 <strong>${fmtViews(views)}</strong> · 평균 <strong>${countries.toFixed(1)}개국</strong>. 홍보 효과는 이 기대치에 더하지 않았습니다.`;
+  statsEl.hidden = false;
+  document.getElementById("effect-count").innerHTML = `${items.length}<small>개</small>`;
+  document.getElementById("effect-expected").innerHTML = `${expected.toFixed(1)}<small>개</small>`;
+  document.getElementById("effect-avg").innerHTML = `${(avg * 100).toFixed(1)}<small>%</small>`;
+  listEl.innerHTML = items.map(x => `<span class="effect-chip"><span>${esc(x.title)}</span><b>${(x.prob * 100).toFixed(1)}%</b></span>`).join("");
+  if (effectEl) effectEl.hidden = false;
+}
+function updatePicksBar(){
+  const bar = document.getElementById("picksbar");
+  if (!bar) return;
+  const items = pickedItems();
+  bar.hidden = items.length === 0;
+  if (!items.length) return;
+  const expected = items.reduce((s, x) => s + (Number.isFinite(x.prob) ? x.prob : 0), 0);
+  document.getElementById("picksbar-count").textContent = items.length;
+  document.getElementById("picksbar-exp").textContent = expected.toFixed(1);
+  document.getElementById("picksbar-avg").textContent = `평균 ${(expected / items.length * 100).toFixed(1)}%`;
+}
+function clearPicks(){
+  picks.clear();
+  savePicks(picks);
+  syncPicks();
+  if (dbOn()) dbClear().catch(e => console.warn(e));
 }
 async function loadSharedPicks(){
   if (!dbOn()) return;
@@ -859,12 +970,7 @@ candBody.addEventListener("click", e => {
   syncPick(tr, on);
 });
 if (pickResetEl) {
-  pickResetEl.addEventListener("click", () => {
-    picks.clear();
-    savePicks(picks);
-    syncPicks();
-    if (dbOn()) dbClear().catch(e => console.warn(e));
-  });
+  pickResetEl.addEventListener("click", clearPicks);
 }
 if (pickAllEl) {
   pickAllEl.addEventListener("click", () => {
@@ -885,6 +991,23 @@ if (pickAllEl) {
 }
 syncPicks();
 loadSharedPicks();
+
+const picksbarEffect = document.getElementById("picksbar-effect");
+if (picksbarEffect) {
+  picksbarEffect.addEventListener("click", () => {
+    setView("effect");
+    scrollToSection(secEffect);
+  });
+}
+const picksbarClear = document.getElementById("picksbar-clear");
+if (picksbarClear) picksbarClear.addEventListener("click", clearPicks);
+const effectGoCand = document.getElementById("effect-go-cand");
+if (effectGoCand) {
+  effectGoCand.addEventListener("click", () => {
+    setView("cand");
+    scrollToSection(secCand);
+  });
+}
 
 const bulkBtn = document.getElementById("st-bulk");
 if (bulkBtn) {
@@ -987,6 +1110,15 @@ function openDetail(title, category, trigger, pinned = true, historyRow = null){
         + `<p class="detail-empty">이탈 가능성은 위 주간 채점 확률을 보세요.</p>`
         + `<p class="detail-empty">검증 2026 평균 오차는 약 1.5위입니다.</p></div>`;
     }
+    if (RETENTION && RETENTION.n) {
+      html += `<div class="detail-block"><h3>남으면 생기는 일</h3>`
+        + `<p>과거에 남은 작품은 다음 주에 평균 <strong>조회수 ${fmtViews(RETENTION.views_m * 1e6)}</strong>, <strong>${RETENTION.countries.toFixed(1)}개국</strong> 노출, <strong>${RETENTION.rank.toFixed(1)}위</strong>를 기록했습니다.</p>`
+        + `<p class="detail-empty">떠나면 다음 주 Top 10 노출은 0이 됩니다. Top 10 밖 시청은 원본에 없어 알 수 없습니다.</p></div>`;
+    }
+    html += `<div class="detail-block"><h3>홍보하면</h3>`
+      + `<p class="detail-empty">위 확률은 홍보하지 않았을 때의 자연 잔류 확률입니다.</p>`
+      + (PILOT && PILOT.n ? `<p class="detail-empty">모의 리허설 점추정 ${PILOT.lift_pp >= 0 ? "+" : ""}${PILOT.lift_pp.toFixed(2)}pp, 95% CI ${PILOT.ci_low_pp.toFixed(2)}~${PILOT.ci_high_pp.toFixed(2)}pp. 실제 집행이 없어 인과 효과가 아닙니다.</p>` : "")
+      + `<p class="detail-empty">홍보 효과는 12주 A/B 실험 전이라 아직 확인되지 않았습니다.</p></div>`;
     html += `<div class="detail-block"><h3 id="detail-chart-title">최근 12주 남을 확률</h3>`
       + `<div class="detail-chartbox" id="detail-chart" role="img" aria-label="최근 12주 남을 확률"></div></div>`;
     html += `<div class="detail-block" id="detail-v1"><h3>v1 로지스틱 계산</h3><p class="detail-empty">계산 중…</p></div>`;
@@ -1160,7 +1292,8 @@ document.addEventListener("pointerout", e => {
 detailPanel.addEventListener("pointerenter", () => { clearTimeout(hoverCloseTimer); });
 detailPanel.addEventListener("pointerleave", scheduleHoverClose);
 
-setView("both");
+const initialView = (location.hash || "").replace("#", "");
+setView(["cand", "all", "week", "effect"].includes(initialView) ? initialView : "both");
 render();
 renderWeek();
 """
@@ -1225,6 +1358,50 @@ def calibration_stats() -> dict[str, float]:
         if total:
             stats["accuracy"] = correct / total
     return stats
+
+
+def retention_effect() -> dict[str, float | int | str]:
+    """잔류한 작품이 다음 주에 남긴 노출 규모를 과거 라벨 데이터로 계산한다."""
+    path = PROCESSED / "top10_global_labeled.csv"
+    if not path.exists():
+        return {}
+    df = pd.read_csv(path, encoding="utf-8-sig")
+    need = {"week", "category", "key", "stay", "weekly_views",
+            "weekly_hours_viewed", "n_countries", "weekly_rank"}
+    if not need <= set(df.columns):
+        return {}
+    df["week"] = pd.to_datetime(df["week"], errors="coerce")
+    nxt = df[["week", "category", "key", "weekly_views", "weekly_hours_viewed",
+              "n_countries", "weekly_rank"]].copy()
+    nxt["week"] = nxt["week"] - pd.Timedelta(days=7)
+    merged = df.merge(nxt, on=["week", "category", "key"], how="inner",
+                      suffixes=("", "_next"))
+    stayed = merged[merged["stay"] == 1]
+    if stayed.empty:
+        return {}
+    return {
+        "n": int(len(stayed)),
+        "views_m": float(stayed["weekly_views_next"].mean()) / 1_000_000,
+        "hours_m": float(stayed["weekly_hours_viewed_next"].mean()) / 1_000_000,
+        "countries": float(stayed["n_countries_next"].mean()),
+        "rank": float(stayed["weekly_rank_next"].mean()),
+        "start": df["week"].min().strftime("%Y-%m"),
+        "end": df["week"].max().strftime("%Y-%m"),
+    }
+
+
+def pilot_effect() -> dict[str, float | str]:
+    """모의 리허설 결과(8주)를 읽는다. 실제 프로모션 인과 효과가 아니다."""
+    path = REPORTS / "pilot_futility_8week_2026-11-29.json"
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    keys = {"lift_pp": float, "ci_low_pp": float, "ci_high_pp": float,
+            "n": int, "decision": str}
+    return {k: conv(data[k]) for k, conv in keys.items() if k in data}
 
 
 def marketing_priority(edge: pd.DataFrame) -> pd.Series:
@@ -1540,6 +1717,115 @@ def build(week: str, out: Path | None = None) -> Path:
     else:
         edge_note = ""
 
+    ret = retention_effect()
+    pilot = pilot_effect()
+
+    if ret:
+        ret_period = f"{ret['start']}~{ret['end']}"
+        effect_strip = f"""
+  <div class="effect-strip">
+    <button type="button" class="effect-strip-card" data-view-link="effect">
+      <span>남으면</span>
+      <b>다음 주 평균 {ret['views_m']*100:.0f}만 회 · {ret['countries']:.1f}개국</b>
+      <small>Top 10 노출이 한 주 더 이어집니다</small>
+    </button>
+    <button type="button" class="effect-strip-card" data-view-link="effect">
+      <span>홍보하면</span>
+      <b>효과는 아직 확인 전</b>
+      <small>모의 +{pilot['lift_pp']:.2f}pp, 95% CI {pilot['ci_low_pp']:+.2f}~{pilot['ci_high_pp']:+.2f}pp</small>
+    </button>
+  </div>""" if pilot else f"""
+  <div class="effect-strip">
+    <button type="button" class="effect-strip-card" data-view-link="effect">
+      <span>남으면</span>
+      <b>다음 주 평균 {ret['views_m']*100:.0f}만 회 · {ret['countries']:.1f}개국</b>
+      <small>Top 10 노출이 한 주 더 이어집니다</small>
+    </button>
+    <button type="button" class="effect-strip-card" data-view-link="effect">
+      <span>홍보하면</span>
+      <b>효과는 아직 확인 전</b>
+      <small>12주 A/B 실험으로 확인합니다</small>
+    </button>
+  </div>"""
+        retention_card = f"""
+      <div class="effect-card">
+        <div class="effect-kicker">잔류 효과</div>
+        <div class="effect-title">남으면 Top 10 노출이 한 주 더 이어집니다</div>
+        <p class="effect-copy">2023~2026년에 다음 주에도 Top 10에 남은 <strong>{ret['n']:,}건</strong>은 다음 주에 평균 <strong>조회수 {ret['views_m']*100:.0f}만 회</strong>, <strong>{ret['countries']:.1f}개국 노출</strong>, <strong>{ret['rank']:.1f}위</strong>를 기록했습니다. 남으면 최소 한 주 더 노출된다는 뜻입니다.</p>
+        <div class="effect-stats">
+          <div class="effect-stat"><span>다음 주 평균 조회수</span><b>{ret['views_m']*100:.0f}<small>만 회</small></b></div>
+          <div class="effect-stat"><span>다음 주 평균 노출 국가</span><b>{ret['countries']:.1f}<small>개국</small></b></div>
+          <div class="effect-stat"><span>다음 주 평균 순위</span><b>{ret['rank']:.1f}<small>위</small></b></div>
+        </div>
+        <p class="effect-copy">떠나면 다음 주 Top 10 노출은 0이 되지만, Top 10 밖에서 본 시청은 원본에 없어 알 수 없습니다.</p>
+      </div>"""
+        effect_source = f"잔류 효과: {ret_period} 라벨 데이터에서 다음 주가 확인된 잔류 {ret['n']:,}건 기준. 다음 주 조회수는 같은 작품의 다음 주 행에서 계산했습니다."
+    else:
+        effect_strip = ""
+        retention_card = """
+      <div class="effect-card">
+        <div class="effect-kicker">잔류 효과</div>
+        <div class="effect-title">남으면 Top 10 노출이 한 주 더 이어집니다</div>
+        <p class="effect-copy">과거 라벨 데이터를 불러오지 못해 평균 수치를 표시하지 않습니다.</p>
+      </div>"""
+        effect_source = "잔류 효과: data/processed/top10_global_labeled.csv가 있으면 평균 수치를 계산합니다."
+
+    if pilot:
+        pilot_card = f"""
+      <div class="effect-card">
+        <div class="effect-kicker">홍보 효과</div>
+        <div class="effect-title">아직 확인되지 않았습니다</div>
+        <span class="effect-badge">12주 A/B 실험 예정</span>
+        <p class="effect-copy">대시보드의 확률은 홍보하지 않았을 때의 자연 잔류 확률입니다. 홍보 때문에 생긴 효과가 아닙니다.</p>
+        <div class="effect-pilot">
+          <div><b>모의 리허설 8주</b> · {pilot['n']:,}행 · 판정 {pilot['decision']}(모의)</div>
+          <div>조정 lift <b>{pilot['lift_pp']:+.2f}pp</b> · 95% CI <b>{pilot['ci_low_pp']:+.2f}~{pilot['ci_high_pp']:+.2f}pp</b></div>
+          <div>0을 포함해 효과가 있다고 말할 수 없습니다. 실제 집행이 없어 인과 효과가 아닙니다.</div>
+        </div>
+        <p class="effect-copy">12주 A/B에서 lift ≥ +5pp, 95% CI 하한 &gt; 0을 기준으로 확인합니다.</p>
+      </div>"""
+    else:
+        pilot_card = """
+      <div class="effect-card">
+        <div class="effect-kicker">홍보 효과</div>
+        <div class="effect-title">아직 확인되지 않았습니다</div>
+        <span class="effect-badge">12주 A/B 실험 예정</span>
+        <p class="effect-copy">대시보드의 확률은 홍보하지 않았을 때의 자연 잔류 확률입니다. 홍보 때문에 생긴 효과가 아닙니다.</p>
+        <p class="effect-copy">12주 A/B에서 lift ≥ +5pp, 95% CI 하한 &gt; 0을 기준으로 확인합니다.</p>
+      </div>"""
+
+    effect_section = f"""
+  <section id="sec-effect" hidden>
+    <div class="sec-head">
+      <h2>홍보 효과, 지금 말할 수 있는 것</h2>
+      <div class="tools"><span class="effect-source">자연 잔류 확률과 홍보 인과 효과를 구분해 표시합니다.</span></div>
+    </div>
+    <div class="effect-grid">{retention_card}{pilot_card}
+      <div class="effect-card wide">
+        <div class="effect-kicker">선정 작품 기준</div>
+        <div class="effect-title" id="effect-picks-title">아직 선정한 작품이 없습니다</div>
+        <p class="effect-copy" id="effect-picks-copy">후보 표에서 작품을 선택하면 자연 잔류 기대와 선정 작품 목록이 여기에 표시됩니다.</p>
+        <div class="effect-stats" id="effect-picks-stats" hidden>
+          <div class="effect-stat"><span>선정 작품</span><b id="effect-count">0<small>개</small></b></div>
+          <div class="effect-stat"><span>자연 잔류 기대</span><b id="effect-expected">0.0<small>개</small></b></div>
+          <div class="effect-stat"><span>평균 남을 확률</span><b id="effect-avg">0.0<small>%</small></b></div>
+        </div>
+        <div class="effect-list" id="effect-picks-list"></div>
+        <p class="effect-copy" id="effect-picks-effect" hidden>홍보로 잔류율이 오르면 이 가운데 일부가 더 남을 수 있습니다. 다만 얼마나 오를지는 12주 A/B 전이라 알 수 없습니다.</p>
+        <button type="button" class="effect-cta" id="effect-go-cand">홍보 후보 보기</button>
+      </div>
+    </div>
+    <p class="effect-source">{effect_source}<br>홍보 효과는 실제 집행 전이라 숫자로 약속하지 않습니다. 자연 잔류 기대는 선정 작품의 남을 확률을 단순 합산한 값입니다.</p>
+  </section>"""
+
+    picksbar = """
+<div class="picksbar" id="picksbar" hidden aria-live="polite">
+  <span><b id="picksbar-count">0</b>개 선정 · 자연 잔류 기대 <b id="picksbar-exp">0.0</b>개 <span id="picksbar-avg">평균 0.0%</span></span>
+  <span class="picksbar-note">홍보 효과는 12주 실험 전</span>
+  <button type="button" class="primary" id="picksbar-effect">효과 보기</button>
+  <button type="button" id="picksbar-clear">초기화</button>
+</div>"""
+
     if shap is None:
         factor_lead = "이번 주는 확률을 올리거나 내린 이유 데이터가 없어 표시하지 않습니다."
     else:
@@ -1577,6 +1863,9 @@ def build(week: str, out: Path | None = None) -> Path:
       </table>
     </div>
     <div class="empty">이번 주는 후보(남을 확률 30~70%) 작품이 없습니다.</div>{cand_notes}"""
+
+    retention_json = json.dumps(ret, ensure_ascii=False).replace("</", "<\\/")
+    pilot_json = json.dumps(pilot, ensure_ascii=False).replace("</", "<\\/")
 
     doc = (
         "<!DOCTYPE html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n"
@@ -1623,13 +1912,14 @@ def build(week: str, out: Path | None = None) -> Path:
         {edge_note}
       </div>
     </div>
-  </div>
+  </div>{effect_strip}
 
   <div class="layout">
   <nav class="sidenav" role="tablist" aria-orientation="vertical" aria-label="섹션 보기">
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-cand" data-view="cand">홍보 후보 {edge_count}</button>
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-all" data-view="all">전체 {total}작품</button>
     <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-week" data-view="week">주간 채점 {len(history)}주</button>
+    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-effect" data-view="effect">홍보 효과</button>
   </nav>
   <div class="panel">
 
@@ -1712,8 +2002,10 @@ def build(week: str, out: Path | None = None) -> Path:
     </div>
   </section>
 
+{effect_section}
   </div>
   </div>
+{picksbar}
 
   <div class="foot">
     데이터: Netflix Tudum Top 10 · {week} 주 {total}작품 · 모델 {model_label}<br>
@@ -1730,7 +2022,7 @@ def build(week: str, out: Path | None = None) -> Path:
   <img id="lightbox-img" alt="">
 </div>
 """
-        "<script>\nconst ROWS = " + rows_json(scores, posters, poster_full) + ";\nconst HISTORY = " + history_json + ";\nconst DETAILS = " + details_json + ";\n" + JS.replace("__WEEK__", week).replace("__APP_URL__", APP_URL).replace("__PICKS_CFG__", picks_json) + "</script>\n</body>\n</html>\n"
+        "<script>\nconst ROWS = " + rows_json(scores, posters, poster_full) + ";\nconst HISTORY = " + history_json + ";\nconst DETAILS = " + details_json + ";\nconst RETENTION = " + retention_json + ";\nconst PILOT = " + pilot_json + ";\n" + JS.replace("__WEEK__", week).replace("__APP_URL__", APP_URL).replace("__PICKS_CFG__", picks_json) + "</script>\n</body>\n</html>\n"
     )
 
     out = out or (REPORTS / f"dashboard_{week}.html")
