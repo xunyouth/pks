@@ -2,6 +2,6 @@
 https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks
 
 브랜치: main
-기준 커밋 (2026-12-21): e71a7f9 [reports] 발표자료 10장 정리와 리포트 윤문 (2026-12-21)
+기준 커밋 (2026-12-21): 4bffb32 [dashboard] 상세 패널·주간 이력과 최신 대시보드 반영 (2026-12-21)
 
 클론: git clone https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks.git
