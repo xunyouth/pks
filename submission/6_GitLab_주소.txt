@@ -2,6 +2,6 @@
 https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks
 
 브랜치: main
-최신 커밋: 9c032f0 [submission] 발표자료에 대시보드 URL 추가, 발표 동선 런북 반영 (2026-12-17)
+기준 커밋 (2026-12-21): e71a7f9 [reports] 발표자료 10장 정리와 리포트 윤문 (2026-12-21)
 
 클론: git clone https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks.git
