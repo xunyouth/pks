@@ -119,7 +119,7 @@ body{background:var(--bg);color:var(--fg);font-family:"Noto Sans KR","Pretendard
 a{color:var(--mut)}
 button{font-family:inherit}
 button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:22px 28px 48px}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 28px 80px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:12.5px;color:var(--mut);letter-spacing:.01em;padding-bottom:16px;border-bottom:1px solid var(--line-soft)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--fg);letter-spacing:.02em}
 .logo{width:26px;height:26px;background:var(--red);border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:15px;box-shadow:0 4px 14px rgba(229,9,20,.28)}
@@ -182,6 +182,11 @@ h1{font-size:33px;line-height:1.22;letter-spacing:-.9px;font-weight:800;max-widt
 .effect-cta{margin-top:14px;background:var(--fg);border:1px solid var(--fg);color:var(--bg);padding:8px 14px;border-radius:9px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:opacity .15s}
 .effect-cta:hover{opacity:.86}
 .effect-source{margin-top:11px;font-size:11.5px;color:var(--dim);line-height:1.6}
+.picksbar{position:fixed;right:18px;bottom:18px;z-index:70;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 36px);padding:8px 10px 8px 14px;border:1px solid var(--ctrl-border);border-radius:999px;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.28);font-size:12px;color:var(--mut);white-space:nowrap}
+.picksbar[hidden]{display:none}
+.picksbar b{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:700}
+.picksbar button{background:var(--fg);border:1px solid var(--fg);color:var(--bg);padding:6px 10px;border-radius:999px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+.picksbar button:hover{opacity:.85}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
 .dot.risk{background:var(--red)}
 .dot.edge{background:var(--amber)}
@@ -374,7 +379,7 @@ td.muted{color:var(--mut);font-size:12.5px}
  .viewbtn{padding:9px 10px;font-size:13px}
 }
 @media (max-width:900px){
- .wrap{padding:16px 16px 32px}
+ .wrap{padding:16px 16px 64px}
  .top{flex-direction:column;align-items:flex-start;gap:10px;font-size:11.5px;padding-bottom:12px}
  .topright{width:100%;justify-content:space-between;gap:8px}
  .themebar{flex:none}
@@ -403,6 +408,7 @@ td.muted{color:var(--mut);font-size:12.5px}
  .viewbtn{width:auto;padding:9px 12px;border-radius:8px 8px 0 0;border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;gap:6px}
  .viewbtn:hover{background:none}
  .viewbtn.active{background:none;box-shadow:none;border-bottom-color:var(--fg)}
+ .picksbar{right:12px;bottom:12px;max-width:calc(100vw - 24px);white-space:normal;border-radius:14px;gap:6px 10px}
  .detail-chartbox{height:108px}
  .sec-head{flex-direction:column;align-items:flex-start;gap:9px}
  .tools{width:100%}
@@ -651,6 +657,7 @@ function setView(v){
   secAll.hidden = !(v === "both" || v === "all");
   secWeek.hidden = v !== "week";
   secEffect.hidden = v !== "effect";
+  updatePicksBar();
 }
 function scrollToSection(el){
   if (!el) return;
@@ -824,6 +831,7 @@ function syncPicks(){
   const bulk = document.getElementById("st-bulk");
   if (bulk) bulk.hidden = picks.size === 0;
   renderEffectPicks();
+  updatePicksBar();
 }
 function pickedItems(){
   return Array.from(candBody.querySelectorAll("tr[data-id]"))
@@ -837,6 +845,28 @@ function pickedItems(){
       countries: Number(tr.dataset.countries),
       prob: Number(tr.dataset.prob),
     }));
+}
+function elementInView(el){
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  return r.top < window.innerHeight && r.bottom > 0;
+}
+function footerVisible(){
+  const foot = document.querySelector(".foot");
+  return foot ? foot.getBoundingClientRect().top < window.innerHeight : false;
+}
+function updatePicksBar(){
+  const bar = document.getElementById("picksbar");
+  if (!bar) return;
+  const items = pickedItems();
+  const sectionsHidden = secCand.hidden && secAll.hidden;
+  const tableInView = elementInView(candTable) || elementInView(allTable);
+  bar.hidden = items.length === 0 || sectionsHidden || footerVisible() || !tableInView;
+  if (bar.hidden) return;
+  const expected = items.reduce((s, x) => s + (Number.isFinite(x.prob) ? x.prob : 0), 0);
+  document.getElementById("picksbar-count").textContent = items.length;
+  document.getElementById("picksbar-exp").textContent = expected.toFixed(1);
+  document.getElementById("picksbar-avg").textContent = `· 평균 ${(expected / items.length * 100).toFixed(1)}%`;
 }
 function renderEffectPicks(){
   const titleEl = document.getElementById("effect-picks-title");
@@ -920,8 +950,25 @@ if (pickSharedEl && dbOn()) {
   pickSharedEl.hidden = false;
   pickSharedEl.addEventListener("click", loadSharedPicks);
 }
+const candTable = secCand.querySelector(".tblwrap") || secCand;
+const allTable = secAll.querySelector(".tblwrap") || secAll;
+let barScrollTick = null;
+window.addEventListener("scroll", () => {
+  if (barScrollTick) return;
+  barScrollTick = requestAnimationFrame(() => {
+    barScrollTick = null;
+    updatePicksBar();
+  });
+}, {passive: true});
 syncPicks();
 
+const picksbarEffect = document.getElementById("picksbar-effect");
+if (picksbarEffect) {
+  picksbarEffect.addEventListener("click", () => {
+    setView("effect");
+    scrollToSection(secEffect);
+  });
+}
 const effectGoCand = document.getElementById("effect-go-cand");
 if (effectGoCand) {
   effectGoCand.addEventListener("click", () => {
@@ -1722,6 +1769,12 @@ def build(week: str, out: Path | None = None) -> Path:
     <p class="effect-source">{effect_source}</p>
   </section>"""
 
+    picksbar = """
+<div class="picksbar" id="picksbar" hidden aria-live="polite" title="홍보 없이 남을 기대">
+  <span><b id="picksbar-count">0</b>개 선택 · 홍보 없이 남을 기대 <b id="picksbar-exp">0.0</b>개 <span id="picksbar-avg">· 평균 0.0%</span></span>
+  <button type="button" id="picksbar-effect" title="홍보 효과 보기">효과</button>
+</div>"""
+
     if shap is None:
         factor_lead = "이번 주는 확률을 올리거나 내린 이유 데이터가 없어 표시하지 않습니다."
     else:
@@ -1903,6 +1956,7 @@ def build(week: str, out: Path | None = None) -> Path:
 {effect_section}
   </div>
   </div>
+{picksbar}
 
   <div class="foot">
     데이터: Netflix Tudum Top 10 · 포스터: Netflix · TMDB<br>
