@@ -9,7 +9,7 @@
 - [ ] 작업 트리 깨끗함(`git status`), 기준선 커밋이 origin에 푸시됨
 - [ ] 스케줄러 다음 실행이 2026-12-23 09:00인지 확인
 - [ ] `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe` 존재
-- [ ] `submission/` 파일 7종 + README 존재
+- [ ] `submission/` 파일 9개(7종 + README + URL) 존재
 
 ## 1. 자동 실행 확인 (09:00~09:30)
 
@@ -46,11 +46,11 @@
 ## 3. 발표자료 갱신 (10:00~10:20)
 
 ```
-python scripts/update_presentation_week.py --week 2026-12-20
+python scripts/update_deck_week.py --week 2026-12-20
 ```
 
-- 바뀌는 곳: 슬라이드 2 예시 문장, 슬라이드 5 제목·주간 요약·예시 3개
-- 기본 선택: 1위 대표(안정), 최상위 경계 후보, 최저 확률(위험). 예시가 어색하면 `--stable/--border/--risk`로 작품명 지정 후 다시 실행
+- 바뀌는 곳: 슬라이드 8 요약·발표자 노트, 슬라이드 6 그림 설명, 슬라이드 10 후보 수
+- 레거시 8장용 `scripts/update_presentation_week.py`는 현재 10장 발표자료에서 도형 인덱스 오류가 나므로 쓰지 않는다
 - 슬라이드 1의 발표일 `2026-12-23`은 그대로 둔다. 슬라이드 4·5의 표(검증 2026 고정 수치)는 바꾸지 않는다
 
 ## 4. 제출물 재생성 (10:20~10:50)
@@ -64,14 +64,14 @@ python scripts/build_submission.py --week 2026-12-20 --date 2026-12-23
 - PDF 3종: `reports/{eda,modeling,insight}_report.md` → HTML → Edge headless 인쇄
 - `2_분석_코드.txt`: 현재 코드로 재생성(코드 변경이 없으면 생성일만 바뀜)
 - `5_발표자료.pptx`: `reports/포트폴리오_발표자료.pptx` 복사
-- `7_대시보드.zip`: 2026-12-20 대시보드 + 실행 묶음 22항목
+- `7_대시보드.zip`: 2026-12-20 대시보드 + 실행 묶음 21항목(총 23개)
 - `6_GitLab_주소.txt`: 현재 git HEAD를 최신 커밋으로 기록
 
 ## 5. 검증·커밋 (10:50~12:30)
 
-- [ ] `python -m pytest` 17개 통과
-- [ ] PDF 쪽수 10 / 10 / 10, 파일 크기 10KB 이상
-- [ ] `7_대시보드.zip` 항목 22개, `dashboard_2026-12-20.html` 포함
+- [ ] `python -m pytest` 21개 통과
+- [ ] PDF 쪽수 11 / 10 / 10, 파일 크기 10KB 이상
+- [ ] `7_대시보드.zip` 항목 23개, `dashboard_2026-12-20.html` 포함
 - [ ] 대시보드 URL이 2026-12-20 주를 표시
 - [ ] PPT 10장·발표자 노트 10개, 새 수치와 일치
 - [ ] `git status`에 의도한 파일만 있음

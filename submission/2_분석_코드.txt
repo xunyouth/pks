@@ -1,5 +1,5 @@
 ﻿넷플릭스 Top 10 잔류 예측 — 분석 코드
-생성일: 2026-12-21
+생성일: 2026-12-23
 
 구성
   PART 1. 노트북 분석 코드 (1.0 → 7.0, 코드·설명 셀 수록)
@@ -1786,6 +1786,8 @@ PROCESSED = ROOT / "data" / "processed"
 RAW = ROOT / "data" / "raw"
 PROB_BINS = [0.3, 0.4, 0.5, 0.6, 0.7]
 PROB_LABELS = ["0.3~0.4", "0.4~0.5", "0.5~0.6", "0.6~0.7"]
+PLACEMENTS = ["home_slot", "local_push", "global_sns", "home_slot+local_push"]
+DEFAULT_PLACEMENT = "home_slot+local_push"
 
 
 def latest_targets_path() -> Path:
@@ -1833,13 +1835,15 @@ def load_country_pairs(week: pd.Timestamp) -> pd.DataFrame:
 
 
 def make_assignment(targets: pd.DataFrame, pairs: pd.DataFrame,
-                    seed: int = 42, placement: str = "home_slot") -> pd.DataFrame:
+                    seed: int = 42, placement: str = DEFAULT_PLACEMENT) -> pd.DataFrame:
     """작품·카테고리·확률 구간 층화 1:1 배정.
 
     경계 후보가 주당 10개 안팎이라 국가별로 정확한 1:1을 맞출 수 없다.
     작품 안에서 국가를 절반씩 나눠 처치·대조를 비교하고, 국가는 분석에서
     고정효과로 통제한다.
     """
+    if placement not in PLACEMENTS:
+        raise SystemExit(f"placement 값이 올바르지 않습니다: {placement}")
     work = targets[["week", "category", "cat2", "key", "key_norm",
                     "show_title", "season_title", "prob", "model_version"]]
     rows = work.merge(pairs, on=["week", "cat2", "key_norm"], how="inner")
@@ -1877,7 +1881,8 @@ def make_assignment(targets: pd.DataFrame, pairs: pd.DataFrame,
 
 
 def main(week: str | None = None, targets_path: str | None = None,
-         seed: int = 42, placement: str = "home_slot") -> Path:
+         seed: int = 42, placement: str = DEFAULT_PLACEMENT,
+         force: bool = False, out_path: Path | None = None) -> Path:
     if targets_path:
         path = Path(targets_path)
     elif week:
@@ -1892,13 +1897,17 @@ def main(week: str | None = None, targets_path: str | None = None,
     pairs = load_country_pairs(target_week)
     assignment = make_assignment(targets, pairs, seed=seed, placement=placement)
 
-    out = PROCESSED / f"promo_assignment_{target_week.date()}.csv"
+    out = Path(out_path) if out_path else PROCESSED / f"promo_assignment_{target_week.date()}.csv"
+    if out.exists() and not force:
+        raise SystemExit(
+            f"배정 CSV가 이미 있다: {out}\n"
+            "기존 배정의 arm을 덮어쓰지 않는다. 새 배정이 필요하면 --force를 붙인다.")
     assignment.to_csv(out, index=False, encoding="utf-8-sig")
 
     counts = assignment["arm"].value_counts()
     print(f"{target_week.date()} 배정 {len(assignment)}행 -> {out}")
     print(f"  treatment {int(counts.get('treatment', 0))} / control {int(counts.get('control', 0))}")
-    print(f"  작품 {assignment['key_norm'].nunique()}개 × 국가 {assignment['country'].nunique()}개")
+    print(f"  작품 {assignment['key_norm'].nunique()}개 × 국가 {assignment['country'].nunique()}개 · {placement}")
     return out
 
 
@@ -1907,10 +1916,14 @@ if __name__ == "__main__":
     parser.add_argument("--week", default=None, help="YYYY-MM-DD (기본: 최신 후보 CSV)")
     parser.add_argument("--targets", default=None, help="후보 CSV 경로")
     parser.add_argument("--seed", type=int, default=42, help="무작위 배정 시드")
-    parser.add_argument("--placement", default="home_slot",
-                        choices=["home_slot", "local_push", "global_sns"])
+    parser.add_argument("--placement", default=DEFAULT_PLACEMENT,
+                        choices=PLACEMENTS)
+    parser.add_argument("--force", action="store_true",
+                        help="기존 배정 CSV를 덮어쓴다(실험 중에는 쓰지 않는다)")
+    parser.add_argument("--out", type=Path, default=None,
+                        help="출력 경로 (기본: data/processed/promo_assignment_<주>.csv)")
     args = parser.parse_args()
-    main(args.week, args.targets, args.seed, args.placement)
+    main(args.week, args.targets, args.seed, args.placement, args.force, args.out)
 
 ====================================================================================================
 ## src/build_dashboard.py
@@ -1968,8 +1981,8 @@ CATEGORY_LABELS = {
     "TV (English)": "드라마(영어)",
     "TV (Non-English)": "드라마(비영어)",
 }
-MODEL_LABELS = {"rf_v3_calibrated": "v3 + 확률 조정", "rf_v3": "v3",
-                "rf_v2": "v2", "logistic": "v1 로지스틱"}
+MODEL_LABELS = {"rf_v3_calibrated": "v3", "rf_v3": "v3",
+                "rf_v2": "v2", "logistic": "v1 예전 모델"}
 FACTOR_LABELS = {
     "순위": "Top 10 순위",
     "주간 조회수": "이번 주 조회수",
@@ -1981,8 +1994,8 @@ FACTOR_LABELS = {
     "국가 최고 순위": "국가별 최고 순위",
     "국가 중앙 순위": "국가별 중간 순위",
     "국가 순위 편차": "국가별 순위 차이",
-    "Top3 국가 비중": "상위 3개국 비중",
-    "Top5 국가 비중": "상위 5개국 비중",
+    "Top3 국가 비중": "상위 3개국 비율",
+    "Top5 국가 비중": "상위 5개국 비율",
     "1위 국가 수": "1위를 한 국가 수",
     "전주 국가 수": "지난주 국가 수",
     "전주 국가 최고 순위": "지난주 국가별 최고 순위",
@@ -1990,12 +2003,12 @@ FACTOR_LABELS = {
     "재진입 간격": "다시 진입까지 걸린 주",
     "누적 주수": "Top 10 누적 주수",
     "과거 최고 순위": "역대 최고 순위",
-    "과거 유지율": "과거 생존율",
+    "과거 유지율": "과거에 남은 비율",
     "진입 회차": "진입 횟수",
     "시즌 번호": "시즌 수",
     "리미티드 시리즈": "한정 시리즈",
     "멀티 파트": "여러 편",
-    "원본/라이선스": "자체 제작/라이선스",
+    "원본/라이선스": "자체 제작/외부 작품",
     "연중 주차": "올해 주차",
     "러닝타임": "상영 시간",
     "비영어 영화": "비영어 영화",
@@ -2010,52 +2023,107 @@ BAND_ORDER = ["위험", "경계", "안정"]
 BAND_CLASS = {"위험": "risk", "경계": "edge", "안정": "stable"}
 
 CSS = """
-:root{--bg:#0B0B0D;--panel:#121216;--input-bg:#121216;--ctrl-bg:#17171C;--line:#26262B;--line-soft:#1B1B20;--ctrl-border:#2A2A30;--focus-border:#4A4A52;--track-bg:#2A2A30;--sort-fg:#D0D2D6;--fg:#F3F3F4;--mut:#9AA0A6;--dim:#858B93;--red:#E50914;--amber:#F5C518;--green:#4CC38A;--red-fg:#FF7A7A;--amber-fg:#F5C518;--green-fg:#6FE0AC;color-scheme:dark}
-:root[data-theme=light]{--bg:#F7F7F8;--panel:#FFFFFF;--input-bg:#FFFFFF;--ctrl-bg:#FFFFFF;--line:#E3E3E7;--line-soft:#EDEDF0;--ctrl-border:#D4D4D9;--focus-border:#9A9AA2;--track-bg:#E4E4E8;--sort-fg:#3A3D42;--fg:#111114;--mut:#5A5F66;--dim:#8A8F96;--red:#E50914;--amber:#C08400;--green:#2E9E68;--red-fg:#B3121B;--amber-fg:#7A5A00;--green-fg:#0F7A46;color-scheme:light}
+:root{
+  --bg:#0A0A0C;--panel:#131317;--panel-soft:#17171C;--input-bg:#101014;--ctrl-bg:#1A1A20;
+  --line:#27272E;--line-soft:#1D1D23;--ctrl-border:#303038;--focus-border:#70707C;
+  --track-bg:#2A2A32;--row-hover:rgba(255,255,255,.028);--sort-fg:#D2D4D8;
+  --fg:#F4F4F5;--mut:#A7ABB2;--dim:#7F848C;
+  --red:#E50914;--amber:#F5C518;--green:#4CC38A;
+  --red-fg:#FF7A7A;--amber-fg:#F0C64A;--green-fg:#72E0B0;
+  --radius:12px;--radius-lg:16px;--shadow:0 18px 48px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+:root[data-theme=light]{
+  --bg:#F6F6F8;--panel:#FFFFFF;--panel-soft:#FAFAFB;--input-bg:#FFFFFF;--ctrl-bg:#F1F1F4;
+  --line:#E2E2E7;--line-soft:#EDEDF1;--ctrl-border:#D5D5DB;--focus-border:#9A9AA4;
+  --track-bg:#E7E7EB;--row-hover:rgba(17,17,20,.025);--sort-fg:#3A3D42;
+  --fg:#111114;--mut:#585D65;--dim:#878C94;
+  --red:#D60812;--amber:#B07D00;--green:#22885A;
+  --red-fg:#B3121B;--amber-fg:#7A5A00;--green-fg:#0C6E3F;
+  --shadow:0 18px 44px rgba(17,17,20,.10);
+  color-scheme:light;
+}
 *{margin:0;padding:0;box-sizing:border-box}
 [hidden]{display:none !important}
-body{background:var(--bg);color:var(--fg);font-family:"Noto Sans KR","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}
-.wrap{max-width:1280px;margin:0 auto;padding:24px 24px 148px}
-.top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);letter-spacing:.02em}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--fg)}
-.logo{width:26px;height:26px;background:var(--red);border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:15px}
+body{background:var(--bg);color:var(--fg);font-family:"Noto Sans KR","Pretendard","Malgun Gothic",sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;word-break:keep-all}
+::selection{background:rgba(229,9,20,.28)}
+a{color:var(--mut)}
+button{font-family:inherit}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 28px 168px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:12.5px;color:var(--mut);letter-spacing:.01em;padding-bottom:16px;border-bottom:1px solid var(--line-soft)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--fg);letter-spacing:.02em}
+.logo{width:26px;height:26px;background:var(--red);border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:15px;box-shadow:0 4px 14px rgba(229,9,20,.28)}
 .top .sep{color:var(--dim)}
-.topright{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.themebar{display:flex;align-items:center;gap:3px;background:var(--input-bg);border:1px solid var(--ctrl-border);border-radius:999px;padding:3px}
-.themebtn{background:none;border:0;color:var(--mut);padding:4px 10px;border-radius:999px;font-size:11.5px;font-family:inherit;cursor:pointer}
+.topright{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.themebar{display:flex;align-items:center;gap:2px;background:var(--input-bg);border:1px solid var(--ctrl-border);border-radius:999px;padding:2px}
+.themebtn{background:none;border:0;color:var(--mut);padding:5px 11px;border-radius:999px;font-size:12px;cursor:pointer;transition:background .15s,color .15s}
 .themebtn:hover{color:var(--fg)}
 .themebtn.active{background:var(--fg);color:var(--bg);font-weight:700}
-.themebtn:focus-visible,.viewbtn:focus-visible,.chipbtn:focus-visible,.pagebtn:focus-visible,.weights summary:focus-visible,.exp-note summary:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
-.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-top:16px}
-h1{font-size:30px;line-height:1.25;letter-spacing:-.8px;font-weight:800;max-width:600px}
-.hero p{margin-top:6px;color:var(--mut);font-size:14px;line-height:1.55}
-.guide-stats{display:flex;align-items:flex-start;gap:22px;flex:none;min-width:0;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);white-space:nowrap}
-.guide-stats .stat{display:flex;flex-direction:column;gap:2px}
-.guide-stats span{font-size:11px;color:var(--dim)}
-.guide-stats b{font-size:21px;line-height:1.1;color:var(--red);font-weight:800;font-variant-numeric:tabular-nums}
-.summary{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:14px;align-items:stretch}
-.kpis{display:grid;grid-template-columns:repeat(4,auto);background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.kpi{background:none;border:0;border-left:1px solid var(--line);padding:8px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;font-family:inherit;color:inherit;cursor:pointer;transition:background .15s}
-.kpi:hover{background:var(--ctrl-bg)}
-.kpi:focus-visible{outline:2px solid var(--focus-border);outline-offset:-2px}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;margin-top:28px}
+h1{font-size:33px;line-height:1.22;letter-spacing:-.9px;font-weight:800;max-width:640px}
+.hero p{margin-top:9px;color:var(--mut);font-size:15px;line-height:1.6;max-width:660px}
+.guide-stats{display:flex;flex:none;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;white-space:nowrap}
+.guide-stats .stat{display:flex;flex-direction:column;gap:4px;padding:11px 18px}
+.guide-stats .stat + .stat{border-left:1px solid var(--line-soft)}
+.guide-stats span{font-size:11.5px;color:var(--dim);font-weight:500}
+.guide-stats b{font-size:22px;line-height:1.1;color:var(--fg);font-weight:800;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.summary{display:grid;grid-template-columns:auto minmax(0,1fr);margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(112px,auto))}
+.kpi{background:none;border:0;border-left:1px solid var(--line-soft);padding:13px 18px;display:flex;flex-direction:column;justify-content:center;gap:3px;text-align:left;font-family:inherit;color:inherit;cursor:pointer;transition:background .15s}
 .kpi:first-child{border-left:0}
-.kpi .label{font-size:12.5px;color:var(--mut);white-space:nowrap}
-.kpi b{font-size:22px;font-weight:800;letter-spacing:-.6px;line-height:1.1;white-space:nowrap}
-.kpi small{font-size:11.5px;color:var(--dim);margin-left:2px;font-weight:400}
-.bandsec{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
-.bandhead{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--mut)}
-.bandbar{display:flex;height:6px;border-radius:999px;overflow:hidden;background:var(--line)}
+.kpi:hover{background:var(--row-hover)}
+.kpi:focus-visible{outline-offset:-2px}
+.kpi .label{font-size:12.5px;color:var(--mut);white-space:nowrap;font-weight:500}
+.kpi b{font-size:24px;font-weight:800;letter-spacing:-.6px;line-height:1.05;color:var(--fg);white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi small{font-size:11.5px;color:var(--dim);margin-left:3px;font-weight:500}
+.bandsec{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:13px 18px;border-left:1px solid var(--line)}
+.bandhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:12.5px;color:var(--mut)}
+.bandbar{display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--track-bg)}
 .bandbar i{display:block;height:100%}
 .bandbar .risk{background:var(--red)}
 .bandbar .edge{background:var(--amber)}
 .bandbar .stable{background:var(--green)}
-.bandnote{margin-top:4px;font-size:12.5px;color:var(--mut);line-height:1.5;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.bandnote{margin-top:1px;font-size:12.5px;color:var(--mut);line-height:1.5;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 .bandnote .sep-dot{color:var(--dim)}
+.effect-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.effect-strip-card{display:flex;flex-direction:column;gap:3px;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);text-align:left;font-family:inherit;color:inherit;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.effect-strip-card:hover{border-color:var(--focus-border);background:var(--panel-soft);transform:translateY(-1px)}
+.effect-strip-card span{font-size:11.5px;color:var(--dim);font-weight:600}
+.effect-strip-card b{font-size:15px;letter-spacing:-.2px;color:var(--fg);font-weight:700}
+.effect-strip-card small{font-size:12px;color:var(--mut)}
+.effect-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:4px}
+.effect-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);padding:20px 22px}
+.effect-card.wide{grid-column:1/-1}
+.effect-kicker{font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--dim)}
+.effect-title{margin-top:5px;font-size:19px;font-weight:800;letter-spacing:-.35px;line-height:1.35}
+.effect-copy{margin-top:9px;font-size:14px;line-height:1.7;color:var(--mut)}
+.effect-copy strong{color:var(--fg);font-weight:800}
+.effect-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.effect-stat{background:var(--panel-soft);border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px}
+.effect-stat span{display:block;font-size:11.5px;color:var(--dim)}
+.effect-stat b{display:block;margin-top:3px;font-size:21px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;line-height:1.15}
+.effect-stat b small{font-size:11.5px;color:var(--mut);font-weight:500;letter-spacing:0}
+.effect-badge{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:rgba(245,197,24,.12);color:var(--amber-fg)}
+.effect-pilot{margin-top:12px;padding:10px 13px;border-radius:10px;background:var(--panel-soft);border:1px solid var(--line-soft);font-size:12.5px;line-height:1.7;color:var(--mut)}
+.effect-pilot b{color:var(--fg)}
+.effect-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.effect-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--panel-soft);border:1px solid var(--line);font-size:12px;color:var(--mut)}
+.effect-chip b{color:var(--fg);font-variant-numeric:tabular-nums}
+.effect-cta{margin-top:14px;background:var(--fg);border:1px solid var(--fg);color:var(--bg);padding:8px 14px;border-radius:9px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:opacity .15s}
+.effect-cta:hover{opacity:.86}
+.effect-source{margin-top:11px;font-size:11.5px;color:var(--dim);line-height:1.6}
+.picksbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 28px);padding:10px 12px 10px 18px;border:1px solid var(--ctrl-border);border-radius:14px;background:var(--panel);box-shadow:var(--shadow);font-size:12.5px;color:var(--mut);white-space:nowrap}
+.picksbar[hidden]{display:none}
+.picksbar b{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:800}
+.picksbar button{background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--fg);padding:7px 12px;border-radius:9px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:border-color .15s,opacity .15s}
+.picksbar button:hover{border-color:var(--focus-border)}
+.picksbar button.primary{background:var(--fg);border-color:var(--fg);color:var(--bg)}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
 .dot.risk{background:var(--red)}
 .dot.edge{background:var(--amber)}
 .dot.stable{background:var(--green)}
-.detail-chartbox{width:100%;height:112px;margin-top:2px}
+.detail-chartbox{width:100%;height:118px;margin-top:4px}
 .detail-chartbox svg{width:100%;height:100%;display:block;overflow:visible}
 .detail-chartbox text{font-family:inherit}
 .cpoint.risk{fill:var(--red)}
@@ -2065,287 +2133,241 @@ h1{font-size:30px;line-height:1.25;letter-spacing:-.8px;font-weight:800;max-widt
 .thr{stroke:var(--line);stroke-width:1;stroke-dasharray:3 3}
 .ax{stroke:var(--line);stroke-width:1}
 .axislabel{fill:var(--dim);font-size:10px}
-.sortnote{margin:2px 0 10px;font-size:13px;font-weight:500;color:var(--sort-fg);line-height:1.55}
-.layout{display:grid;grid-template-columns:168px minmax(0,1fr);gap:24px;margin-top:16px;align-items:start}
-.sidenav{position:sticky;top:16px;display:flex;flex-direction:column;gap:2px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
-.viewbtn{display:block;width:100%;text-align:left;background:none;border:0;border-radius:7px;padding:9px 12px;font-size:13px;font-family:inherit;color:var(--mut);cursor:pointer;white-space:nowrap}
-.viewbtn:hover{background:var(--ctrl-bg);color:var(--fg)}
-.viewbtn.active{background:var(--ctrl-bg);color:var(--fg);font-weight:700;box-shadow:inset 2px 0 0 var(--fg)}
+.sortnote{margin:0 0 12px;padding-left:22px;border-left:2px solid var(--line);font-size:13px;font-weight:500;color:var(--sort-fg);line-height:1.65;list-style:disc}
+.sortnote li{margin:0}
+.sortnote li + li{margin-top:2px}
+.sortnote li::marker{color:var(--dim)}
+.layout{display:grid;grid-template-columns:184px minmax(0,1fr);gap:28px;margin-top:22px;align-items:start}
+.sidenav{position:sticky;top:18px;display:flex;flex-direction:column;gap:2px;padding:7px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.viewbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:9px;padding:9px 11px;font-size:13.5px;font-family:inherit;color:var(--mut);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.viewbtn:hover{background:var(--row-hover);color:var(--fg)}
+.viewbtn.active{background:var(--panel-soft);color:var(--fg);font-weight:700;box-shadow:inset 3px 0 0 var(--red)}
+.navcount{font-size:11.5px;font-weight:600;color:var(--dim);font-variant-numeric:tabular-nums}
+.viewbtn.active .navcount{color:var(--fg)}
 .panel{min-width:0}
 .panel > section:first-child{margin-top:0}
-section{margin-top:16px}
-.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:8px}
-h2{font-size:19px;font-weight:700;letter-spacing:-.3px}
-.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+section{margin-top:22px;scroll-margin-top:18px}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:12px}
+h2{font-size:22px;font-weight:800;letter-spacing:-.4px;line-height:1.3}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .weights{position:relative}
-.weights summary{list-style:none;cursor:pointer;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);padding:7px 11px;border-radius:8px;font-size:12.5px;font-weight:600;white-space:nowrap;user-select:none}
+.weights summary{list-style:none;cursor:pointer;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);padding:7px 12px;border-radius:9px;font-size:12.5px;font-weight:600;white-space:nowrap;user-select:none}
 .weights summary::-webkit-details-marker{display:none}
-.weights summary::after{content:"▾";margin-left:6px;font-size:10px}
+.weights summary::after{content:"▾";margin-left:6px;font-size:10px;color:var(--dim)}
 .weights[open] summary{color:var(--fg)}
 .weights[open] summary::after{content:"▴"}
-.weightbox{position:absolute;right:0;top:calc(100% + 6px);z-index:10;background:var(--panel);border:1px solid var(--ctrl-border);border-radius:10px;padding:12px 14px;width:280px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
-.weightbox .weighthead{margin-bottom:6px;font-size:11.5px;color:var(--dim)}
+.weightbox{position:absolute;right:0;top:calc(100% + 6px);z-index:10;background:var(--panel);border:1px solid var(--ctrl-border);border-radius:var(--radius);padding:13px 15px;width:280px;box-shadow:var(--shadow)}
+.weightbox .weighthead{margin-bottom:7px;font-size:11.5px;color:var(--dim)}
 .weightbox .wrow{display:flex;justify-content:space-between;gap:16px;padding:3px 0;font-size:12.5px;color:var(--mut)}
 .weightbox .wrow b{color:var(--fg);font-variant-numeric:tabular-nums}
-.weightbox p{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line-soft);font-size:11.5px;color:var(--dim);line-height:1.5}
+.weightbox p{margin:9px 0 0;padding-top:9px;border-top:1px solid var(--line-soft);font-size:11.5px;color:var(--dim);line-height:1.55}
 .chips{display:flex;gap:6px}
-.chipbtn{background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);padding:6px 11px;border-radius:999px;font-size:12px;cursor:pointer;font-family:inherit}
+.chipbtn{background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);padding:7px 12px;border-radius:999px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:background .15s,color .15s}
 .chipbtn:hover{color:var(--fg)}
 .chipbtn.active{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700}
-input,select{background:var(--input-bg);border:1px solid var(--ctrl-border);color:var(--fg);padding:7px 11px;border-radius:8px;font-size:12.5px;font-family:inherit;outline:none}
+input,select{background:var(--input-bg);border:1px solid var(--ctrl-border);color:var(--fg);padding:7px 11px;border-radius:9px;font-size:13px;font-family:inherit;outline:none;transition:border-color .15s}
 option{background:var(--panel);color:var(--fg)}
 #cand-sort{min-width:270px;padding-right:28px}
-input{width:160px}
+input{width:170px}
+#sec-cand th:nth-child(2){min-width:230px}
+#sec-all th:nth-child(2){min-width:240px}
+#sec-cand td.title .muted{font-size:11.5px;white-space:nowrap}
+#sec-cand .factor{font-size:11px;padding:2px 7px}
 input::placeholder{color:var(--dim)}
 input:focus,select:focus{border-color:var(--focus-border)}
-.tblwrap{overflow-x:auto}
+.tblwrap{overflow-x:auto;margin-top:2px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);scrollbar-width:thin;scrollbar-color:var(--ctrl-border) transparent}
+.tblwrap::-webkit-scrollbar{height:8px}
+.tblwrap::-webkit-scrollbar-thumb{background:var(--ctrl-border);border-radius:999px}
+.tblwrap::-webkit-scrollbar-track{background:transparent}
+.tblwrap thead th{position:sticky;top:0;z-index:2;background:var(--panel)}
 table{width:100%;border-collapse:collapse}
-th{font-size:12px;color:var(--dim);font-weight:500;text-align:left;padding:0 8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:9px 8px;border-bottom:1px solid var(--line-soft);font-size:14px;vertical-align:middle}
+th{font-size:12.5px;color:var(--dim);font-weight:600;text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);white-space:nowrap;letter-spacing:.01em}
+td{padding:11px 10px;border-bottom:1px solid var(--line-soft);font-size:15px;vertical-align:middle}
+th:first-child,td:first-child{padding-left:16px}
+th:last-child,td:last-child{padding-right:16px}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:var(--row-hover)}
+tbody tr:last-child td{border-bottom:0}
+#sec-cand td:nth-child(4),#sec-all td:last-child{text-align:right}
 td.num{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
 .rankcell{display:flex;flex-direction:column;gap:2px;line-height:1.15}
+.rank-cur{font-size:13px;font-weight:600;color:var(--mut);font-variant-numeric:tabular-nums}
 .rank-sub{font-size:10.5px;color:var(--dim);font-weight:500}
 td.title{font-weight:600;line-height:1.3}
-.titlewrap{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.titlewrap{display:flex;gap:11px;align-items:center;min-width:0}
 .titlebody{min-width:0}
-.titlebody > .title{font-weight:600;line-height:1.3}
-.thumb{width:34px;height:48px;object-fit:contain;border-radius:4px;border:1px solid var(--line);flex:none;background:var(--ctrl-bg);cursor:zoom-in}
-.lightbox{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.84);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
-.lightbox img{max-width:min(92vw,900px);max-height:88vh;width:auto;height:auto;border-radius:10px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+.titlebody > .title{font-weight:600;line-height:1.35}
+.titlebody .muted{margin-top:3px;font-size:12px;color:var(--dim);line-height:1.45}
+.thumb{width:36px;height:52px;object-fit:cover;border-radius:6px;border:1px solid var(--line);flex:none;background:var(--ctrl-bg);cursor:zoom-in}
+.lightbox{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.86);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+.lightbox img{max-width:min(92vw,880px);max-height:88vh;width:auto;height:auto;border-radius:12px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
 .detail-btn{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
-.detail-btn:hover{text-decoration:underline;text-underline-offset:2px}
-.detail-btn:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px;border-radius:4px}
+.detail-btn:hover{text-decoration:underline;text-underline-offset:3px}
 #cand-rows tr[data-id],#rows tr[data-title],#week-rows tr[data-title]{cursor:pointer}
-#cand-rows tr[data-id]:hover,#rows tr[data-title]:hover,#week-rows tr[data-title]:hover{background:var(--ctrl-bg)}
-.detail-backdrop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55)}
-.detail-panel{position:fixed;top:0;right:0;bottom:0;z-index:95;width:min(470px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-18px 0 50px rgba(0,0,0,.35);transform:translateX(102%);transition:transform .22s ease;overflow-y:auto;padding:26px 24px 36px}
+.detail-backdrop{position:fixed;inset:0;z-index:90;background:rgba(6,6,8,.6)}
+.detail-panel{position:fixed;top:0;right:0;bottom:0;z-index:95;width:min(500px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-24px 0 60px rgba(0,0,0,.4);transform:translateX(102%);transition:transform .22s ease;overflow-y:auto;padding:30px 26px 40px;scrollbar-width:thin;scrollbar-color:var(--ctrl-border) transparent}
+.detail-panel::-webkit-scrollbar{width:8px}
+.detail-panel::-webkit-scrollbar-thumb{background:var(--ctrl-border);border-radius:999px}
 .detail-panel.open{transform:none}
-.detail-close{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:8px;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);font-size:20px;line-height:1;cursor:pointer;font-family:inherit}
+.detail-close{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:9px;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);font-size:19px;line-height:1;cursor:pointer;font-family:inherit}
 .detail-close:hover{color:var(--fg)}
-.detail-close:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
 .detail-head{display:flex;gap:16px;align-items:flex-start;padding-right:40px}
-.detail-poster{width:124px;flex:none;border-radius:8px;border:1px solid var(--line);display:block;background:var(--ctrl-bg)}
-.detail-kicker{font-size:13px;color:var(--dim);margin-bottom:5px}
-.detail-title{font-size:24px;font-weight:800;line-height:1.3;letter-spacing:-.5px}
+.detail-poster{width:126px;flex:none;border-radius:9px;border:1px solid var(--line);display:block;background:var(--ctrl-bg)}
+.detail-kicker{font-size:12.5px;color:var(--dim);margin-bottom:5px}
+.detail-title{font-size:25px;font-weight:800;line-height:1.28;letter-spacing:-.5px}
 .detail-sub{margin-top:7px;font-size:14px;color:var(--mut);line-height:1.55}
-.detail-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
-.detail-stat{background:var(--ctrl-bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:2px}
+.detail-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:18px}
+.detail-stat{background:var(--panel-soft);border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
 .detail-stat span{font-size:11.5px;color:var(--dim)}
-.detail-stat b{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.detail-stat b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
 .detail-stat b.risk{color:var(--red-fg)}
 .detail-stat b.edge{color:var(--amber-fg)}
 .detail-stat b.stable{color:var(--green-fg)}
-.detail-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.detail-meta .chip{font-size:13px;padding:4px 10px}
-.detail-block{margin-top:20px}
-.detail-block h3{font-size:14px;color:var(--dim);font-weight:600;margin-bottom:7px;letter-spacing:.02em}
-.detail-block p{font-size:15.5px;line-height:1.75;color:var(--fg)}
+.detail-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.detail-meta .chip{font-size:12.5px;padding:4px 10px}
+.detail-block{margin-top:22px}
+.detail-block h3{font-size:12.5px;color:var(--dim);font-weight:700;margin-bottom:8px;letter-spacing:.02em}
+.detail-block p{font-size:15px;line-height:1.75;color:var(--fg)}
 .detail-block p strong{font-weight:800;color:var(--fg)}
 .detail-block p + p{margin-top:12px}
 .detail-overview p + p{margin-top:12px}
 .detail-people{display:flex;flex-wrap:wrap;gap:7px}
-.detail-person{font-size:13.5px;padding:5px 11px;border-radius:999px;background:var(--ctrl-bg);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.detail-person{font-size:13.5px;padding:5px 11px;border-radius:999px;background:var(--panel-soft);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
 .detail-person.lead{color:var(--fg);font-weight:700;border-color:var(--focus-border)}
-.detail-src{margin-top:22px;font-size:12.5px;color:var(--dim)}
-.detail-src a{color:var(--mut)}
-.detail-empty{font-size:14px;color:var(--mut);line-height:1.6}
+.detail-src{margin-top:24px;font-size:12.5px;color:var(--dim)}
+.detail-src a{color:var(--mut);text-decoration:underline;text-underline-offset:2px}
+.detail-empty{font-size:13.5px;color:var(--mut);line-height:1.65}
 .detail-v1row{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
-.detail-v1row b{font-size:30px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.detail-v1row b{font-size:31px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
 .detail-v1row b.risk{color:var(--red-fg)}
 .detail-v1row b.edge{color:var(--amber-fg)}
 .detail-v1row b.stable{color:var(--green-fg)}
 .detail-v1row span{font-size:13px;color:var(--mut)}
 .batch-list{margin-top:14px}
-.batch-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line-soft);font-size:14.5px}
+.batch-item{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line-soft);font-size:14.5px}
+.batch-item:last-child{border-bottom:0}
 .batch-item .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .batch-item b{font-size:15px;font-variant-numeric:tabular-nums}
 .batch-item b.risk{color:var(--red-fg)}
 .batch-item b.edge{color:var(--amber-fg)}
 .batch-item b.stable{color:var(--green-fg)}
 .batch-item .chip{font-size:11.5px}
-.season{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:4px;font-size:10.5px;font-weight:600;color:var(--mut);background:var(--ctrl-bg);border:1px solid var(--line);vertical-align:1px;white-space:nowrap}
-.mkt-pill{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:600;color:var(--amber-fg);background:rgba(245,197,24,.12);vertical-align:1px;white-space:nowrap}
-td.muted{color:var(--mut);font-size:13px}
-.probcell{display:flex;align-items:center;gap:8px;justify-content:flex-end}
-.track{width:80px;height:6px;background:var(--track-bg);border-radius:3px;overflow:hidden;flex:none}
-.track i{display:block;height:100%;border-radius:3px;background:var(--mut)}
+.season{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:5px;font-size:10.5px;font-weight:600;color:var(--mut);background:var(--ctrl-bg);border:1px solid var(--line);vertical-align:1px;white-space:nowrap}
+.mkt-pill{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:600;color:var(--amber-fg);background:rgba(245,197,24,.12);vertical-align:1px;white-space:nowrap}
+td.muted{color:var(--mut);font-size:12.5px}
+.probcell{display:flex;align-items:center;gap:9px;justify-content:flex-end}
+.track{width:72px;height:7px;background:var(--track-bg);border-radius:999px;overflow:hidden;flex:none}
+.track i{display:block;height:100%;border-radius:999px;background:var(--mut)}
 .track i.risk{background:var(--red)}
 .track i.edge{background:var(--amber)}
 .track i.stable{background:var(--green)}
-.probcell b{font-variant-numeric:tabular-nums;font-size:13.5px;min-width:48px;text-align:right}
-.chip{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.probcell b{font-variant-numeric:tabular-nums;font-size:14px;font-weight:700;min-width:50px;text-align:right}
+.chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
 .chip.risk{color:var(--red-fg);background:rgba(229,9,20,.13)}
-.chip.edge{color:var(--amber-fg);background:rgba(245,197,24,.12)}
-.chip.stable{color:var(--green-fg);background:rgba(76,195,138,.12)}
-.pager{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;color:var(--mut)}
+.chip.edge{color:var(--amber-fg);background:rgba(245,197,24,.13)}
+.chip.stable{color:var(--green-fg);background:rgba(76,195,138,.13)}
+.pager{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;font-size:12.5px;color:var(--mut)}
 .pager .pages{display:flex;gap:6px}
-.pagebtn{min-width:30px;height:30px;padding:0 9px;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);border-radius:8px;font-size:12.5px;font-family:inherit;font-variant-numeric:tabular-nums;cursor:pointer}
+.pagebtn{min-width:32px;height:32px;padding:0 10px;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);border-radius:9px;font-size:12.5px;font-family:inherit;font-variant-numeric:tabular-nums;cursor:pointer;transition:background .15s,color .15s}
 .pagebtn:hover:not(:disabled){color:var(--fg)}
 .pagebtn.active{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700}
 .pagebtn:disabled{opacity:.35;cursor:default}
-#sec-all th{font-size:13px}
-#sec-all td{font-size:15px}
-#sec-all td.muted{font-size:14px}
-#sec-all .probcell b{font-size:14.5px}
-#sec-all .chip{font-size:12.5px}
-#sec-all .chipbtn{font-size:13px;padding:7px 12px}
-#sec-all input,#sec-all select{font-size:13px}
-#sec-all .pager{font-size:13px}
-#sec-all .pagebtn{font-size:13px;min-width:32px;height:32px}
-#sec-cand th{font-size:13px}
-#sec-cand td{font-size:14.5px}
-#sec-cand td.muted{font-size:13.5px}
-#sec-cand .probcell b{font-size:14px}
-#sec-cand .sortnote{font-size:14px}
-#sec-cand select,#sec-cand .weights summary{font-size:13px}
-#sec-cand .pick-summary{font-size:13px}
-#sec-cand .pick-reset{font-size:12px}
-#sec-cand .pick-btn{font-size:13px}
-#sec-cand .factor{font-size:13px}
-#sec-cand .cand-notes-lead{font-size:13.5px}
-.empty{padding:28px;text-align:center;color:var(--dim);font-size:13px}
+.empty{padding:30px;margin-top:10px;text-align:center;color:var(--dim);font-size:13px;border:1px dashed var(--ctrl-border);border-radius:var(--radius)}
 .weekmeta{margin:0 0 12px;font-size:13px;color:var(--mut)}
 .weekmeta b{color:var(--fg);font-variant-numeric:tabular-nums}
 .factors{display:flex;flex-wrap:wrap;gap:5px}
-.factor{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:6px;font-size:11.5px;white-space:nowrap}
+.factor{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:11.5px;white-space:nowrap}
 .factor.up{color:var(--green-fg);background:rgba(76,195,138,.10)}
 .factor.down{color:var(--red-fg);background:rgba(229,9,20,.10)}
 .factor b{font-weight:700;font-variant-numeric:tabular-nums}
-.pick-summary{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--mut);white-space:nowrap}
+.pick-summary{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:9px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--mut);white-space:nowrap}
 .pick-summary b{color:var(--fg);font-variant-numeric:tabular-nums}
-.pick-reset{background:none;border:0;color:var(--dim);font-size:11.5px;font-family:inherit;cursor:pointer;padding:0 2px;text-decoration:underline}
+.pick-reset{background:none;border:0;color:var(--dim);font-size:11.5px;font-family:inherit;cursor:pointer;padding:0 2px;text-decoration:underline;text-underline-offset:2px}
 .pick-reset:hover{color:var(--fg)}
-.pick-all{background:none;border:0;color:var(--dim);font-size:11.5px;font-family:inherit;cursor:pointer;padding:0 2px;text-decoration:underline}
+.pick-all{background:none;border:0;color:var(--dim);font-size:11.5px;font-family:inherit;cursor:pointer;padding:0 2px;text-decoration:underline;text-underline-offset:2px}
 .pick-all:hover{color:var(--fg)}
-.pick-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.pick-btn{display:inline-flex;align-items:center;gap:6px;height:31px;padding:0 10px;border-radius:8px;background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--mut);font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
 .pick-btn:hover{color:var(--fg);border-color:var(--focus-border)}
-.pick-btn:focus-visible,.pick-reset:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
-.pick-box{width:13px;height:13px;border-radius:3px;border:1.5px solid var(--dim);display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:10px;line-height:1}
+.pick-box{width:13px;height:13px;border-radius:4px;border:1.5px solid var(--dim);display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:10px;line-height:1}
 .pick-btn[aria-pressed="true"]{background:rgba(245,197,24,.14);border-color:var(--amber);color:var(--amber-fg)}
 .pickcell{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .st-link{background:none;border:0;padding:0;font:inherit;font-size:12.5px;font-weight:600;color:var(--amber-fg);text-decoration:none;border-bottom:1px solid currentColor;white-space:nowrap;cursor:pointer}
 .st-link:hover{color:var(--fg)}
 .pick-btn[aria-pressed="true"] .pick-box{background:var(--amber);border-color:var(--amber);color:#111}
 .pick-btn[aria-pressed="true"] .pick-box::after{content:"✓";font-weight:900}
-#cand-rows tr.is-picked{background:rgba(245,197,24,.04)}
-.cand-notes{margin-top:10px;display:flex;flex-direction:column;gap:6px}
-.cand-notes-lead{font-size:13px;color:var(--mut);line-height:1.5}
+#cand-rows tr.is-picked{background:rgba(245,197,24,.05);box-shadow:inset 3px 0 0 var(--amber)}
+.cand-notes{margin-top:12px;display:flex;flex-direction:column;gap:7px}
+.cand-notes-lead{font-size:13px;color:var(--mut);line-height:1.55}
 .exp-note{font-size:12.5px;color:var(--mut)}
 .exp-note summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--sort-fg);font-weight:600;list-style:none;user-select:none}
 .exp-note summary::-webkit-details-marker{display:none}
 .exp-note summary::after{content:"▾";font-size:10px;color:var(--dim)}
 .exp-note[open] summary::after{content:"▴"}
-.exp-note-body{margin-top:6px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut);line-height:1.55}
-.foot{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);line-height:1.7}
+.exp-note-body{margin-top:7px;padding:11px 13px;background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mut);line-height:1.6}
+.foot{margin-top:32px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);line-height:1.75}
 .foot a{color:var(--mut)}
-.top{font-size:13px}
-.logo{font-size:16px}
-.themebtn{font-size:12.5px}
-h1{font-size:32px}
-.hero p{font-size:15px}
-.guide-stats span{font-size:12px}
-.guide-stats b{font-size:23px}
-.kpi .label{font-size:13.5px}
-.kpi b{font-size:24px}
-.kpi small{font-size:12.5px}
-.bandhead{font-size:13.5px}
-.bandnote{font-size:13.5px}
-.sortnote{font-size:14px}
-.viewbtn{font-size:14px}
-h2{font-size:21px}
-.weights summary{font-size:13.5px}
-.weightbox .weighthead{font-size:12.5px}
-.weightbox .wrow{font-size:13.5px}
-.weightbox p{font-size:12.5px}
-.chipbtn{font-size:13px}
-input,select{font-size:13.5px}
-th{font-size:13px}
-td{font-size:15px}
-.rank-sub{font-size:11.5px}
-.season{font-size:11.5px}
-.mkt-pill{font-size:12px}
-td.muted{font-size:14px}
-.probcell b{font-size:14.5px}
-.chip{font-size:12.5px}
-.pager{font-size:13.5px}
-.pagebtn{font-size:13.5px}
-.empty{font-size:14px}
-.factor{font-size:12.5px}
-.pick-summary{font-size:13px}
-.pick-reset{font-size:12.5px}
-.pick-all{font-size:12.5px}
-.pick-btn{font-size:13px}
-.pick-box{width:14px;height:14px;font-size:11px}
-.cand-notes-lead{font-size:14px}
-.exp-note{font-size:13.5px}
-.exp-note-body{font-size:13.5px}
-.foot{font-size:13px}
-#sec-all th{font-size:14px}
-#sec-all td{font-size:16px}
-#sec-all td.muted{font-size:15px}
-#sec-all .probcell b{font-size:15.5px}
-#sec-all .chip{font-size:13.5px}
-#sec-all .chipbtn{font-size:14px}
-#sec-all input,#sec-all select{font-size:14px}
-#sec-all .pager{font-size:14px}
-#sec-all .pagebtn{font-size:14px;min-width:34px;height:34px}
-#sec-cand th{font-size:14px}
-#sec-cand td{font-size:15.5px}
-#sec-cand td.muted{font-size:14px}
-#sec-cand .probcell b{font-size:15px}
-#sec-cand .sortnote{font-size:15px}
-#sec-cand select,#sec-cand .weights summary{font-size:14px}
-#sec-cand .pick-summary{font-size:14px}
-#sec-cand .pick-reset{font-size:13px}
-#sec-cand .pick-all{font-size:13px}
-#sec-cand .pick-btn{font-size:14px}
-#sec-cand .factor{font-size:13.5px}
-#sec-cand .cand-notes-lead{font-size:14.5px}
 @media (max-width:1180px){
- .layout{grid-template-columns:150px minmax(0,1fr);gap:16px}
- .viewbtn{padding:8px 10px}
+ .layout{grid-template-columns:168px minmax(0,1fr);gap:18px}
+ .viewbtn{padding:9px 10px;font-size:13px}
 }
 @media (max-width:900px){
- .wrap{padding:14px 14px 28px}
- .top{flex-direction:column;align-items:flex-start;gap:6px;font-size:11px}
- .hero{flex-direction:column;align-items:flex-start;gap:12px;margin-top:14px;width:100%;max-width:100%}
+ .wrap{padding:16px 16px 136px}
+ .top{flex-direction:column;align-items:flex-start;gap:10px;font-size:11.5px;padding-bottom:12px}
+ .topright{width:100%;justify-content:space-between;gap:8px}
+ .themebar{flex:none}
+ .hero{flex-direction:column;align-items:flex-start;gap:16px;margin-top:22px;width:100%;max-width:100%}
  .hero > div{width:100%;max-width:100%;min-width:0}
- .guide-stats{width:100%;justify-content:space-between;white-space:normal;flex-wrap:wrap}
+ h1{font-size:26px;letter-spacing:-.6px;max-width:100%}
+ .hero p{font-size:13.5px;max-width:100%}
+ .guide-stats{width:100%;white-space:normal}
+ .guide-stats .stat{flex:1;min-width:0;padding:10px 12px}
+ .guide-stats span{font-size:11px}
+ .guide-stats b{font-size:19px}
  .summary{grid-template-columns:1fr}
- .layout{grid-template-columns:1fr;gap:12px;margin-top:12px}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kpi{padding:12px 14px;min-width:0}
+ .kpi .label{white-space:normal}
+ .kpi:nth-child(3){border-left:0}
+ .kpi:nth-child(n+3){border-top:1px solid var(--line-soft)}
+ .bandsec{border-left:0;border-top:1px solid var(--line);padding:12px 14px}
+ .bandnote .sep-dot{display:none}
+ .effect-strip,.effect-grid{grid-template-columns:1fr}
+ .effect-card.wide{grid-column:auto}
+ .effect-card{padding:16px 17px}
+ .effect-stats{grid-template-columns:1fr}
+ .layout{grid-template-columns:1fr;gap:14px;margin-top:16px}
  .sidenav{position:static;flex-direction:row;gap:2px;padding:0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;overflow-x:auto;max-width:100%}
- .viewbtn{width:auto;border-radius:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:6px 12px}
+ .viewbtn{width:auto;padding:9px 12px;border-radius:8px 8px 0 0;border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;gap:6px}
  .viewbtn:hover{background:none}
  .viewbtn.active{background:none;box-shadow:none;border-bottom-color:var(--fg)}
- .detail-chartbox{height:104px}
- .bandnote .sep-dot{display:none}
- .kpis{grid-template-columns:repeat(2,1fr)}
- .kpi{padding:8px 10px}
- .kpi:nth-child(3){border-left:0}
- .kpi:nth-child(n+3){border-top:1px solid var(--line)}
- h1{font-size:24px;letter-spacing:-0.6px;max-width:100%}
- .hero p{font-size:13.5px;max-width:100%}
- .sec-head{flex-direction:column;align-items:flex-start;gap:8px}
+ .detail-chartbox{height:108px}
+ .picksbar{left:14px;right:14px;bottom:12px;transform:none;max-width:none;white-space:normal;flex-wrap:wrap;gap:8px 10px;padding:11px 12px}
+ .picksbar > span:first-child{flex:1 0 100%}
+ .sec-head{flex-direction:column;align-items:flex-start;gap:9px}
  .tools{width:100%}
  #cand-sort{width:100%;min-width:0}
  .weights{width:100%}
  .weightbox{position:static;width:100%;margin-top:6px;box-shadow:none}
  input{flex:1;min-width:120px}
- .tblwrap{overflow-x:visible}
+ .tblwrap{overflow-x:visible;border:0;border-radius:0;background:none}
  table,thead,tbody,tr,td{display:block;width:100%}
  thead{display:none}
- tbody tr{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+ tbody tr{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+ tbody tr:hover{background:var(--panel)}
  tbody td{border-bottom:0;padding:3px 0}
- #cand-rows tr{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:start}
+ tbody td:first-child,tbody td:last-child{padding-left:0;padding-right:0}
+ #cand-rows tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 12px;align-items:start}
  #cand-rows td:nth-child(1){grid-column:1;grid-row:1;font-size:12px;padding-top:2px}
- #cand-rows td:nth-child(2){grid-column:2;grid-row:1}
+ #cand-rows td:nth-child(2){grid-column:2;grid-row:1;min-width:0}
+ #sec-cand td.title .muted{white-space:normal}
  #cand-rows td:nth-child(7){grid-column:3;grid-row:1;width:auto;justify-self:end;padding-top:0}
- #cand-rows td:nth-child(3){grid-column:1 / -1;grid-row:2;padding-top:6px}
+ #cand-rows td:nth-child(3){grid-column:1 / -1;grid-row:2;padding-top:8px}
  #cand-rows td:nth-child(3) .probcell{justify-content:flex-start}
  #cand-rows td:nth-child(3) .track{flex:1;max-width:none}
  #cand-rows td:nth-child(3) b{min-width:auto}
- #cand-rows td:nth-child(4){grid-column:1 / -1;grid-row:3;padding-top:6px}
- #cand-rows td:nth-child(5){grid-column:1 / -1;grid-row:4;padding-top:4px}
+ #cand-rows td:nth-child(4){grid-column:1 / -1;grid-row:3;padding-top:6px;text-align:left}
+ #rows td:last-child{text-align:left}
+ #cand-rows td:nth-child(5){grid-column:1 / -1;grid-row:4;padding-top:6px}
  #cand-rows td:nth-child(6){grid-column:1 / -1;grid-row:5;padding-top:4px}
  #cand-rows td[data-label]::before{content:attr(data-label);display:block;font-size:11px;font-weight:600;color:var(--dim);margin-bottom:4px}
  #rows tr{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
@@ -2356,11 +2378,16 @@ td.muted{font-size:14px}
  #rows td:nth-child(4)::after{content:"위"}
  #rows td:nth-child(6)::before{content:"조회 "}
  #rows td:nth-child(8){order:4;width:auto;font-size:12px}
- #rows td:nth-child(8)::before{content:"잔류 시 예상 "}
+ #rows td:nth-child(8)::before{content:"남으면 예상 "}
  #rows td:nth-child(7){order:5;flex:0 0 100%;padding-top:4px}
  #rows td:nth-child(7) .probcell{justify-content:flex-start}
  #rows td:nth-child(7) .track{flex:1;max-width:none}
  #rows td:nth-child(7) b{min-width:auto}
+ .detail-panel{width:100vw;padding:24px 20px 96px}
+}
+@media (prefers-reduced-motion:reduce){
+ *{transition:none !important;animation:none !important}
+ .detail-panel{transition:none}
 }
 """
 
@@ -2379,6 +2406,7 @@ const qInput = document.getElementById("q");
 const secCand = document.getElementById("sec-cand");
 const secAll = document.getElementById("sec-all");
 const secWeek = document.getElementById("sec-week");
+const secEffect = document.getElementById("sec-effect");
 const weekPick = document.getElementById("week-pick");
 const weekRows = document.getElementById("week-rows");
 const weekMeta = document.getElementById("week-meta");
@@ -2492,7 +2520,7 @@ function render(){
       <td class="num">${r.countries}개국</td>
       <td class="num">${fmtViews(r.views)}</td>
       <td><div class="probcell"><div class="track"><i class="${cls}" style="width:${(r.prob*100).toFixed(1)}%"></i></div><b>${(r.prob*100).toFixed(1)}%</b></div></td>
-      <td class="num" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 평균 오차 약 1.5위">${fmtRank(r.pred_rank)}</td>
+      <td class="num" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 실제 결과와 평균 1.5위 차이">${fmtRank(r.pred_rank)}</td>
     </tr>`;
   }).join("");
   empty.hidden = list.length > 0;
@@ -2561,6 +2589,7 @@ function setView(v){
   secCand.hidden = !(v === "both" || v === "cand");
   secAll.hidden = !(v === "both" || v === "all");
   secWeek.hidden = v !== "week";
+  secEffect.hidden = v !== "effect";
 }
 function scrollToSection(el){
   if (!el) return;
@@ -2581,7 +2610,14 @@ viewBtns.forEach(b => b.addEventListener("click", () => {
   if (v === "cand") scrollToSection(secCand);
   else if (v === "all") scrollToSection(secAll);
   else if (v === "week") scrollToSection(secWeek);
+  else if (v === "effect") scrollToSection(secEffect);
 }));
+document.querySelectorAll("[data-view-link]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    setView(btn.dataset.viewLink);
+    scrollToSection(secEffect);
+  });
+});
 document.querySelectorAll(".kpi[data-kpi-band]").forEach(btn => {
   btn.addEventListener("click", () => {
     const band = btn.dataset.kpiBand;
@@ -2640,20 +2676,10 @@ if (weights) {
 const APP_URL = "__APP_URL__";
 const API_URL = "https://netflix-top10-api.vercel.app";
 const PICKS_CFG = __PICKS_CFG__;
-const PICK_KEY = "dashboard-picks-__WEEK__";
 const pickCountEl = document.getElementById("pick-count");
 const pickResetEl = document.getElementById("pick-reset");
 const pickAllEl = document.getElementById("pick-all");
-function loadPicks(){
-  try {
-    const raw = localStorage.getItem(PICK_KEY);
-    return raw ? new Set(JSON.parse(raw)) : new Set();
-  } catch(e) { return new Set(); }
-}
-function savePicks(set){
-  try { localStorage.setItem(PICK_KEY, JSON.stringify(Array.from(set))); } catch(e) {}
-}
-const picks = loadPicks();
+const picks = new Set();
 function pickKey(tr){
   return (tr.dataset.title || "") + "\u0000" + (tr.dataset.category || "");
 }
@@ -2725,7 +2751,7 @@ function syncPicks(){
     const btn = tr.querySelector(".pick-btn");
     const txt = tr.querySelector(".pick-txt");
     if (btn) btn.setAttribute("aria-pressed", on ? "true" : "false");
-    if (txt) txt.textContent = on ? "선정됨" : "선택";
+    if (txt) txt.textContent = on ? "선택됨" : "선택";
   });
   if (pickCountEl) pickCountEl.textContent = String(picks.size);
   if (pickResetEl) pickResetEl.hidden = picks.size === 0;
@@ -2736,6 +2762,8 @@ function syncPicks(){
   }
   const bulk = document.getElementById("st-bulk");
   if (bulk) bulk.hidden = picks.size === 0;
+  updatePicksBar();
+  renderEffectPicks();
 }
 function pickedItems(){
   return Array.from(candBody.querySelectorAll("tr[data-id]"))
@@ -2743,23 +2771,67 @@ function pickedItems(){
     .map(tr => ({
       title: tr.dataset.title || "",
       category: tr.dataset.category || "",
+      season: tr.dataset.season || "",
       rank: Number(tr.dataset.rank),
       views: Number(tr.dataset.views),
       countries: Number(tr.dataset.countries),
+      prob: Number(tr.dataset.prob),
     }));
+}
+function renderEffectPicks(){
+  const titleEl = document.getElementById("effect-picks-title");
+  const copyEl = document.getElementById("effect-picks-copy");
+  const statsEl = document.getElementById("effect-picks-stats");
+  const listEl = document.getElementById("effect-picks-list");
+  const effectEl = document.getElementById("effect-picks-effect");
+  const ctaEl = document.getElementById("effect-go-cand");
+  if (!titleEl || !copyEl || !statsEl || !listEl) return;
+  const items = pickedItems();
+  if (ctaEl) ctaEl.textContent = items.length ? "후보 표에서 더 고르기" : "홍보 후보 보기";
+  if (!items.length) {
+    titleEl.textContent = "아직 선택한 작품이 없습니다";
+    copyEl.textContent = "후보 표에서 작품을 선택하면 홍보 없이 남을 기대와 선택한 작품 목록이 여기에 표시됩니다.";
+    statsEl.hidden = true;
+    listEl.innerHTML = "";
+    if (effectEl) effectEl.hidden = true;
+    return;
+  }
+  const expected = items.reduce((s, x) => s + (Number.isFinite(x.prob) ? x.prob : 0), 0);
+  const avg = expected / items.length;
+  const views = items.reduce((s, x) => s + (x.views || 0), 0);
+  const countries = items.reduce((s, x) => s + (x.countries || 0), 0) / items.length;
+  titleEl.textContent = `${items.length}개 선택 · 홍보 없이 남을 기대 ${expected.toFixed(1)}개`;
+  copyEl.innerHTML = `평균 남을 확률 <strong>${(avg * 100).toFixed(1)}%</strong> · 이번 주 조회수 합계 <strong>${fmtViews(views)} 회</strong> · 평균 <strong>${countries.toFixed(1)}개국</strong>.<br>홍보 효과는 이 기대에 더하지 않았습니다.`;
+  statsEl.hidden = false;
+  document.getElementById("effect-count").innerHTML = `${items.length}<small>개</small>`;
+  document.getElementById("effect-expected").innerHTML = `${expected.toFixed(1)}<small>개</small>`;
+  document.getElementById("effect-avg").innerHTML = `${(avg * 100).toFixed(1)}<small>%</small>`;
+  listEl.innerHTML = items.map(x => `<span class="effect-chip"><span>${esc(x.title)}</span><b>${(x.prob * 100).toFixed(1)}%</b></span>`).join("");
+  if (effectEl) effectEl.hidden = false;
+}
+function updatePicksBar(){
+  const bar = document.getElementById("picksbar");
+  if (!bar) return;
+  const items = pickedItems();
+  bar.hidden = items.length === 0;
+  if (!items.length) return;
+  const expected = items.reduce((s, x) => s + (Number.isFinite(x.prob) ? x.prob : 0), 0);
+  document.getElementById("picksbar-count").textContent = items.length;
+  document.getElementById("picksbar-exp").textContent = expected.toFixed(1);
+  document.getElementById("picksbar-avg").textContent = `· 평균 ${(expected / items.length * 100).toFixed(1)}%`;
+}
+function clearPicks(){
+  picks.clear();
+  syncPicks();
+  if (dbOn()) dbClear().catch(e => console.warn(e));
 }
 async function loadSharedPicks(){
   if (!dbOn()) return;
   try {
     const shared = await dbFetchPicks();
     const all = Array.from(candBody.querySelectorAll("tr[data-id]"));
-    if (!shared.size && picks.size) {
-      await Promise.all(all.filter(tr => picks.has(tr.dataset.id)).map(dbAdd));
-      return;
-    }
     picks.clear();
     all.forEach(tr => { if (shared.has(pickKey(tr))) picks.add(tr.dataset.id); });
-    savePicks(picks);
     syncPicks();
   } catch(e) { console.warn(e); }
 }
@@ -2772,17 +2844,11 @@ candBody.addEventListener("click", e => {
   const on = !picks.has(id);
   if (on) picks.add(id);
   else picks.delete(id);
-  savePicks(picks);
   syncPicks();
   syncPick(tr, on);
 });
 if (pickResetEl) {
-  pickResetEl.addEventListener("click", () => {
-    picks.clear();
-    savePicks(picks);
-    syncPicks();
-    if (dbOn()) dbClear().catch(e => console.warn(e));
-  });
+  pickResetEl.addEventListener("click", clearPicks);
 }
 if (pickAllEl) {
   pickAllEl.addEventListener("click", () => {
@@ -2792,7 +2858,6 @@ if (pickAllEl) {
     const clear = picks.size === allIds.length;
     picks.clear();
     if (!clear) allIds.forEach(id => picks.add(id));
-    savePicks(picks);
     syncPicks();
     if (dbOn()) {
       dbClear()
@@ -2801,8 +2866,29 @@ if (pickAllEl) {
     }
   });
 }
+const pickSharedEl = document.getElementById("pick-shared");
+if (pickSharedEl && dbOn()) {
+  pickSharedEl.hidden = false;
+  pickSharedEl.addEventListener("click", loadSharedPicks);
+}
 syncPicks();
-loadSharedPicks();
+
+const picksbarEffect = document.getElementById("picksbar-effect");
+if (picksbarEffect) {
+  picksbarEffect.addEventListener("click", () => {
+    setView("effect");
+    scrollToSection(secEffect);
+  });
+}
+const picksbarClear = document.getElementById("picksbar-clear");
+if (picksbarClear) picksbarClear.addEventListener("click", clearPicks);
+const effectGoCand = document.getElementById("effect-go-cand");
+if (effectGoCand) {
+  effectGoCand.addEventListener("click", () => {
+    setView("cand");
+    scrollToSection(secCand);
+  });
+}
 
 const bulkBtn = document.getElementById("st-bulk");
 if (bulkBtn) {
@@ -2890,24 +2976,24 @@ function openDetail(title, category, trigger, pinned = true, historyRow = null){
   }
   if (row) {
     html += `<div class="detail-stats">`
-      + `<div class="detail-stat"><span>주간 채점 확률</span><b class="${BAND_CLASS[row.band]}">${(row.prob * 100).toFixed(1)}%</b></div>`
+      + `<div class="detail-stat"><span>주간 예측 확률</span><b class="${BAND_CLASS[row.band]}">${(row.prob * 100).toFixed(1)}%</b></div>`
       + `<div class="detail-stat"><span>Top 10 순위</span><b>${row.rank}위</b></div>`
-      + `<div class="detail-stat"><span>Top 10 국가</span><b>${row.countries}개국</b></div>`
+      + `<div class="detail-stat"><span>Top 10에 든 국가</span><b>${row.countries}개국</b></div>`
       + `</div>`
       + `<div class="detail-meta"><span class="chip ${BAND_CLASS[row.band]}">${BAND_LABEL[row.band]}</span>`
       + (week ? `<span class="detail-person">${esc(week)} 주</span>` : "")
       + `<span class="detail-person">${esc(row.cat_label || row.cat || row.category)}</span>`
       + `<span class="detail-person">조회수 ${fmtViews(row.views)}</span></div>`;
     if (row.pred_rank != null) {
-      html += `<div class="detail-block"><h3>잔류 시 예상 순위</h3>`
-        + `<div class="detail-v1row"><b>${fmtRank(row.pred_rank)}</b><span>다음 주 · 참고</span></div>`
-        + `<p class="detail-empty">다음 주에도 Top 10에 남았을 때의 예상 순위입니다.</p>`
-        + `<p class="detail-empty">이탈 가능성은 위 주간 채점 확률을 보세요.</p>`
-        + `<p class="detail-empty">검증 2026 평균 오차는 약 1.5위입니다.</p></div>`;
+      html += `<div class="detail-block"><h3>남으면 예상 순위</h3>`
+        + `<div class="detail-v1row"><b>${fmtRank(row.pred_rank)}</b></div>`
+        + `<p class="detail-empty">다음 주에도 남았을 때의 예상 순위입니다. 실제 결과와는 평균 1.5위 차이가 납니다.</p></div>`;
     }
+    html += `<div class="detail-block"><h3>홍보하면</h3>`
+      + `<p class="detail-empty">이 확률은 홍보하지 않았을 때 남을 확률입니다. 홍보 때문에 생긴 효과는 아니며, 홍보 효과는 12주 비교 실험 전이라 아직 확인되지 않았습니다.</p></div>`;
     html += `<div class="detail-block"><h3 id="detail-chart-title">최근 12주 남을 확률</h3>`
       + `<div class="detail-chartbox" id="detail-chart" role="img" aria-label="최근 12주 남을 확률"></div></div>`;
-    html += `<div class="detail-block" id="detail-v1"><h3>v1 로지스틱 계산</h3><p class="detail-empty">계산 중…</p></div>`;
+    html += `<div class="detail-block" id="detail-v1"><h3>v1 예전 모델 계산</h3><p class="detail-empty">계산 중…</p></div>`;
   }
   if (d) {
     html += `<div class="detail-block"><h3>출연</h3><div class="detail-people">${personChips(d.cast, 2)}</div></div>`;
@@ -2915,7 +3001,7 @@ function openDetail(title, category, trigger, pinned = true, historyRow = null){
     html += `<div class="detail-block"><h3>줄거리</h3><div class="detail-overview">${overviewHtml(d.overview)}</div></div>`;
     html += `<div class="detail-src">출처: TMDB · <a href="${escA(d.tmdb_url)}" target="_blank" rel="noopener">상세 페이지</a></div>`;
   } else {
-    html += `<div class="detail-block"><p class="detail-empty">출연진·줄거리 정보가 아직 없습니다. TMDB_API_KEY를 넣고 다시 생성하면 채워집니다.</p></div>`;
+    html += `<div class="detail-block"><p class="detail-empty">출연진과 줄거리 정보가 아직 없습니다.</p></div>`;
   }
   detailBody.innerHTML = html;
   detailPanel.dataset.key = title + "||" + category;
@@ -2938,7 +3024,7 @@ function showPanel(trigger, pinned){
 const v1Cache = new Map();
 function bandInfo(prob){
   if (prob < 0.3) return {label: "위험", cls: "risk"};
-  if (prob < 0.7) return {label: "경계", cls: "edge"};
+  if (prob < 0.7) return {label: "후보", cls: "edge"};
   return {label: "안정", cls: "stable"};
 }
 function v1Key(row){
@@ -2959,18 +3045,18 @@ async function fetchV1(row, key){
       v1Cache.set(ck, result);
     } catch (e) {
       if (detailPanel.dataset.key === key) {
-        box.innerHTML = '<h3>v1 로지스틱 계산</h3><p class="detail-empty">서버에 연결하지 못해 계산할 수 없습니다.</p>';
+        box.innerHTML = '<h3>v1 예전 모델 계산</h3><p class="detail-empty">서버에 연결하지 못해 계산하지 못했습니다.</p>';
       }
       return;
     }
   }
   if (detailPanel.dataset.key !== key) return;
   const b = bandInfo(result.prob);
-  box.innerHTML = `<h3>v1 로지스틱 계산</h3><div class="detail-v1row"><b class="${b.cls}">${(result.prob * 100).toFixed(1)}%</b><span>${b.label} · 서버 API</span></div><p class="detail-empty">전주 이력 없이 계산하는 v1 기준입니다.</p><p class="detail-empty">위 주간 채점(v3) 확률과 다를 수 있습니다.</p>`;
+  box.innerHTML = `<h3>v1 예전 모델 계산</h3><div class="detail-v1row"><b class="${b.cls}">${(result.prob * 100).toFixed(1)}%</b><span>${b.label}</span></div><p class="detail-empty">지난주 기록 없이 계산한 v1 값입니다. 위의 주간 예측(v3)과 다를 수 있습니다.</p>`;
 }
 async function openBatch(items, trigger){
   detailPanel.dataset.key = "batch";
-  detailBody.innerHTML = `<div class="detail-kicker">v1 로지스틱 · 서버 계산</div><h2 class="detail-title" id="detail-title">선정 ${items.length}개 확률</h2><div class="detail-sub">대시보드에서 선정한 작품을 API로 다시 계산했습니다.</div><div class="batch-list" id="batch-list"><p class="detail-empty">계산 중…</p></div>`;
+  detailBody.innerHTML = `<div class="detail-kicker">v1 예전 모델</div><h2 class="detail-title" id="detail-title">선택한 ${items.length}개 확률</h2><div class="batch-list" id="batch-list"><p class="detail-empty">계산 중…</p></div>`;
   showPanel(trigger, true);
   try {
     const res = await fetch(API_URL + "/api/predict", {
@@ -2988,7 +3074,7 @@ async function openBatch(items, trigger){
     }).join("");
   } catch (e) {
     const list = document.getElementById("batch-list");
-    if (list) list.innerHTML = '<p class="detail-empty">서버에 연결하지 못해 계산할 수 없습니다.</p>';
+    if (list) list.innerHTML = '<p class="detail-empty">서버에 연결하지 못해 계산하지 못했습니다.</p>';
   }
 }
 function closeDetail(){
@@ -3078,7 +3164,8 @@ document.addEventListener("pointerout", e => {
 detailPanel.addEventListener("pointerenter", () => { clearTimeout(hoverCloseTimer); });
 detailPanel.addEventListener("pointerleave", scheduleHoverClose);
 
-setView("both");
+const initialView = (location.hash || "").replace("#", "");
+setView(["cand", "all", "week", "effect"].includes(initialView) ? initialView : "both");
 render();
 renderWeek();
 """
@@ -3143,6 +3230,50 @@ def calibration_stats() -> dict[str, float]:
         if total:
             stats["accuracy"] = correct / total
     return stats
+
+
+def retention_effect() -> dict[str, float | int | str]:
+    """잔류한 작품이 다음 주에 남긴 노출 규모를 과거 라벨 데이터로 계산한다."""
+    path = PROCESSED / "top10_global_labeled.csv"
+    if not path.exists():
+        return {}
+    df = pd.read_csv(path, encoding="utf-8-sig")
+    need = {"week", "category", "key", "stay", "weekly_views",
+            "weekly_hours_viewed", "n_countries", "weekly_rank"}
+    if not need <= set(df.columns):
+        return {}
+    df["week"] = pd.to_datetime(df["week"], errors="coerce")
+    nxt = df[["week", "category", "key", "weekly_views", "weekly_hours_viewed",
+              "n_countries", "weekly_rank"]].copy()
+    nxt["week"] = nxt["week"] - pd.Timedelta(days=7)
+    merged = df.merge(nxt, on=["week", "category", "key"], how="inner",
+                      suffixes=("", "_next"))
+    stayed = merged[merged["stay"] == 1]
+    if stayed.empty:
+        return {}
+    return {
+        "n": int(len(stayed)),
+        "views_m": float(stayed["weekly_views_next"].mean()) / 1_000_000,
+        "hours_m": float(stayed["weekly_hours_viewed_next"].mean()) / 1_000_000,
+        "countries": float(stayed["n_countries_next"].mean()),
+        "rank": float(stayed["weekly_rank_next"].mean()),
+        "start": df["week"].min().strftime("%Y-%m"),
+        "end": df["week"].max().strftime("%Y-%m"),
+    }
+
+
+def pilot_effect() -> dict[str, float | str]:
+    """모의 리허설 결과(8주)를 읽는다. 실제 프로모션 인과 효과가 아니다."""
+    path = REPORTS / "pilot_futility_8week_2026-11-29.json"
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    keys = {"lift_pp": float, "ci_low_pp": float, "ci_high_pp": float,
+            "n": int, "decision": str}
+    return {k: conv(data[k]) for k, conv in keys.items() if k in data}
 
 
 def marketing_priority(edge: pd.DataFrame) -> pd.Series:
@@ -3340,7 +3471,7 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None,
             f'data-rank="{int(r["weekly_rank"])}" data-views="{float(r["weekly_views"]):.0f}" '
             f'data-countries="{int(r["n_countries"])}">'
             f'<td class="num"><div class="rankcell"><span class="rank-cur">{priority:02d}</span>'
-            f'<span class="rank-sub" hidden>기본 #{priority:02d}</span></div></td>'
+            f'<span class="rank-sub" hidden>기본 {priority}번</span></div></td>'
             f'<td><div class="titlewrap">{poster_html}<div class="titlebody">'
             f'<button type="button" class="title detail-btn" title="출연진·줄거리 보기" '
             f'data-detail-title="{html.escape(title)}" '
@@ -3351,8 +3482,8 @@ def candidate_rows(edge: pd.DataFrame, shap: pd.DataFrame | None,
             f'{int(r["n_countries"])}개국 · {fmt_man(float(r["weekly_views"]))}</div></div></div></td>'
             f'<td><div class="probcell"><div class="track"><i class="edge" '
             f'style="width:{r["prob"] * 100:.1f}%"></i></div><b>{fmt_prob(float(r["prob"]))}</b></div></td>'
-            f'<td class="num" data-label="잔류 시 예상 순위" '
-            f'title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 평균 오차 약 1.5위">{fmt_rank(r.get("pred_rank"))}</td>'
+            f'<td class="num" data-label="남으면 예상 순위" '
+            f'title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 실제 결과와 평균 1.5위 차이">{fmt_rank(r.get("pred_rank"))}</td>'
             f'<td data-label="확률 올린 이유"><div class="factors">{ups}</div></td>'
             f'<td data-label="확률 내린 이유"><div class="factors">{downs}</div></td>'
             f'<td style="text-align:right"><div class="pickcell">'
@@ -3446,42 +3577,145 @@ def build(week: str, out: Path | None = None) -> Path:
 
     guide_stats = ""
     if "accuracy" in stats:
-        guide_stats += f'\n      <div class="stat"><b>{stats["accuracy"]:.1%}</b><span title="전체 작품이 다음 주에 남을지 떠날지를 맞힌 비율">2026년 검증 정확도</span></div>'
+        guide_stats += f'\n      <div class="stat"><span title="2026년 실제 결과와 비교해, 남음/떠남을 맞힌 비율입니다">2026년 예측 적중률</span><b>{stats["accuracy"]:.1%}</b></div>'
     if "auc" in stats:
-        guide_stats += f'\n      <div class="stat"><b>{stats["auc"]:.4f}</b><span title="AUC라고도 하며, 1에 가까울수록 남음/떠남을 잘 구분합니다">예측 구분력(AUC)</span></div>'
+        guide_stats += f'\n      <div class="stat"><span title="AUC라고도 합니다. 1에 가까울수록 남는 작품과 떠나는 작품을 잘 구분합니다">남음/떠남 구분력</span><b>{stats["auc"]:.4f}</b></div>'
     if guide_stats:
         guide_stats = f'\n    <div class="guide-stats">{guide_stats}\n    </div>'
 
-    if "edge_stay" in stats:
-        edge_note = (f'<span class="sep-dot" aria-hidden="true">|</span>\n'
-                     f'        <span>2026년 검증에서 후보가 실제로 남은 비율 {stats["edge_stay"]:.1%}</span>')
+    ret = retention_effect()
+    pilot = pilot_effect()
+
+    if ret:
+        ret_period = f"{ret['start']} ~ {ret['end']}"
+        effect_strip = f"""
+  <div class="effect-strip">
+    <button type="button" class="effect-strip-card" data-view-link="effect">
+      <span>남으면</span>
+      <b>다음 주 평균 {ret['views_m']*100:.0f}만 회 · {ret['countries']:.1f}개국</b>
+      <small>Top 10에 한 주 더 남습니다</small>
+    </button>
+    <button type="button" class="effect-strip-card" data-view-link="effect">
+      <span>홍보하면</span>
+      <b>효과는 아직 확인 전</b>
+      <small>가상 {pilot['lift_pp']:+.2f}%포인트, 오차 범위 {pilot['ci_low_pp']:+.2f}~{pilot['ci_high_pp']:+.2f}%포인트</small>
+    </button>
+  </div>""" if pilot else f"""
+  <div class="effect-strip">
+    <button type="button" class="effect-strip-card" data-view-link="effect">
+      <span>남으면</span>
+      <b>다음 주 평균 {ret['views_m']*100:.0f}만 회 · {ret['countries']:.1f}개국</b>
+      <small>Top 10에 한 주 더 남습니다</small>
+    </button>
+    <button type="button" class="effect-strip-card" data-view-link="effect">
+      <span>홍보하면</span>
+      <b>효과는 아직 확인 전</b>
+      <small>12주 비교 실험으로 확인합니다</small>
+    </button>
+  </div>"""
+        retention_card = f"""
+      <div class="effect-card">
+        <div class="effect-kicker">남았을 때</div>
+        <div class="effect-title">남으면 Top 10에 한 주 더 남습니다</div>
+        <p class="effect-copy">2023~2026년에 다음 주에도 Top 10에 남은 사례는 <strong>{ret['n']:,}건</strong>입니다.</p>
+        <div class="effect-stats">
+          <div class="effect-stat"><span>다음 주 평균 조회수</span><b>{ret['views_m']*100:.0f}<small>만 회</small></b></div>
+          <div class="effect-stat"><span>다음 주 평균 국가 수</span><b>{ret['countries']:.1f}<small>개국</small></b></div>
+          <div class="effect-stat"><span>다음 주 평균 순위</span><b>{ret['rank']:.1f}<small>위</small></b></div>
+        </div>
+        <p class="effect-copy">떠나면 다음 주에는 Top 10에 없습니다. Top 10 밖에서 본 횟수는 원본 데이터에 없어 알 수 없습니다.</p>
+      </div>"""
+        effect_source = f"기간: {ret_period}.<br>다음 주 조회수는 같은 작품의 다음 주 기록에서 계산했습니다."
     else:
-        edge_note = ""
+        effect_strip = ""
+        retention_card = """
+      <div class="effect-card">
+        <div class="effect-kicker">남았을 때</div>
+        <div class="effect-title">남으면 Top 10에 한 주 더 남습니다</div>
+        <p class="effect-copy">과거 결과 데이터를 불러오지 못해 평균 수치를 표시하지 않습니다.</p>
+      </div>"""
+        effect_source = "과거 결과 데이터가 있으면 평균 수치를 계산합니다."
+
+    if pilot:
+        pilot_card = f"""
+      <div class="effect-card">
+        <div class="effect-kicker">홍보 효과</div>
+        <div class="effect-title">아직 확인되지 않았습니다</div>
+        <span class="effect-badge">12주 비교 실험 예정</span>
+        <p class="effect-copy">이 대시보드의 확률은 홍보하지 않았을 때 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다.</p>
+        <div class="effect-pilot">
+          <div><b>가상 연습 8주</b> · {pilot['n']:,}건 · 판단: {pilot['decision']}(연습)</div>
+          <div>홍보 효과 차이 <b>{pilot['lift_pp']:+.2f}%포인트</b> · 오차 범위(95%) <b>{pilot['ci_low_pp']:+.2f}~{pilot['ci_high_pp']:+.2f}%포인트</b></div>
+          <div>오차 범위에 0이 들어 있어 효과가 있다고 말할 수 없습니다.</div>
+        </div>
+        <p class="effect-copy">12주 비교 실험에서 홍보 효과가 +5%포인트 이상이고, 오차 범위(95%)의 아래끝이 0보다 크면 효과가 있다고 판단합니다.</p>
+      </div>"""
+    else:
+        pilot_card = """
+      <div class="effect-card">
+        <div class="effect-kicker">홍보 효과</div>
+        <div class="effect-title">아직 확인되지 않았습니다</div>
+        <span class="effect-badge">12주 비교 실험 예정</span>
+        <p class="effect-copy">이 대시보드의 확률은 홍보하지 않았을 때 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다.</p>
+        <p class="effect-copy">12주 비교 실험에서 홍보 효과가 +5%포인트 이상이고, 오차 범위(95%)의 아래끝이 0보다 크면 효과가 있다고 판단합니다.</p>
+      </div>"""
+
+    effect_section = f"""
+  <section id="sec-effect" hidden>
+    <div class="sec-head">
+      <h2>홍보 효과, 지금 말할 수 있는 것</h2>
+    </div>
+    <div class="effect-grid">{retention_card}{pilot_card}
+      <div class="effect-card wide">
+        <div class="effect-title" id="effect-picks-title">아직 선택한 작품이 없습니다</div>
+        <p class="effect-copy" id="effect-picks-copy">후보 표에서 작품을 선택하면 홍보 없이 남을 기대와 선택한 작품 목록이 여기에 표시됩니다.</p>
+        <div class="effect-stats" id="effect-picks-stats" hidden>
+          <div class="effect-stat"><span>선택한 작품</span><b id="effect-count">0<small>개</small></b></div>
+          <div class="effect-stat"><span>홍보 없이 남을 기대</span><b id="effect-expected">0.0<small>개</small></b></div>
+          <div class="effect-stat"><span>평균 남을 확률</span><b id="effect-avg">0.0<small>%</small></b></div>
+        </div>
+        <div class="effect-list" id="effect-picks-list"></div>
+        <p class="effect-copy" id="effect-picks-effect" hidden>홍보로 남는 작품이 늘면 이 가운데 일부가 더 남을 수 있습니다. 다만 얼마나 늘지는 12주 비교 실험 전이라 알 수 없습니다.</p>
+        <button type="button" class="effect-cta" id="effect-go-cand">홍보 후보 보기</button>
+      </div>
+    </div>
+    <p class="effect-source">{effect_source}</p>
+  </section>"""
+
+    picksbar = """
+<div class="picksbar" id="picksbar" hidden aria-live="polite">
+  <span><b id="picksbar-count">0</b>개 선택 · 홍보 없이 남을 기대 <b id="picksbar-exp">0.0</b>개 <span id="picksbar-avg">· 평균 0.0%</span></span>
+  <button type="button" class="primary" id="picksbar-effect">효과 보기</button>
+  <button type="button" id="picksbar-clear">초기화</button>
+</div>"""
 
     if shap is None:
         factor_lead = "이번 주는 확률을 올리거나 내린 이유 데이터가 없어 표시하지 않습니다."
     else:
-        factor_lead = "이유는 확률을 조정하기 전 모델이 계산한 값 기준으로, 가장 크게 올린/내린 이유 2개입니다."
+        factor_lead = "확률을 실제 결과에 맞추기 전 모델 기준 · 가장 크게 올린/내린 이유 2개씩."
 
     cand_notes = f"""
     <div class="cand-notes">
       <div class="cand-notes-lead">{factor_lead}</div>
       <details class="exp-note">
-        <summary>실험 기준 및 운영 안내 보기</summary>
+        <summary>실험 방법과 기준 보기</summary>
         <div class="exp-note-body">
-          <div>• 실험 방법: 홈 화면 1자리 + 국가별 앱 알림 1회 (비교군: 기존 운영, 전 세계 SNS 미사용)</div>
-          <div>• 제외 범위: 홍보 강도나 국가별 SNS 채널을 나누는 것은 이번 실험 계획에 없습니다.</div>
-          <div>• 검증 일정: 홍보 효과와 '한 작품을 더 남게 할 때 드는 비용'은 12주 실험으로 확인할 예정입니다(현재는 가상 연습).</div>
+          <div>• 홍보 방법: 홈 화면 첫 자리와 국가별 앱 알림 1회를 홍보합니다.<br>비교 집단에는 홍보하지 않습니다(전 세계 SNS도 쓰지 않음).</div>
+          <div>• 홍보 세기: 이번 실험에서는 홍보 세기나 국가별 SNS 채널을 나누지 않습니다.</div>
+          <div>• 확인 일정: 홍보 효과와 ‘한 작품을 더 남게 할 때 드는 비용’은 12주 비교 실험에서 확인합니다.<br>지금은 가상 연습 결과만 있습니다.</div>
         </div>
       </details>
     </div>"""
 
     if edge_count:
         candidate_section = f"""
-    <div class="sortnote" id="cand-sort-note">기본 우선순위는 남을 확률 50%에 가까운 순입니다. “홍보 검토 순위”는 순위·조회수·국가 수·50% 근접도를 가중 합산합니다. “잔류 시 순위”는 다음 주에도 남았을 때의 예상 순위이고, 검증 2026 평균 오차는 약 1.5위입니다. ‘≈’는 예상값 표시입니다.</div>
+    <ul class="sortnote" id="cand-sort-note">
+      <li>기본 순서는 ‘남을 확률’이 50%에 가까운 작품부터입니다.</li>
+      <li>‘홍보 검토 점수’와 ‘남으면 예상 순위’는 정렬 메뉴에서 고를 수 있습니다.</li>
+    </ul>
     <div class="tblwrap">
       <table>
-        <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 검증 2026 평균 오차 약 1.5위">잔류 시 순위</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선정</th></tr></thead>
+        <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 실제 결과와 평균 1.5위 차이">남으면 예상 순위</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선택</th></tr></thead>
         <tbody id="cand-rows">
 {candidate_rows(edge, shap, posters, poster_full)}        </tbody>
       </table>
@@ -3490,11 +3724,14 @@ def build(week: str, out: Path | None = None) -> Path:
         candidate_section = f"""
     <div class="tblwrap">
       <table>
-        <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 검증 2026 평균 오차 약 1.5위">잔류 시 순위</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선정</th></tr></thead>
+        <thead><tr><th>순번</th><th>작품</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 실제 결과와 평균 1.5위 차이">남으면 예상 순위</th><th>확률 올린 이유</th><th>확률 내린 이유</th><th style="text-align:right">선택</th></tr></thead>
         <tbody id="cand-rows"></tbody>
       </table>
     </div>
-    <div class="empty">이번 주는 후보(남을 확률 30~70%) 작품이 없습니다.</div>{cand_notes}"""
+    <div class="empty">이번 주는 남을 확률 30~70%인 후보 작품이 없습니다.</div>{cand_notes}"""
+
+    retention_json = json.dumps(ret, ensure_ascii=False).replace("</", "<\\/")
+    pilot_json = json.dumps(pilot, ensure_ascii=False).replace("</", "<\\/")
 
     doc = (
         "<!DOCTYPE html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n"
@@ -3517,7 +3754,7 @@ def build(week: str, out: Path | None = None) -> Path:
   <div class="hero">
     <div>
       <h1>이번 주, 홍보는 어디에 먼저 쓸까</h1>
-      <p>매주 새 Top 10 기준({week})으로 다음 주 잔류 확률을 계산해, 월요일 홍보 후보 {edge_count}개(30~70%)를 먼저 추렸습니다.</p>
+      <p>{week} 주 Top 10에서 남을 확률이 30~70%인 홍보 후보 {edge_count}개를 먼저 봅니다.</p>
     </div>{guide_stats}
   </div>
 
@@ -3530,52 +3767,52 @@ def build(week: str, out: Path | None = None) -> Path:
     </div>
 
     <div class="bandsec">
-      <div class="bandhead"><span>이번 주 상태별 비율 · 남을 확률 기준</span><span>{total}작품 기준</span></div>
+      <div class="bandhead"><span>이번 주 상태별 비율 (남을 확률 기준)</span></div>
       <div class="bandbar" role="img" aria-label="위험 {counts["위험"]}, 후보 {counts["경계"]}, 안정 {counts["안정"]}">
         <i class="risk" style="width:{width_share(counts["위험"], total)}%"></i>
         <i class="edge" style="width:{width_share(counts["경계"], total)}%"></i>
         <i class="stable" style="width:{width_share(counts["안정"], total)}%"></i>
       </div>
       <div class="bandnote">
-        <span><i class="dot risk" aria-hidden="true"></i>위험 {counts["위험"]} · <i class="dot edge" aria-hidden="true"></i>후보 {counts["경계"]} · <i class="dot stable" aria-hidden="true"></i>안정 {counts["안정"]}</span>
-        {edge_note}
+        <span><i class="dot risk" aria-hidden="true"></i>위험 · <i class="dot edge" aria-hidden="true"></i>후보 · <i class="dot stable" aria-hidden="true"></i>안정</span>
       </div>
     </div>
-  </div>
+  </div>{effect_strip}
 
   <div class="layout">
   <nav class="sidenav" role="tablist" aria-orientation="vertical" aria-label="섹션 보기">
-    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-cand" data-view="cand">홍보 후보 {edge_count}</button>
-    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-all" data-view="all">전체 {total}작품</button>
-    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-week" data-view="week">주간 채점 {len(history)}주</button>
+    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-cand" data-view="cand"><span>홍보 후보</span><span class="navcount">{edge_count}</span></button>
+    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-all" data-view="all"><span>전체 작품</span><span class="navcount">{total}</span></button>
+    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-week" data-view="week"><span>주별 예측</span><span class="navcount">{len(history)}주</span></button>
+    <button class="viewbtn" role="tab" aria-selected="false" aria-controls="sec-effect" data-view="effect"><span>홍보 효과</span></button>
   </nav>
   <div class="panel">
 
   <section id="sec-cand">
     <div class="sec-head">
-      <h2>홍보 후보 {edge_count}개, 확률과 이유</h2>
+      <h2>홍보 후보, 확률과 이유</h2>
       <div class="tools">
-        <span class="pick-summary" id="pick-summary">선정 <b id="pick-count">0</b> / {edge_count} <button type="button" class="pick-all" id="pick-all">전체 선택</button> <button type="button" class="pick-reset" id="pick-reset" hidden>초기화</button> <button type="button" class="st-link" id="st-bulk" hidden title="선정 작품을 한 번에 계산">일괄 계산</button></span>
+        <span class="pick-summary" id="pick-summary">선택 <b id="pick-count">0</b> / {edge_count} <button type="button" class="pick-all" id="pick-all">전체 선택</button> <button type="button" class="pick-all" id="pick-shared" hidden title="저장된 공유 선택을 불러옵니다">공유 선택</button> <button type="button" class="pick-reset" id="pick-reset" hidden>초기화</button> <button type="button" class="st-link" id="st-bulk" hidden title="선택한 작품을 한 번에 계산">한꺼번에 계산</button></span>
         <select id="cand-sort" aria-label="홍보 후보 정렬">
-          <option value="ab-asc">기본 우선순위 (50% 근접 순)</option>
-          <option value="mkt-desc">홍보 검토 순위</option>
+          <option value="ab-asc">기본 순서 (50%에 가까운 순)</option>
+          <option value="mkt-desc">홍보 검토 점수 순</option>
           <option value="prob-desc">남을 확률 높은 순</option>
           <option value="prob-asc">남을 확률 낮은 순</option>
-          <option value="pred-asc">잔류 시 순위 높은 순</option>
-          <option value="pred-desc">잔류 시 순위 낮은 순</option>
+          <option value="pred-asc">남으면 예상 순위 높은 순</option>
+          <option value="pred-desc">남으면 예상 순위 낮은 순</option>
           <option value="rank-asc">Top 10 순위 높은 순</option>
           <option value="views-desc">이번 주 조회수 많은 순</option>
-          <option value="countries-desc">Top 10 국가 많은 순</option>
+          <option value="countries-desc">Top 10에 든 국가 많은 순</option>
         </select>
         <details class="weights">
-          <summary title="홍보 검토 순위 가중치">가중치</summary>
+          <summary title="홍보 검토 점수 비중">점수 비중</summary>
           <div class="weightbox">
-            <div class="weighthead">홍보 검토 순위 구성</div>
+            <div class="weighthead">홍보 검토 점수 구성</div>
             <div class="wrow"><span>Top 10 순위</span><b>30%</b></div>
             <div class="wrow"><span>이번 주 조회수</span><b>30%</b></div>
-            <div class="wrow"><span>Top 10 국가 수</span><b>25%</b></div>
-            <div class="wrow"><span>50% 근접도</span><b>15%</b></div>
-            <p>각 항목은 후보 {edge_count}개 안 상대 순위 기준입니다.</p>
+            <div class="wrow"><span>Top 10에 든 국가 수</span><b>25%</b></div>
+            <div class="wrow"><span>50%에 가까운 정도</span><b>15%</b></div>
+            <p>각 항목은 후보 {edge_count}개 안에서 매긴 순위입니다.<br>점수가 높을수록 먼저 검토합니다.</p>
           </div>
         </details>
       </div>
@@ -3597,14 +3834,14 @@ def build(week: str, out: Path | None = None) -> Path:
           <option value="default">종류·순위</option>
           <option value="prob-asc">확률 낮은 순</option>
           <option value="prob-desc">확률 높은 순</option>
-          <option value="pred-asc">잔류 시 순위 높은 순</option>
-          <option value="pred-desc">잔류 시 순위 낮은 순</option>
+          <option value="pred-asc">남으면 예상 순위 높은 순</option>
+          <option value="pred-desc">남으면 예상 순위 낮은 순</option>
         </select>
       </div>
     </div>
     <div class="tblwrap">
       <table>
-        <thead><tr><th>상태</th><th>작품</th><th>종류</th><th>순위</th><th>국가</th><th>이번 주 조회수</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 검증 2026 평균 오차 약 1.5위">잔류 시 순위</th></tr></thead>
+        <thead><tr><th>상태</th><th>작품</th><th>종류</th><th>순위</th><th>국가</th><th>이번 주 조회수</th><th style="text-align:right">남을 확률</th><th style="text-align:right" title="다음 주에도 Top 10에 남았을 때의 예상 순위 · 실제 결과와 평균 1.5위 차이">남으면 예상 순위</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -3614,7 +3851,7 @@ def build(week: str, out: Path | None = None) -> Path:
 
   <section id="sec-week" hidden>
     <div class="sec-head">
-      <h2>주간 채점</h2>
+      <h2>주별 예측</h2>
       <div class="tools">
         <select id="week-pick" aria-label="주차 선택">
 {week_options}
@@ -3630,13 +3867,15 @@ def build(week: str, out: Path | None = None) -> Path:
     </div>
   </section>
 
+{effect_section}
   </div>
   </div>
+{picksbar}
 
   <div class="foot">
-    데이터: Netflix Tudum Top 10 · {week} 주 {total}작품 · 모델 {model_label}<br>
-    포스터: Netflix · TMDB<br>
-    확률은 홍보를 하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다. 예상 순위는 다음 주에도 남았을 때(잔류 시) 기준이고 평균 오차는 약 1.5위입니다. 기본 정렬은 우선순위(남을 확률 50%에 가까운 순)이고, “홍보 검토 순위”는 보조 정렬입니다. 작품명을 누르면 출연진·줄거리 상세가 열립니다.
+    데이터: Netflix Tudum Top 10 · 포스터: Netflix · TMDB<br>
+    확률은 홍보하지 않았을 때 다음 주에도 Top 10에 남을 확률입니다. 홍보 때문에 생긴 효과는 아닙니다.<br>
+    예상 순위는 남았을 때 기준이며, 실제 결과와 평균 1.5위 차이가 납니다. 작품명을 누르면 출연진과 줄거리를 볼 수 있습니다.
   </div>
 </div>
 <div class="detail-backdrop" id="detail-backdrop" hidden></div>
@@ -3648,7 +3887,7 @@ def build(week: str, out: Path | None = None) -> Path:
   <img id="lightbox-img" alt="">
 </div>
 """
-        "<script>\nconst ROWS = " + rows_json(scores, posters, poster_full) + ";\nconst HISTORY = " + history_json + ";\nconst DETAILS = " + details_json + ";\n" + JS.replace("__WEEK__", week).replace("__APP_URL__", APP_URL).replace("__PICKS_CFG__", picks_json) + "</script>\n</body>\n</html>\n"
+        "<script>\nconst ROWS = " + rows_json(scores, posters, poster_full) + ";\nconst HISTORY = " + history_json + ";\nconst DETAILS = " + details_json + ";\nconst RETENTION = " + retention_json + ";\nconst PILOT = " + pilot_json + ";\n" + JS.replace("__WEEK__", week).replace("__APP_URL__", APP_URL).replace("__PICKS_CFG__", picks_json) + "</script>\n</body>\n</html>\n"
     )
 
     out = out or (REPORTS / f"dashboard_{week}.html")
@@ -3709,7 +3948,34 @@ CSS = """
   pre { background: #f6f8fa; padding: 12px; border-radius: 6px; overflow-x: auto; }
   blockquote { border-left: 4px solid #d0d7de; margin: 0; padding-left: 14px; color: #57606a; }
   hr { border: 0; border-top: 1px solid #d8dee4; margin: 28px 0; }
+  .nowrap { white-space: nowrap; }
+  @media print {
+    @page {
+      size: A4; margin: 14mm 12mm 15mm;
+      @bottom-left {
+        content: "NETFLIX TOP 10 · REPORT"; color: #6b7078; font-size: 7pt;
+        letter-spacing: .12em; font-family: "Malgun Gothic", "Segoe UI", sans-serif;
+      }
+      @bottom-right {
+        content: counter(page) " / " counter(pages); color: #57606a; font-size: 8pt;
+        font-family: "Malgun Gothic", "Segoe UI", sans-serif;
+      }
+    }
+    body { max-width: none; margin: 0; padding: 0; }
+    h1, h2, h3 { break-after: avoid; }
+    table, img, pre, blockquote { break-inside: avoid; }
+    tr { break-inside: avoid; }
+    img { break-after: avoid; }
+    p > em { break-before: avoid; break-after: avoid; }
+    p, li { orphans: 2; widows: 2; break-inside: avoid; }
+  }
 """
+
+
+def keep_dates_together(html: str) -> str:
+    """줄바꿈 때 날짜(2026-11-29, 11-29)가 하이픈에서 갈라지지 않게 감싼다."""
+    pattern = re.compile(r"(?<![\d-])(\d{4}-\d{2}-\d{2}|\d{2}-\d{2})(?![\d-])")
+    return pattern.sub(r'<span class="nowrap">\1</span>', html)
 
 
 def embed_images(html: str, base_dir: Path) -> str:
@@ -3730,6 +3996,7 @@ def build(src: Path, dst: Path) -> None:
                   if line.startswith("# ")), src.stem)
     body = mistune.create_markdown(escape=False,
                                    plugins=["table", "strikethrough"])(text)
+    body = keep_dates_together(body)
     body = embed_images(body, src.parent)
     html = f"""<!doctype html>
 <html lang="ko">
@@ -5225,17 +5492,18 @@ if __name__ == "__main__":
 ## src/log_promo.py
 ====================================================================================================
 
-"""배정 CSV에서 모의 리허설용 프로모션 로그를 만든다.
+"""배정 CSV에서 모의 리허설용 로그를 만들거나, 실제 집행 로그를 올린다.
 
 실행:
     python -m src.log_promo --week 2026-11-29
     python -m src.log_promo --week 2026-11-29 --note "모의 리허설"
+    python -m src.log_promo --week 2026-12-20 --csv data/processed/promo_log_2026-12-20.csv --upload
 
 입력: data/processed/promo_assignment_<날짜>.csv
 결과: data/processed/promo_log_<날짜>.csv
 
 실제 집행 전에는 cost=0, compliant=False로 두고 notes에 모의 리허설임을 남긴다.
-실제 파일럿에서는 집행 후 compliant·cost를 갱신하고 Supabase promo_log에 올린다.
+실제 파일럿에서는 집행 후 CSV의 compliant·cost를 갱신한 뒤 `--csv ... --upload`로 올린다.
 """
 from __future__ import annotations
 
@@ -5243,6 +5511,9 @@ import argparse
 from pathlib import Path
 
 import pandas as pd
+
+from src.assign import PLACEMENTS
+from src.store import upload_promo_log
 
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
@@ -5252,6 +5523,34 @@ LOG_COLS = ["assignment_id", "week", "category", "key", "country", "arm",
             "prob", "notes"]
 REQUIRED = ["assignment_id", "week", "category", "key", "country", "arm",
             "placement", "assigned_at", "model_version", "prob"]
+
+
+def validate_log(log: pd.DataFrame) -> None:
+    """업로드 전에 arm·placement·cost·prob·유일키를 확인한다."""
+    missing = [c for c in REQUIRED + ["cost", "compliant"] if c not in log.columns]
+    if missing:
+        raise SystemExit(f"로그 CSV에 필요한 열이 없다: {missing}")
+    if not set(log["arm"].astype(str)).issubset({"treatment", "control"}):
+        raise SystemExit("arm 값은 treatment/control만 허용한다.")
+    if not set(log["placement"].astype(str)).issubset(set(PLACEMENTS)):
+        raise SystemExit(f"placement 값은 {PLACEMENTS}만 허용한다.")
+    weeks = pd.to_datetime(log["week"], errors="coerce")
+    if weeks.isna().any() or (weeks.dt.day_of_week != 6).any():
+        raise SystemExit("week는 일요일 날짜여야 한다.")
+    if pd.to_datetime(log["assigned_at"], errors="coerce").isna().any():
+        raise SystemExit("assigned_at을 날짜·시간으로 읽을 수 없다.")
+    cost = pd.to_numeric(log["cost"], errors="coerce")
+    prob = pd.to_numeric(log["prob"], errors="coerce")
+    if cost.isna().any() or (cost < 0).any():
+        raise SystemExit("cost는 0 이상의 숫자여야 한다.")
+    if prob.isna().any() or (~prob.between(0, 1)).any():
+        raise SystemExit("prob는 0~1 숫자여야 한다.")
+    if log["assignment_id"].astype(str).duplicated().any():
+        raise SystemExit("assignment_id가 중복되었다.")
+    key = ["week", "category", "key", "country", "placement"]
+    dup = int(log.duplicated(key).sum())
+    if dup:
+        raise SystemExit(f"로그 유일키 중복이 {dup}건 있다: {key}")
 
 
 def build_log(assignment: pd.DataFrame, note: str) -> pd.DataFrame:
@@ -5264,33 +5563,48 @@ def build_log(assignment: pd.DataFrame, note: str) -> pd.DataFrame:
     log["cost"] = 0.0
     log["compliant"] = False
     log["notes"] = note
-
-    key = ["week", "category", "key", "country", "placement"]
-    dup = int(log.duplicated(key).sum())
-    if dup:
-        raise SystemExit(f"로그 유일키 중복이 {dup}건 있다: {key}")
-
-    return log[LOG_COLS].sort_values(["week", "country", "category", "key"]).reset_index(drop=True)
+    log = log[LOG_COLS].sort_values(["week", "country", "category", "key"]).reset_index(drop=True)
+    validate_log(log)
+    return log
 
 
-def main(week: str, note: str) -> Path:
+def main(week: str, note: str, csv_path: Path | None = None,
+         upload: bool = False, force: bool = False,
+         out_path: Path | None = None) -> Path:
     target = pd.Timestamp(week)
-    assignment_path = PROCESSED / f"promo_assignment_{target.date()}.csv"
-    if not assignment_path.exists():
-        raise SystemExit(
-            f"배정 CSV가 없다: {assignment_path}\n"
-            f"먼저 `python -m src.assign --week {target.date()} --seed 42`를 실행한다.")
-
-    assignment = pd.read_csv(assignment_path, encoding="utf-8-sig")
-    log = build_log(assignment, note=note)
-
-    out = PROCESSED / f"promo_log_{target.date()}.csv"
-    log.to_csv(out, index=False, encoding="utf-8-sig")
+    if upload and not csv_path:
+        raise SystemExit("실제 로그 업로드는 --csv <경로>와 함께 실행한다. 모의 로그는 올리지 않는다.")
+    if csv_path:
+        if not csv_path.exists():
+            raise SystemExit(f"로그 CSV가 없다: {csv_path}")
+        log = pd.read_csv(csv_path, encoding="utf-8-sig")
+        validate_log(log)
+        if set(pd.to_datetime(log["week"]).dt.date) != {target.date()}:
+            raise SystemExit(f"로그 CSV의 week가 --week {target.date()}와 다르다.")
+        out = csv_path
+    else:
+        assignment_path = PROCESSED / f"promo_assignment_{target.date()}.csv"
+        if not assignment_path.exists():
+            raise SystemExit(
+                f"배정 CSV가 없다: {assignment_path}\n"
+                f"먼저 `python -m src.assign --week {target.date()} --seed 42`를 실행한다.")
+        assignment = pd.read_csv(assignment_path, encoding="utf-8-sig")
+        log = build_log(assignment, note=note)
+        out = Path(out_path) if out_path else PROCESSED / f"promo_log_{target.date()}.csv"
+        if out.exists() and not force:
+            raise SystemExit(
+                f"로그 CSV가 이미 있다: {out}\n"
+                "집행 후 갱신한 로그를 덮어쓰지 않는다. 새로 만들려면 --force를 붙인다.")
+        log.to_csv(out, index=False, encoding="utf-8-sig")
 
     counts = log["arm"].value_counts()
     print(f"{target.date()} 로그 {len(log)}행 -> {out}")
     print(f"  treatment {int(counts.get('treatment', 0))} / control {int(counts.get('control', 0))}")
-    print(f"  집행 전제: cost=0, compliant=False, notes='{note}'")
+    if not csv_path:
+        print(f"  집행 전제: cost=0, compliant=False, notes='{note}'")
+    if upload:
+        upload_promo_log(log)
+        print("  Supabase promo_log 업로드 완료")
     return out
 
 
@@ -5299,8 +5613,16 @@ if __name__ == "__main__":
     parser.add_argument("--week", required=True, help="배정 주 YYYY-MM-DD")
     parser.add_argument("--note", default="모의 리허설(집행 없음)",
                         help="로그 비고 (기본: 모의 리허설)")
+    parser.add_argument("--csv", type=Path, default=None,
+                        help="집행 후 갱신한 로그 CSV (없으면 배정 CSV에서 새로 만든다)")
+    parser.add_argument("--upload", action="store_true",
+                        help="Supabase promo_log에 upsert (service 키 필요, --csv 필수)")
+    parser.add_argument("--force", action="store_true",
+                        help="기존 로그 CSV를 덮어쓴다(실험 중에는 쓰지 않는다)")
+    parser.add_argument("--out", type=Path, default=None,
+                        help="출력 경로 (기본: data/processed/promo_log_<주>.csv)")
     args = parser.parse_args()
-    main(args.week, args.note)
+    main(args.week, args.note, args.csv, args.upload, args.force, args.out)
 
 ====================================================================================================
 ## src/modeling.py
@@ -6253,11 +6575,16 @@ LEGACY_PROJECTS = {
 }
 SCORES_TABLE = "netflix_weekly_scores"
 RUNS_TABLE = "netflix_scoring_runs"
+PROMO_LOG_TABLE = "promo_log"
 PAGE_SIZE = 1000
 TIMEOUT = 20
 
 SCORE_COLUMNS = ["week", "category", "weekly_rank", "show_title", "season_title",
                  "n_countries", "weekly_views", "prob", "band", "model_version"]
+PROMO_LOG_COLUMNS = ["assignment_id", "week", "category", "key", "country",
+                     "arm", "placement", "assigned_at", "cost", "compliant",
+                     "model_version", "prob", "notes"]
+PROMO_PLACEMENTS = {"home_slot", "local_push", "global_sns", "home_slot+local_push"}
 
 
 class StoreError(RuntimeError):
@@ -6362,6 +6689,50 @@ def upload_run(scores: pd.DataFrame, week, model_version: str) -> None:
         "model_version": model_version,
     }]
     _post(RUNS_TABLE, {"on_conflict": "week"}, payload)
+
+
+def upload_promo_log(log: pd.DataFrame) -> None:
+    """실제 프로모션 집행 로그를 promo_log에 upsert한다. service 키가 필요하다."""
+    missing = set(PROMO_LOG_COLUMNS[:-1]) - set(log.columns)
+    if missing:
+        raise ValueError(f"promo_log에 필요한 열이 없습니다: {sorted(missing)}")
+    records = []
+    for row in log.to_dict("records"):
+        arm = str(row["arm"])
+        placement = str(row["placement"])
+        if arm not in {"treatment", "control"}:
+            raise ValueError(f"arm 값이 올바르지 않습니다: {arm}")
+        if placement not in PROMO_PLACEMENTS:
+            raise ValueError(f"placement 값이 올바르지 않습니다: {placement}")
+        cost = float(row.get("cost", 0) or 0)
+        prob = float(row["prob"])
+        if cost < 0:
+            raise ValueError(f"cost는 0 이상이어야 합니다: {cost}")
+        if not 0 <= prob <= 1:
+            raise ValueError(f"prob는 0~1이어야 합니다: {prob}")
+        compliant = row.get("compliant", False)
+        if isinstance(compliant, str):
+            compliant = compliant.strip().lower() in {"true", "1", "yes", "y"}
+        notes = row.get("notes")
+        records.append({
+            "assignment_id": str(row["assignment_id"]),
+            "week": str(pd.Timestamp(row["week"]).date()),
+            "category": str(row["category"]),
+            "key": str(row["key"]),
+            "country": str(row["country"]),
+            "arm": arm,
+            "placement": placement,
+            "assigned_at": pd.Timestamp(row["assigned_at"]).isoformat(),
+            "cost": cost,
+            "compliant": bool(compliant),
+            "model_version": str(row["model_version"]),
+            "prob": prob,
+            "notes": "" if notes is None or pd.isna(notes) else str(notes),
+        })
+    ids = [r["assignment_id"] for r in records]
+    if len(ids) != len(set(ids)):
+        raise ValueError("assignment_id가 중복되었습니다.")
+    _post(PROMO_LOG_TABLE, {"on_conflict": "assignment_id"}, records)
 
 
 def verify_week(week, expected: pd.DataFrame, model_version: str) -> dict:
@@ -6900,9 +7271,9 @@ CATEGORY_LABELS = {
 }
 
 BANDS = {
-    "위험": (":material/error:", "red", "이탈 예상 — 프로모션 효율이 낮습니다. 자원을 신작·경계 구간으로 옮기세요."),
-    "경계": (":material/warning:", "orange", "프로모션 집중 구간 — 홈 노출·SNS 프로모션 1순위 후보입니다."),
-    "안정": (":material/check_circle:", "green", "개입 불필요 — 자연 유지가 기대됩니다. 자원을 다른 작품에 쓰세요."),
+    "위험": (":material/error:", "red", "떠남 예상 — 홍보 효율이 낮습니다. 자원을 신작·경계 구간으로 옮기세요."),
+    "경계": (":material/warning:", "orange", "홍보 집중 구간 — 홈 노출·SNS 홍보 1순위 후보입니다."),
+    "안정": (":material/check_circle:", "green", "홍보 불필요 — 자연 유지가 기대됩니다. 자원을 다른 작품에 쓰세요."),
 }
 BAND_COLORS = {"위험(<0.3)": "#E50914", "경계(0.3~0.7)": "#E87C03", "안정(>0.7)": "#46D369"}
 
@@ -7179,7 +7550,7 @@ def render_prediction_tab():
             result_col2.metric("구간", band)
             st.badge(f"{band} 구간", icon=icon, color=color)
             st.markdown(action)
-            st.caption("이 확률은 개입 없는 자연 잔류 확률입니다. 계산기(v1 로지스틱) 기준이라 "
+            st.caption("이 확률은 홍보를 하지 않았을 때도 남을 확률입니다. 계산기(v1 로지스틱) 기준이라 "
                        "주간 채점(v3) 확률과 다를 수 있습니다.")
 
     st.space("medium")
@@ -7692,7 +8063,7 @@ DECKS = {
         "배분안은 A 경계 집중을 추천합니다. B는 차선, C는 비추천입니다.",
         "낭비와 놓침 비용으로 판정선을 고릅니다. 기본 50%, 1:2면 35%, 1:3이면 30%입니다.",
         "KPop Demon Hunters는 마지막 주 37.4% 경계였습니다. 장기 흥행작은 위험 구간이라도 바로 끊지 않습니다.",
-        "월요일 여섯 단계로 채점부터 실행·기록까지 돕니다.",
+        "수요일 여섯 단계로 채점부터 실행·기록까지 돕니다.",
         "효과는 12주 작품×국가 절반 비교로만 확인합니다. 연습은 인과 효과가 아닙니다.",
         "1순위는 이번 주 경계 후보 명단 운영입니다. 위험 구간은 자원을 회수합니다.",
     ],
@@ -7711,7 +8082,7 @@ DECKS = {
         "자원은 경계에 먼저 줍니다. 위험은 회수, 안정은 관찰입니다.",
         "KPop 사례는 장기 흥행작을 단정하지 말라는 교훈입니다.",
         "효과는 12주 절반 비교로만 확인합니다.",
-        "매주 월요일 여섯 단계로 운영합니다.",
+        "매주 수요일 여섯 단계로 운영합니다.",
         "확인된 것과 아직 모르는 것을 구분합니다.",
         "경계에 먼저, 효과는 실험으로 확인합니다.",
     ],
@@ -7755,7 +8126,7 @@ NOTES = [
     "빨강은 떠날 가능성이 크고, 초록은 남을 가능성이 큽니다. 노란불은 반반이라 홍보로 바뀔 수 있습니다.",
     "오래 사랑받은 작품은 마지막 주에도 노란불이었습니다. 위험하다고 바로 끊지 않고 조금 더 지켜봅니다.",
     "효과는 반은 홍보하고 반은 그대로 두고 12주 동안 비교합니다. 연습은 효과가 아닙니다.",
-    "월요일마다 점수, 확인, 후보, 반씩 나누기, 화면, 기록 순서로 돕니다.",
+    "수요일마다 점수, 확인, 후보, 반씩 나누기, 화면, 기록 순서로 돕니다.",
     "노란불 작품부터 시작하고, 효과는 반쪽 실험으로 확인하겠습니다.",
 ]
 
@@ -7794,7 +8165,7 @@ NOTES = [
     "처음에는 순위 하나만 써서 0.82였습니다. 조회수, 국가 수, 지난주 기록을 더하고 확률을 맞추면서 0.89까지 올렸습니다. 10번 중 8~9번 맞히는 정도입니다. 공부는 2025년까지, 시험은 2026년으로 나눴습니다.",
     "확률은 세 칸으로 나눕니다. 30% 미만은 위험, 70% 이상은 안정, 그 사이는 경계입니다. 시험에서 위험은 13%, 안정은 88%가 남았고, 경계는 47%가 남았습니다. 경계는 반반이라 홍보로 결과가 바뀔 여지가 가장 큽니다. 그래서 매주 경계 작품 11개 정도를 후보로 뽑습니다.",
     "KPop Demon Hunters는 오래 사랑받은 작품이라 마지막 주에도 37.4%로 경계였습니다. 이런 작품은 위험하다고 바로 끊지 않고 조금 더 지켜봅니다. 홍보가 정말 효과가 있는지는 아직 모릅니다. 그래서 반은 홍보하고 반은 그대로 두는 실험을 설계했습니다.",
-    "월요일에는 여섯 단계를 돕니다. 새 데이터로 점수를 매기고, 이상한 점을 확인하고, 경계 후보를 뽑고, 작품과 국가를 반씩 나누고, 화면에서 확인하고, 실제 노출과 비용을 기록합니다. 2026-12-13에는 경계가 11개였고, 그 11개가 1순위 명단이었습니다.",
+    "수요일에는 여섯 단계를 돕니다. 새 데이터로 점수를 매기고, 이상한 점을 확인하고, 경계 후보를 뽑고, 작품과 국가를 반씩 나누고, 화면에서 확인하고, 실제 노출과 비용을 기록합니다. 2026-12-13에는 경계가 11개였고, 그 11개가 1순위 명단이었습니다.",
     "아직 모르는 것도 있습니다. 홍보 효과는 실제 기록이 없어서 모릅니다. 확률 맞추기도 2026년 한 구간에서만 확인했습니다. Top 10 밖 작품, 장르와 공개일 정보도 없고요. 그래서 2027년 상반기 새 시험으로 다시 확인할 계획입니다.",
     "결국 돈과 시간을 쓰기 전에 경계 작품을 먼저 보자는 것입니다. 효과는 반씩 비교하는 실험으로 확인하겠습니다. 감사합니다.",
 ]
@@ -8432,7 +8803,17 @@ PDF_SOURCES = [
 ]
 
 REPORT_CSS = """
-  @page { size: A4; margin: 12mm 11mm 13mm; background: #0B0B0D; }
+  @page {
+  size: A4; margin: 12mm 11mm 13mm; background: #0B0B0D;
+  @bottom-left {
+    content: "NETFLIX TOP 10 · REPORT"; color: #6B7078; font-size: 7pt;
+    letter-spacing: .12em; font-family: "Malgun Gothic", "Segoe UI", sans-serif;
+  }
+  @bottom-right {
+    content: counter(page) " / " counter(pages); color: #9AA0A6; font-size: 8pt;
+    font-family: "Malgun Gothic", "Segoe UI", sans-serif;
+  }
+}
   html, body { background: #0B0B0D !important; }
   body {
     font-family: "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
@@ -8471,6 +8852,7 @@ REPORT_CSS = """
   h1 + ul li { margin: 3px 0; }
   h1 + ul li::before { content: "•"; color: #E50914; margin-right: 7px; }
   h1 + ul li::marker { content: ""; }
+  h1 + ul code { white-space: nowrap; }
   table { border-collapse: collapse; width: 100%; margin: 14px 0 18px;
           font-size: 9.8pt; background: #121216; border: 1px solid #26262B; }
   thead { display: table-header-group; }
@@ -8485,6 +8867,7 @@ REPORT_CSS = """
   p > em { display: block; color: #9AA0A6; font-size: 8.9pt; font-style: normal;
            line-height: 1.55; margin: -4px 0 14px; }
   code { background: #1A1A1F; color: #FFB3B3; padding: 1px 5px; border-radius: 4px; }
+  .nowrap { white-space: nowrap; }
   pre { background: #1A1A1F; border: 1px solid #26262B; padding: 12px;
         border-radius: 8px; overflow-x: auto; }
   blockquote { border-left: 3px solid #E50914; margin: 12px 0; padding-left: 14px;
@@ -8495,8 +8878,10 @@ REPORT_CSS = """
     body::before { font-size: 8.2pt; }
     h1, h2, h3 { break-after: avoid-page; }
     table, img, pre, blockquote { break-inside: avoid; }
-    img { max-width: 74%; max-height: 160mm; margin: 12px auto; }
-    p { orphans: 2; widows: 2; }
+    img { max-width: 74%; max-height: 160mm; margin: 12px auto; break-after: avoid; }
+    tr { break-inside: avoid; }
+    p > em { break-before: avoid; break-after: avoid; }
+    p, li { orphans: 2; widows: 2; break-inside: avoid; }
   }
 """
 
@@ -8561,10 +8946,17 @@ def embed_images(html: str, base_dir: Path) -> str:
     return re.sub(r'src="(figures/[^"]+)"', repl, html)
 
 
+def keep_dates_together(html: str) -> str:
+    """줄바꿈 때 날짜(2026-11-29, 11-29)가 하이픈에서 갈라지지 않게 감싼다."""
+    pattern = re.compile(r"(?<![\d-])(\d{4}-\d{2}-\d{2}|\d{2}-\d{2})(?![\d-])")
+    return pattern.sub(r'<span class="nowrap">\1</span>', html)
+
+
 def html_from_md(md: Path, dst: Path) -> None:
     text = md.read_text(encoding="utf-8")
     title = next(line[2:].strip() for line in text.splitlines() if line.startswith("# "))
     body = mistune.create_markdown(escape=False, plugins=["table", "strikethrough"])(text)
+    body = keep_dates_together(body)
     body = embed_images(body, md.parent)
     dst.write_text(f"""<!doctype html>
 <html lang="ko">
@@ -8773,6 +9165,94 @@ path.parent.mkdir(parents=True, exist_ok=True)
 path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 print(path)
 print(json.dumps(out, ensure_ascii=False)[:300])
+
+====================================================================================================
+## scripts/update_deck_week.py
+====================================================================================================
+
+"""포트폴리오 발표자료(reports/포트폴리오_발표자료.pptx)의 주간 수치를 바꾼다.
+
+실행:
+    python scripts/update_deck_week.py --week 2026-12-20
+
+바꾸는 곳:
+- 슬라이드 8 제목 아래 요약과 발표자 노트의 주·구간·후보 수
+- 슬라이드 6 그림 설명과 슬라이드 10의 주당 경계 후보 수
+
+`scripts/update_presentation_week.py`는 8장 레거시 발표자료용이라 쓰지 않는다.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import re
+from pathlib import Path
+
+from pptx import Presentation
+
+ROOT = Path(__file__).resolve().parents[1]
+SCORES = ROOT / "data" / "processed"
+
+
+def load_counts(week: str) -> dict[str, int]:
+    path = SCORES / f"stay_scores_{week}.csv"
+    if not path.exists():
+        raise FileNotFoundError(path)
+    with path.open(encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    counts = {b: sum(r["band"] == b for r in rows) for b in ("안정", "경계", "위험")}
+    assert sum(counts.values()) == 40, counts
+    assert counts["경계"] > 0, counts
+    return counts
+
+
+def set_run(shape, text: str) -> None:
+    runs = shape.text_frame.paragraphs[0].runs
+    assert len(runs) == 1, f"런이 1개가 아님: {shape.text_frame.text!r}"
+    runs[0].text = text
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="포트폴리오 발표자료 주간 수치 갱신")
+    parser.add_argument("--week", required=True)
+    parser.add_argument("--pptx", default=str(ROOT / "reports" / "포트폴리오_발표자료.pptx"))
+    parser.add_argument("--out", default=None, help="저장 경로 (기본: --pptx 덮어쓰기)")
+    args = parser.parse_args()
+
+    counts = load_counts(args.week)
+    border = counts["경계"]
+    prs = Presentation(args.pptx)
+
+    slide8 = prs.slides[7]
+    summary = next(sh for sh in slide8.shapes
+                   if sh.has_text_frame and re.search(r"· 안정 \d+ / 경계 \d+ / 위험 \d+", sh.text_frame.text))
+    set_run(summary, f"{args.week} · 안정 {counts['안정']} / 경계 {border} / 위험 {counts['위험']} · "
+                     f"경계 {border}개가 1순위 명단")
+
+    note_frame = slide8.notes_slide.notes_text_frame
+    note, n = re.subn(r"\d{4}-\d{2}-\d{2}에는 경계가 \d+개였고, 그 \d+개가 1순위 명단이었습니다\.",
+                      f"{args.week}에는 경계가 {border}개였고, 그 {border}개가 1순위 명단이었습니다.",
+                      note_frame.text)
+    assert n == 1, "슬라이드 8 노트 문장을 찾지 못함"
+    note_frame.text = note
+
+    caption = prs.slides[5].shapes[9]
+    assert "주당 후보" in caption.text_frame.text, caption.text_frame.text
+    set_run(caption, re.sub(r"주당 후보 \d+개", f"주당 후보 {border}개",
+                            caption.text_frame.text))
+
+    big = next(sh for sh in prs.slides[9].shapes
+               if sh.has_text_frame and re.fullmatch(r"\d+개", sh.text_frame.text))
+    set_run(big, f"{border}개")
+
+    out = args.out or args.pptx
+    prs.save(out)
+    print("저장:", out)
+    print(f"안정 {counts['안정']} / 경계 {border} / 위험 {counts['위험']}")
+
+
+if __name__ == "__main__":
+    main()
 
 ====================================================================================================
 ## scripts/update_presentation_week.py
@@ -9127,3 +9607,74 @@ def test_verify_week_passes_when_upload_matches(monkeypatch):
     result = store.verify_week("2026-01-04", expected, "v3")
     assert result["problems"] == []
     assert result["rows"] == 3
+
+====================================================================================================
+## tests/test_promo_ops.py
+====================================================================================================
+
+import pandas as pd
+import pytest
+
+from src.assign import DEFAULT_PLACEMENT, PLACEMENTS, make_assignment
+from src.log_promo import build_log, main as log_main, validate_log
+
+
+def test_default_placement_is_bundle():
+    assert DEFAULT_PLACEMENT == "home_slot+local_push"
+    assert DEFAULT_PLACEMENT in PLACEMENTS
+
+
+def test_make_assignment_uses_bundle_placement():
+    week = pd.Timestamp("2026-12-20")
+    targets = pd.DataFrame([
+        {"week": week, "category": "TV (Non-English)", "cat2": "TV",
+         "key": "Show A: Season 1", "key_norm": "show a season 1",
+         "show_title": "Show A", "season_title": "Show A: Season 1",
+         "prob": 0.45, "model_version": "rf_v3_calibrated"},
+    ])
+    pairs = pd.DataFrame({
+        "week": [week] * 4,
+        "cat2": ["TV"] * 4,
+        "key_norm": ["show a season 1"] * 4,
+        "country": ["KR", "JP", "US", "GB"],
+    })
+    out = make_assignment(targets, pairs, seed=42)
+    assert len(out) == 4
+    assert set(out["placement"]) == {DEFAULT_PLACEMENT}
+    assert set(out["arm"]) == {"treatment", "control"}
+    assert out["assignment_id"].is_unique
+
+
+def test_log_validation_rejects_mock_and_bad_values():
+    log = pd.DataFrame([
+        {"assignment_id": "a1", "week": "2026-12-20",
+         "category": "TV (Non-English)", "key": "Show A: Season 1",
+         "country": "KR", "arm": "treatment", "placement": "home_slot+local_push",
+         "assigned_at": "2026-12-22 09:00:00", "cost": 5000,
+         "compliant": True, "model_version": "rf_v3_calibrated",
+         "prob": 0.45, "notes": ""},
+    ])
+    validate_log(log)
+    built = build_log(log.drop(columns=["cost", "compliant", "notes"]), note="모의")
+    assert built.loc[0, "cost"] == 0
+    assert built.loc[0, "compliant"] == False  # noqa: E712
+
+    bad = log.copy()
+    bad.loc[0, "cost"] = -1
+    with pytest.raises(SystemExit):
+        validate_log(bad)
+
+    bad = log.copy()
+    bad.loc[0, "placement"] = "unknown"
+    with pytest.raises(SystemExit):
+        validate_log(bad)
+
+    bad = log.copy()
+    bad.loc[0, "week"] = "2026-12-21"
+    with pytest.raises(SystemExit):
+        validate_log(bad)
+
+
+def test_log_upload_requires_csv():
+    with pytest.raises(SystemExit):
+        log_main("2026-12-20", "연결 테스트", upload=True)
