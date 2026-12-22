@@ -36,68 +36,69 @@ PDF_SOURCES = [
 
 REPORT_CSS = """
   @page {
-  size: A4; margin: 12mm 11mm 13mm; background: #0B0B0D;
+  size: A4; margin: 15mm 15mm 17mm; background: #0B0B0D;
   @bottom-left {
-    content: "NETFLIX TOP 10 · REPORT"; color: #6B7078; font-size: 7pt;
+    content: "NETFLIX TOP 10 · REPORT"; color: #6B7078; font-size: 8pt;
     letter-spacing: .12em; font-family: "Malgun Gothic", "Segoe UI", sans-serif;
   }
   @bottom-right {
-    content: counter(page) " / " counter(pages); color: #9AA0A6; font-size: 8pt;
+    content: counter(page) " / " counter(pages); color: #9AA0A6; font-size: 8.6pt;
     font-family: "Malgun Gothic", "Segoe UI", sans-serif;
   }
 }
   html, body { background: #0B0B0D !important; }
   body {
     font-family: "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
-    line-height: 1.8; max-width: 880px; margin: 0 auto; padding: 34px 22px 40px;
+    line-height: 1.78; max-width: 880px; margin: 0 auto; padding: 38px 24px 44px;
     color: #F3F3F4; -webkit-print-color-adjust: exact; print-color-adjust: exact;
     word-break: keep-all;
   }
   body::before {
     content: "NETFLIX TOP 10 · REPORT";
-    display: block; color: #E50914; font-size: 8.6pt; font-weight: 800;
-    letter-spacing: .2em; margin: 0 0 10px;
+    display: block; color: #E50914; font-size: 9.2pt; font-weight: 800;
+    letter-spacing: .2em; margin: 0 0 12px;
   }
   h1, h2, h3 { line-height: 1.32; color: #fff; }
-  h1 { font-size: 22pt; font-weight: 800; margin: 0 0 18px; padding-bottom: 12px;
+  h1 { font-size: 22pt; font-weight: 800; margin: 0 0 20px; padding-bottom: 14px;
        border-bottom: 2px solid #E50914; }
   h1::before {
-    content: "N"; display: inline-block; width: 30px; height: 30px; line-height: 30px;
+    content: "N"; display: inline-block; width: 31px; height: 31px; line-height: 31px;
     margin-right: 10px; text-align: center; vertical-align: 4px;
-    background: #E50914; color: #fff; border-radius: 6px;
-    font-size: 20pt; font-weight: 900;
+    background: #E50914; color: #fff; border-radius: 7px;
+    font-size: 19.5pt; font-weight: 900;
   }
-  h2 { font-size: 15pt; margin: 28px 0 12px; padding-left: 11px;
+  h2 { font-size: 17.5pt; margin: 32px 0 14px; padding-left: 12px;
        border-left: 4px solid #E50914; }
-  h3 { font-size: 12.2pt; margin: 22px 0 9px; color: #F3F3F4; }
-  p { margin: 10px 0; }
+  h3 { font-size: 13.8pt; margin: 24px 0 10px; color: #F3F3F4; }
+  p { margin: 11px 0; }
   strong { color: #fff; }
   a { color: #FF7A7A; text-decoration: none; }
-  ul, ol { margin: 8px 0 12px; padding-left: 22px; }
-  li { margin: 4px 0; }
+  ul, ol { margin: 9px 0 14px; padding-left: 24px; }
+  ul { break-inside: avoid; }
+  li { margin: 5px 0; }
   li::marker { color: #E50914; }
   h1 + ul {
-    list-style: none; padding: 12px 15px; margin: 0 0 22px;
+    list-style: none; padding: 14px 17px; margin: 0 0 24px;
     background: #121216; border: 1px solid #26262B; border-radius: 10px;
-    color: #9AA0A6; font-size: 9.3pt; line-height: 1.65;
+    color: #9AA0A6; font-size: 10.2pt; line-height: 1.7;
   }
-  h1 + ul li { margin: 3px 0; }
+  h1 + ul li { margin: 4px 0; }
   h1 + ul li::before { content: "•"; color: #E50914; margin-right: 7px; }
   h1 + ul li::marker { content: ""; }
   h1 + ul code { white-space: nowrap; }
-  table { border-collapse: collapse; width: 100%; margin: 14px 0 18px;
-          font-size: 9.8pt; background: #121216; border: 1px solid #26262B; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0 16px;
+          font-size: 10.6pt; background: #121216; border: 1px solid #26262B; }
   thead { display: table-header-group; }
-  th, td { border: 1px solid #26262B; padding: 6px 9px; text-align: left;
+  th, td { border: 1px solid #26262B; padding: 7px 10px; text-align: left;
            vertical-align: top; }
   th { background: #17171C; color: #9AA0A6; font-weight: 600; }
   td { color: #E6E6E8; }
   td:first-child:not(.plain) { color: #fff; font-weight: 600; }
   tr:nth-child(even) td { background: #101014; }
-  img { max-width: 100%; height: auto; display: block; margin: 14px auto;
-        background: #fff; padding: 9px; border: 1px solid #26262B; border-radius: 10px; }
-  p > em { display: block; color: #9AA0A6; font-size: 8.9pt; font-style: normal;
-           line-height: 1.55; margin: -4px 0 14px; }
+  img { max-width: 100%; height: auto; display: block; margin: 12px auto;
+        background: #fff; padding: 8px; border: 1px solid #26262B; border-radius: 10px; }
+  p > em { display: block; color: #9AA0A6; font-size: 9.9pt; font-style: normal;
+           line-height: 1.6; margin: -4px 0 12px; }
   code { background: #1A1A1F; color: #FFB3B3; padding: 1px 5px; border-radius: 4px; }
   .nowrap { white-space: nowrap; }
   pre { background: #1A1A1F; border: 1px solid #26262B; padding: 12px;
@@ -105,15 +106,26 @@ REPORT_CSS = """
   blockquote { border-left: 3px solid #E50914; margin: 12px 0; padding-left: 14px;
                color: #9AA0A6; }
   hr { border: 0; border-top: 1px solid #26262B; margin: 24px 0; }
+  .summary { background: #121216; border: 1px solid #2A2A30; border-left: 4px solid #E50914;
+             border-radius: 8px; padding: 14px 18px; margin: 16px 0 22px; }
+  .summary .label { color: #E50914; font-size: 9pt; font-weight: 800; letter-spacing: .14em;
+                    margin-bottom: 8px; }
+  .summary p { margin: 8px 0; }
+  mark { background: #FFD166; color: #0B0B0D; padding: 0 4px; border-radius: 3px;
+         font-weight: 700; }
+  .pagebreak { break-before: page; page-break-before: always; }
+  .table-wrap { break-inside: avoid; page-break-inside: avoid; }
   @media print {
-    body { max-width: none; margin: 0; padding: 0; font-size: 10.4pt; }
-    body::before { font-size: 8.2pt; }
-    h1, h2, h3 { break-after: avoid-page; }
-    table, img, pre, blockquote { break-inside: avoid; }
-    img { max-width: 74%; max-height: 160mm; margin: 12px auto; break-after: avoid; }
-    tr { break-inside: avoid; }
-    p > em { break-before: avoid; break-after: avoid; }
+    body { max-width: none; margin: 0; padding: 0; font-size: 11.5pt; }
+    body::before { font-size: 8.8pt; }
+    h1, h2, h3 { break-after: avoid-page; page-break-after: avoid; }
+    img, pre, blockquote, table { break-inside: avoid; page-break-inside: avoid; }
+    .summary { break-inside: avoid; page-break-inside: avoid; }
+    img { max-width: 62%; max-height: 124mm; margin: 10px auto; break-after: avoid; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+    p > em { break-before: avoid; }
     p, li { orphans: 2; widows: 2; break-inside: avoid; }
+    .pagebreak { break-before: page; }
   }
 """
 
@@ -184,11 +196,18 @@ def keep_dates_together(html: str) -> str:
     return pattern.sub(r'<span class="nowrap">\1</span>', html)
 
 
+def wrap_tables(html: str) -> str:
+    """표가 페이지 경계에서 쪼개지지 않도록 블록으로 감싼다."""
+    pattern = re.compile(r"<table>.*?</table>", re.S)
+    return pattern.sub(lambda m: f'<div class="table-wrap">{m.group(0)}</div>', html)
+
+
 def html_from_md(md: Path, dst: Path) -> None:
     text = md.read_text(encoding="utf-8")
     title = next(line[2:].strip() for line in text.splitlines() if line.startswith("# "))
     body = mistune.create_markdown(escape=False, plugins=["table", "strikethrough"])(text)
     body = keep_dates_together(body)
+    body = wrap_tables(body)
     body = embed_images(body, md.parent)
     dst.write_text(f"""<!doctype html>
 <html lang="ko">

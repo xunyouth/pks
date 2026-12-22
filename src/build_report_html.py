@@ -19,13 +19,14 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
 
 CSS = """
-  body { font-family: "Malgun Gothic", "Segoe UI", sans-serif; line-height: 1.65;
-         max-width: 880px; margin: 40px auto; padding: 0 20px; color: #1f2328; }
+  body { font-family: "Malgun Gothic", "Segoe UI", sans-serif; line-height: 1.7;
+         font-size: 17px; max-width: 940px; margin: 44px auto; padding: 0 24px; color: #1f2328; }
   h1, h2, h3 { line-height: 1.3; margin-top: 1.6em; }
-  h1 { border-bottom: 2px solid #d0d7de; padding-bottom: 8px; }
-  h2 { border-bottom: 1px solid #d8dee4; padding-bottom: 6px; }
-  table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 0.94em; }
-  th, td { border: 1px solid #d0d7de; padding: 6px 9px; text-align: left; }
+  h1 { font-size: 34px; border-bottom: 2px solid #d0d7de; padding-bottom: 10px; }
+  h2 { font-size: 25px; border-bottom: 1px solid #d8dee4; padding-bottom: 7px; }
+  h3 { font-size: 19px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 15px; }
+  th, td { border: 1px solid #d0d7de; padding: 8px 11px; text-align: left; }
   th { background: #f6f8fa; }
   tr:nth-child(even) td { background: #fbfcfd; }
   img { max-width: 100%; height: auto; border: 1px solid #eaeef2; border-radius: 6px; }
@@ -33,6 +34,12 @@ CSS = """
   pre { background: #f6f8fa; padding: 12px; border-radius: 6px; overflow-x: auto; }
   blockquote { border-left: 4px solid #d0d7de; margin: 0; padding-left: 14px; color: #57606a; }
   hr { border: 0; border-top: 1px solid #d8dee4; margin: 28px 0; }
+  .summary { background: #fff7f7; border: 1px solid #ffd9d9; border-left: 4px solid #E50914;
+             border-radius: 8px; padding: 16px 20px; margin: 20px 0; }
+  .summary .label { color: #E50914; font-size: 13px; font-weight: 800; letter-spacing: .12em;
+                    margin-bottom: 8px; }
+  .summary p { margin: 8px 0; }
+  mark { background: #fff1a8; color: #1f2328; padding: 0 4px; border-radius: 3px; }
   .nowrap { white-space: nowrap; }
   @media print {
     @page {
@@ -46,13 +53,14 @@ CSS = """
         font-family: "Malgun Gothic", "Segoe UI", sans-serif;
       }
     }
-    body { max-width: none; margin: 0; padding: 0; }
+    body { max-width: none; margin: 0; padding: 0; font-size: 11.4pt; }
     h1, h2, h3 { break-after: avoid; }
     table, img, pre, blockquote { break-inside: avoid; }
     tr { break-inside: avoid; }
     img { break-after: avoid; }
     p > em { break-before: avoid; break-after: avoid; }
     p, li { orphans: 2; widows: 2; break-inside: avoid; }
+    .summary { break-inside: avoid; }
   }
 """
 
