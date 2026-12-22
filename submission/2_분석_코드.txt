@@ -1,5 +1,5 @@
 ﻿넷플릭스 Top 10 잔류 예측 — 분석 코드
-생성일: 2026-12-23
+생성일: 2026-12-22
 
 구성
   PART 1. 노트북 분석 코드 (1.0 → 7.0, 코드·설명 셀 수록)
@@ -1938,10 +1938,10 @@ if __name__ == "__main__":
 입력:
     data/processed/stay_scores_<주>.csv       필수 (채점 결과)
     data/processed/promo_shap_<주>.csv        선택 (경계 후보 요인 설명)
-    reports/model_calibration.md              선택 (검증 2026 지표)
+    reports/model/model_calibration.md              선택 (검증 2026 지표)
 
 산출물:
-    reports/dashboard_<주>.html
+    reports/dashboards/dashboard_<주>.html
 """
 from __future__ import annotations
 
@@ -2050,7 +2050,7 @@ body{background:var(--bg);color:var(--fg);font-family:"Noto Sans KR","Pretendard
 a{color:var(--mut)}
 button{font-family:inherit}
 button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--focus-border);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:22px 28px 168px}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 28px 80px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:12.5px;color:var(--mut);letter-spacing:.01em;padding-bottom:16px;border-bottom:1px solid var(--line-soft)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--fg);letter-spacing:.02em}
 .logo{width:26px;height:26px;background:var(--red);border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:15px;box-shadow:0 4px 14px rgba(229,9,20,.28)}
@@ -2113,12 +2113,11 @@ h1{font-size:33px;line-height:1.22;letter-spacing:-.9px;font-weight:800;max-widt
 .effect-cta{margin-top:14px;background:var(--fg);border:1px solid var(--fg);color:var(--bg);padding:8px 14px;border-radius:9px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;transition:opacity .15s}
 .effect-cta:hover{opacity:.86}
 .effect-source{margin-top:11px;font-size:11.5px;color:var(--dim);line-height:1.6}
-.picksbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 28px);padding:10px 12px 10px 18px;border:1px solid var(--ctrl-border);border-radius:14px;background:var(--panel);box-shadow:var(--shadow);font-size:12.5px;color:var(--mut);white-space:nowrap}
+.picksbar{position:fixed;right:18px;bottom:18px;z-index:70;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 36px);padding:8px 10px 8px 14px;border:1px solid var(--ctrl-border);border-radius:999px;background:var(--panel);box-shadow:0 10px 30px rgba(0,0,0,.28);font-size:12px;color:var(--mut);white-space:nowrap}
 .picksbar[hidden]{display:none}
-.picksbar b{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:800}
-.picksbar button{background:var(--ctrl-bg);border:1px solid var(--ctrl-border);color:var(--fg);padding:7px 12px;border-radius:9px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:border-color .15s,opacity .15s}
-.picksbar button:hover{border-color:var(--focus-border)}
-.picksbar button.primary{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.picksbar b{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:700}
+.picksbar button{background:var(--fg);border:1px solid var(--fg);color:var(--bg);padding:6px 10px;border-radius:999px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+.picksbar button:hover{opacity:.85}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
 .dot.risk{background:var(--red)}
 .dot.edge{background:var(--amber)}
@@ -2306,12 +2305,22 @@ td.muted{color:var(--mut);font-size:12.5px}
 .exp-note-body{margin-top:7px;padding:11px 13px;background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mut);line-height:1.6}
 .foot{margin-top:32px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);line-height:1.75}
 .foot a{color:var(--mut)}
+@media (min-width:901px){
+ .picksbar{left:28px;right:auto;bottom:18px;width:184px;max-width:none;flex-direction:column;align-items:flex-start;gap:6px;padding:10px 12px;border-radius:12px;white-space:normal}
+ .picksbar button{width:100%}
+}
+@media (min-width:1240px){
+ .picksbar{left:calc((100vw - 1240px)/2 + 28px)}
+}
+@media (min-width:901px) and (max-width:1180px){
+ .picksbar{width:168px}
+}
 @media (max-width:1180px){
  .layout{grid-template-columns:168px minmax(0,1fr);gap:18px}
  .viewbtn{padding:9px 10px;font-size:13px}
 }
 @media (max-width:900px){
- .wrap{padding:16px 16px 136px}
+ .wrap{padding:16px 16px 64px}
  .top{flex-direction:column;align-items:flex-start;gap:10px;font-size:11.5px;padding-bottom:12px}
  .topright{width:100%;justify-content:space-between;gap:8px}
  .themebar{flex:none}
@@ -2340,9 +2349,8 @@ td.muted{color:var(--mut);font-size:12.5px}
  .viewbtn{width:auto;padding:9px 12px;border-radius:8px 8px 0 0;border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;gap:6px}
  .viewbtn:hover{background:none}
  .viewbtn.active{background:none;box-shadow:none;border-bottom-color:var(--fg)}
+ .picksbar{right:12px;bottom:12px;max-width:calc(100vw - 24px);white-space:normal;border-radius:14px;gap:6px 10px}
  .detail-chartbox{height:108px}
- .picksbar{left:14px;right:14px;bottom:12px;transform:none;max-width:none;white-space:normal;flex-wrap:wrap;gap:8px 10px;padding:11px 12px}
- .picksbar > span:first-child{flex:1 0 100%}
  .sec-head{flex-direction:column;align-items:flex-start;gap:9px}
  .tools{width:100%}
  #cand-sort{width:100%;min-width:0}
@@ -2590,6 +2598,7 @@ function setView(v){
   secAll.hidden = !(v === "both" || v === "all");
   secWeek.hidden = v !== "week";
   secEffect.hidden = v !== "effect";
+  updatePicksBar();
 }
 function scrollToSection(el){
   if (!el) return;
@@ -2762,8 +2771,8 @@ function syncPicks(){
   }
   const bulk = document.getElementById("st-bulk");
   if (bulk) bulk.hidden = picks.size === 0;
-  updatePicksBar();
   renderEffectPicks();
+  updatePicksBar();
 }
 function pickedItems(){
   return Array.from(candBody.querySelectorAll("tr[data-id]"))
@@ -2777,6 +2786,28 @@ function pickedItems(){
       countries: Number(tr.dataset.countries),
       prob: Number(tr.dataset.prob),
     }));
+}
+function elementInView(el){
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  return r.top < window.innerHeight && r.bottom > 0;
+}
+function footerVisible(){
+  const foot = document.querySelector(".foot");
+  return foot ? foot.getBoundingClientRect().top < window.innerHeight : false;
+}
+function updatePicksBar(){
+  const bar = document.getElementById("picksbar");
+  if (!bar) return;
+  const items = pickedItems();
+  const sectionsHidden = secCand.hidden && secAll.hidden;
+  const tableInView = elementInView(candTable) || elementInView(allTable);
+  bar.hidden = items.length === 0 || sectionsHidden || footerVisible() || !tableInView;
+  if (bar.hidden) return;
+  const expected = items.reduce((s, x) => s + (Number.isFinite(x.prob) ? x.prob : 0), 0);
+  document.getElementById("picksbar-count").textContent = items.length;
+  document.getElementById("picksbar-exp").textContent = expected.toFixed(1);
+  document.getElementById("picksbar-avg").textContent = `${(expected / items.length * 100).toFixed(1)}%`;
 }
 function renderEffectPicks(){
   const titleEl = document.getElementById("effect-picks-title");
@@ -2808,17 +2839,6 @@ function renderEffectPicks(){
   document.getElementById("effect-avg").innerHTML = `${(avg * 100).toFixed(1)}<small>%</small>`;
   listEl.innerHTML = items.map(x => `<span class="effect-chip"><span>${esc(x.title)}</span><b>${(x.prob * 100).toFixed(1)}%</b></span>`).join("");
   if (effectEl) effectEl.hidden = false;
-}
-function updatePicksBar(){
-  const bar = document.getElementById("picksbar");
-  if (!bar) return;
-  const items = pickedItems();
-  bar.hidden = items.length === 0;
-  if (!items.length) return;
-  const expected = items.reduce((s, x) => s + (Number.isFinite(x.prob) ? x.prob : 0), 0);
-  document.getElementById("picksbar-count").textContent = items.length;
-  document.getElementById("picksbar-exp").textContent = expected.toFixed(1);
-  document.getElementById("picksbar-avg").textContent = `· 평균 ${(expected / items.length * 100).toFixed(1)}%`;
 }
 function clearPicks(){
   picks.clear();
@@ -2871,6 +2891,16 @@ if (pickSharedEl && dbOn()) {
   pickSharedEl.hidden = false;
   pickSharedEl.addEventListener("click", loadSharedPicks);
 }
+const candTable = secCand.querySelector(".tblwrap") || secCand;
+const allTable = secAll.querySelector(".tblwrap") || secAll;
+let barScrollTick = null;
+window.addEventListener("scroll", () => {
+  if (barScrollTick) return;
+  barScrollTick = requestAnimationFrame(() => {
+    barScrollTick = null;
+    updatePicksBar();
+  });
+}, {passive: true});
 syncPicks();
 
 const picksbarEffect = document.getElementById("picksbar-effect");
@@ -2880,8 +2910,6 @@ if (picksbarEffect) {
     scrollToSection(secEffect);
   });
 }
-const picksbarClear = document.getElementById("picksbar-clear");
-if (picksbarClear) picksbarClear.addEventListener("click", clearPicks);
 const effectGoCand = document.getElementById("effect-go-cand");
 if (effectGoCand) {
   effectGoCand.addEventListener("click", () => {
@@ -3207,7 +3235,7 @@ def load_shap(week: str) -> pd.DataFrame | None:
 
 def calibration_stats() -> dict[str, float]:
     """model_calibration.md에서 검증 2026 지표를 읽는다. 없으면 빈 dict."""
-    path = REPORTS / "model_calibration.md"
+    path = REPORTS / "model" / "model_calibration.md"
     if not path.exists():
         return {}
     text = path.read_text(encoding="utf-8")
@@ -3264,7 +3292,7 @@ def retention_effect() -> dict[str, float | int | str]:
 
 def pilot_effect() -> dict[str, float | str]:
     """모의 리허설 결과(8주)를 읽는다. 실제 프로모션 인과 효과가 아니다."""
-    path = REPORTS / "pilot_futility_8week_2026-11-29.json"
+    path = REPORTS / "pilot" / "pilot_futility_8week_2026-11-29.json"
     if not path.exists():
         return {}
     try:
@@ -3683,10 +3711,9 @@ def build(week: str, out: Path | None = None) -> Path:
   </section>"""
 
     picksbar = """
-<div class="picksbar" id="picksbar" hidden aria-live="polite">
-  <span><b id="picksbar-count">0</b>개 선택 · 홍보 없이 남을 기대 <b id="picksbar-exp">0.0</b>개 <span id="picksbar-avg">· 평균 0.0%</span></span>
-  <button type="button" class="primary" id="picksbar-effect">효과 보기</button>
-  <button type="button" id="picksbar-clear">초기화</button>
+<div class="picksbar" id="picksbar" hidden aria-live="polite" title="홍보 없이 남을 기대">
+  <span><b id="picksbar-count">0</b>개 선택<br>남을 기대 <b id="picksbar-exp">0.0</b>개 · <span id="picksbar-avg">0.0%</span></span>
+  <button type="button" id="picksbar-effect" title="홍보 효과 보기">효과</button>
 </div>"""
 
     if shap is None:
@@ -3890,7 +3917,7 @@ def build(week: str, out: Path | None = None) -> Path:
         "<script>\nconst ROWS = " + rows_json(scores, posters, poster_full) + ";\nconst HISTORY = " + history_json + ";\nconst DETAILS = " + details_json + ";\nconst RETENTION = " + retention_json + ";\nconst PILOT = " + pilot_json + ";\n" + JS.replace("__WEEK__", week).replace("__APP_URL__", APP_URL).replace("__PICKS_CFG__", picks_json) + "</script>\n</body>\n</html>\n"
     )
 
-    out = out or (REPORTS / f"dashboard_{week}.html")
+    out = out or (REPORTS / "dashboards" / f"dashboard_{week}.html")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(doc, encoding="utf-8")
     print(f"저장: {out}")
@@ -3900,7 +3927,7 @@ def build(week: str, out: Path | None = None) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description="주간 채점 결과 HTML 대시보드")
     parser.add_argument("--week", default=None, help="주 (예: 2026-12-06). 생략하면 최신 주")
-    parser.add_argument("--out", type=Path, default=None, help="출력 경로 (기본: reports/dashboard_<주>.html)")
+    parser.add_argument("--out", type=Path, default=None, help="출력 경로 (기본: reports/dashboards/dashboard_<주>.html)")
     args = parser.parse_args()
     week = args.week or latest_week()
     build(week, args.out)
@@ -3919,8 +3946,8 @@ if __name__ == "__main__":
     python -m src.build_report_html
 
 산출물:
-    reports/report.html
-    reports/eda_report.html
+    reports/analysis/report.html
+    reports/analysis/eda_report.html
 """
 from __future__ import annotations
 
@@ -3934,13 +3961,14 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
 
 CSS = """
-  body { font-family: "Malgun Gothic", "Segoe UI", sans-serif; line-height: 1.65;
-         max-width: 880px; margin: 40px auto; padding: 0 20px; color: #1f2328; }
+  body { font-family: "Malgun Gothic", "Segoe UI", sans-serif; line-height: 1.7;
+         font-size: 17px; max-width: 940px; margin: 44px auto; padding: 0 24px; color: #1f2328; }
   h1, h2, h3 { line-height: 1.3; margin-top: 1.6em; }
-  h1 { border-bottom: 2px solid #d0d7de; padding-bottom: 8px; }
-  h2 { border-bottom: 1px solid #d8dee4; padding-bottom: 6px; }
-  table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 0.94em; }
-  th, td { border: 1px solid #d0d7de; padding: 6px 9px; text-align: left; }
+  h1 { font-size: 34px; border-bottom: 2px solid #d0d7de; padding-bottom: 10px; }
+  h2 { font-size: 25px; border-bottom: 1px solid #d8dee4; padding-bottom: 7px; }
+  h3 { font-size: 19px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 15px; }
+  th, td { border: 1px solid #d0d7de; padding: 8px 11px; text-align: left; }
   th { background: #f6f8fa; }
   tr:nth-child(even) td { background: #fbfcfd; }
   img { max-width: 100%; height: auto; border: 1px solid #eaeef2; border-radius: 6px; }
@@ -3948,6 +3976,12 @@ CSS = """
   pre { background: #f6f8fa; padding: 12px; border-radius: 6px; overflow-x: auto; }
   blockquote { border-left: 4px solid #d0d7de; margin: 0; padding-left: 14px; color: #57606a; }
   hr { border: 0; border-top: 1px solid #d8dee4; margin: 28px 0; }
+  .summary { background: #fff7f7; border: 1px solid #ffd9d9; border-left: 4px solid #E50914;
+             border-radius: 8px; padding: 16px 20px; margin: 20px 0; }
+  .summary .label { color: #E50914; font-size: 13px; font-weight: 800; letter-spacing: .12em;
+                    margin-bottom: 8px; }
+  .summary p { margin: 8px 0; }
+  mark { background: #fff1a8; color: #1f2328; padding: 0 4px; border-radius: 3px; }
   .nowrap { white-space: nowrap; }
   @media print {
     @page {
@@ -3961,13 +3995,14 @@ CSS = """
         font-family: "Malgun Gothic", "Segoe UI", sans-serif;
       }
     }
-    body { max-width: none; margin: 0; padding: 0; }
+    body { max-width: none; margin: 0; padding: 0; font-size: 11.4pt; }
     h1, h2, h3 { break-after: avoid; }
     table, img, pre, blockquote { break-inside: avoid; }
     tr { break-inside: avoid; }
     img { break-after: avoid; }
     p > em { break-before: avoid; break-after: avoid; }
     p, li { orphans: 2; widows: 2; break-inside: avoid; }
+    .summary { break-inside: avoid; }
   }
 """
 
@@ -3979,15 +4014,15 @@ def keep_dates_together(html: str) -> str:
 
 
 def embed_images(html: str, base_dir: Path) -> str:
-    """<img src="figures/x.png">를 base64 data URI로 바꾼다."""
+    """<img src="../figures/x.png">를 base64 data URI로 바꾼다."""
     def repl(match: re.Match) -> str:
         src = match.group(1)
-        path = base_dir / src
+        path = (base_dir / src).resolve()
         if not path.exists():
             return match.group(0)
         data = base64.b64encode(path.read_bytes()).decode("ascii")
         return f'src="data:image/png;base64,{data}"'
-    return re.sub(r'src="(figures/[^"]+)"', repl, html)
+    return re.sub(r'src="([^"]*figures/[^"]+)"', repl, html)
 
 
 def build(src: Path, dst: Path) -> None:
@@ -4016,8 +4051,8 @@ def build(src: Path, dst: Path) -> None:
 
 
 if __name__ == "__main__":
-    build(REPORTS / "report.md", REPORTS / "report.html")
-    build(REPORTS / "eda_report.md", REPORTS / "eda_report.html")
+    build(REPORTS / "analysis" / "report.md", REPORTS / "analysis" / "report.html")
+    build(REPORTS / "analysis" / "eda_report.md", REPORTS / "analysis" / "eda_report.html")
 
 ====================================================================================================
 ## src/calibrate.py
@@ -4030,7 +4065,7 @@ if __name__ == "__main__":
 
 산출물:
     models/stay_rf_v3_calibrated.joblib
-    reports/model_calibration.md
+    reports/model/model_calibration.md
     reports/figures/calibration_v3.png
     reports/figures/threshold_cost_v3.png
     reports/figures/probability_bands_v3.png
@@ -4064,7 +4099,7 @@ BAND_EDGES = [0.0, 0.3, 0.7, 1.01]
 BAND_NAMES = ["위험(<0.3)", "경계(0.3~0.7)", "안정(>0.7)"]
 SOURCE_MODEL = ROOT / "models" / "stay_rf_v3.joblib"
 OUT_MODEL = ROOT / "models" / "stay_rf_v3_calibrated.joblib"
-REPORT = ROOT / "reports" / "model_calibration.md"
+REPORT = ROOT / "reports" / "model" / "model_calibration.md"
 
 
 def load_data() -> pd.DataFrame:
@@ -4318,7 +4353,7 @@ def write_report(raw_metrics: pd.DataFrame, cal_metrics: pd.DataFrame,
         f"- 학습 구간 OOF AUC 평균: {oof_auc:.4f} (TimeSeriesSplit 5폴드, Platt 적합용)",
         "- 보정기는 학습 구간 안에서만 적합해 검증 2026 정보를 쓰지 않는다.",
         "",
-        "![확률 보정 곡선](figures/calibration_v3.png)",
+        "![확률 보정 곡선](../figures/calibration_v3.png)",
         "",
         "## 3. 보정 확률의 신뢰도",
         "",
@@ -4328,7 +4363,7 @@ def write_report(raw_metrics: pd.DataFrame, cal_metrics: pd.DataFrame,
         "",
         md_table(bands, {"행 수": ".0f", "비중": ".1%", "실제 잔류율": ".1%"}),
         "",
-        "![구간별 실제 잔류율](figures/probability_bands_v3.png)",
+        "![구간별 실제 잔류율](../figures/probability_bands_v3.png)",
         "",
         "## 5. 임계값과 비용",
         "",
@@ -4338,7 +4373,7 @@ def write_report(raw_metrics: pd.DataFrame, cal_metrics: pd.DataFrame,
         md_table(thresholds, {"임계값": ".2f", "FP": ".0f", "FN": ".0f", "비용": ".0f",
                               "정밀도": ".3f", "재현율": ".3f", "F1": ".3f"}),
         "",
-        "![임계값별 기대 비용](figures/threshold_cost_v3.png)",
+        "![임계값별 기대 비용](../figures/threshold_cost_v3.png)",
         "",
         "## 6. 운영 반영",
         "",
@@ -4436,7 +4471,7 @@ if __name__ == "__main__":
     python -m src.drift --strict           # 운영 기준 위반 시 종료 코드 1
 
 산출물:
-    reports/drift_<기준 주>.md
+    reports/model/drift_<기준 주>.md
     data/processed/drift_metrics_<기준 주>.csv
 
 종료 코드:
@@ -4444,7 +4479,7 @@ if __name__ == "__main__":
 
 기준값:
     AUC 하한 = 검증 2026 AUC 0.8926 - 0.02, ECE 하한 = 0.05
-    (reports/next_cycle_plan.md §2 운영 성공 기준, reports/model_calibration.md)
+    (reports/planning/next_cycle_plan.md §2 운영 성공 기준, reports/model/model_calibration.md)
 """
 from __future__ import annotations
 
@@ -4665,7 +4700,7 @@ def write_report(target: pd.Timestamp, df: pd.DataFrame, overall: dict,
         md_table(checks),
         "",
         f"- 기준값: 검증 2026 AUC {BASELINE['ROC-AUC']:.4f}, ECE {BASELINE['ECE']:.4f} "
-        "(`reports/model_calibration.md`). 허용폭은 `reports/next_cycle_plan.md` §2를 따른다.",
+        "(`reports/model/model_calibration.md`). 허용폭은 `reports/planning/next_cycle_plan.md` §2를 따른다.",
         f"- 95% CI는 주 단위 블록 부트스트랩 {BOOT_REPS}회(seed {SEED}) 결과다. "
         "주간 표본이 작아 CI가 넓다.",
         "",
@@ -4680,7 +4715,7 @@ def write_report(target: pd.Timestamp, df: pd.DataFrame, overall: dict,
         "",
         md_table(bands, {"실제 잔류율": ".1%", "검증 2026": ".1%", "차이": "+.1%"}),
         "",
-        "- 검증 2026 참조값은 `reports/holdout_2026.md`의 시험 구간 결과다.",
+        "- 검증 2026 참조값은 `reports/model/holdout_2026.md`의 시험 구간 결과다.",
         "",
         f"## 4. 판정: {verdict}",
         "",
@@ -4698,7 +4733,7 @@ def write_report(target: pd.Timestamp, df: pd.DataFrame, overall: dict,
         "- 보류면 표본이 쌓인 다음 주에 자동으로 다시 판정된다.",
         "- 확률은 개입 없는 자연 잔류 확률이며, 프로모션 인과 효과와는 별개다.",
     ]
-    report = REPORTS / f"drift_{target.date()}.md"
+    report = REPORTS / "model" / f"drift_{target.date()}.md"
     report.write_text("\n".join(lines) + "\n", encoding="utf-8")
     csv_path = PROCESSED / f"drift_metrics_{target.date()}.csv"
     weekly.to_csv(csv_path, index=False, encoding="utf-8-sig")
@@ -5185,7 +5220,7 @@ if __name__ == "__main__":
     python -m src.holdout_2027 --force   # 공개한 결과의 재현·형식 수정용
 
 산출물:
-    reports/holdout_2027.md
+    reports/model/holdout_2027.md
     data/processed/holdout_2027_metrics.csv
 
 사전 등록:
@@ -5227,7 +5262,7 @@ AUC_FLOOR = round(BASELINE_AUC - 0.02, 4)  # 0.8726
 ECE_CEIL = 0.05
 BAND_ORDER = ("안정", "경계", "위험")
 
-REPORT = REPORTS / "holdout_2027.md"
+REPORT = REPORTS / "model" / "holdout_2027.md"
 METRICS_CSV = PROCESSED / "holdout_2027_metrics.csv"
 
 
@@ -5670,7 +5705,7 @@ def model_version(bundle: dict) -> str:
     python -m src.monitor --no-score         # 이미 만든 CSV만 점검
 
 산출물:
-    reports/monitoring_<날짜>.md
+    reports/monitoring/monitoring_<날짜>.md
     data/processed/stay_alerts_<날짜>.csv  (경보·신규·이탈이 있을 때)
 
 종료 코드:
@@ -5940,7 +5975,7 @@ def write_report(target: pd.Timestamp, checks: pd.DataFrame, cur: pd.DataFrame,
         "- 신규 위험 작품은 진입 첫 주라 이력이 없으니 저비용 모니터링만 한다.",
         "- 경계 상위는 프로모션 1순위 후보로 검토하되, 인과 효과는 A/B 테스트로만 확인한다.",
     ]
-    path = REPORTS / f"monitoring_{target.date()}.md"
+    path = REPORTS / "monitoring" / f"monitoring_{target.date()}.md"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
 
@@ -6030,8 +6065,8 @@ if __name__ == "__main__":
     작품×국가 클러스터 로버스트 SE, 95% 양측 CI.
 
 결과:
-    reports/pilot_futility_<마지막 주>.md
-    reports/pilot_futility_<마지막 주>.json
+    reports/pilot/pilot_futility_<마지막 주>.md
+    reports/pilot/pilot_futility_<마지막 주>.json
 """
 from __future__ import annotations
 
@@ -6233,7 +6268,7 @@ def main(start: str, end: str | None, label: str, out: Path | None) -> Path:
         raise SystemExit(f"arm 값이 이상하다: {observed['arm'].unique().tolist()}")
 
     result = fit_lpm(observed)
-    out_path = out or REPORTS / f"pilot_futility_{end_ts.date()}.md"
+    out_path = out or REPORTS / "pilot" / f"pilot_futility_{end_ts.date()}.md"
     write_report(result, start_ts, end_ts, label, out_path)
 
     print(f"분석 {len(observed)}행, 클러스터 {result['n_clusters']}")
@@ -7705,7 +7740,7 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $scoreDir = Join-Path $root "data\processed"
-$reportsDir = Join-Path $root "reports"
+$reportsDir = Join-Path $root "reports\dashboards"
 
 if (-not $Week) {
     $latest = Get-ChildItem -LiteralPath $scoreDir -Filter "stay_scores_*.csv" |
@@ -7735,9 +7770,9 @@ $candidates = @(
     "data\processed\stay_alerts_$Week.csv",
     "data\processed\promo_targets_$Week.csv",
     "data\processed\promo_shap_$Week.csv",
-    "reports\dashboard_$Week.html",
-    "reports\monitoring_$Week.md",
-    "reports\drift_$Week.md",
+    "reports\dashboards\dashboard_$Week.html",
+    "reports\monitoring\monitoring_$Week.md",
+    "reports\model\drift_$Week.md",
     "data\processed\drift_metrics_$Week.csv",
     "references\title_details.json",
     "assets\posters",
@@ -7803,7 +7838,7 @@ finally {
 #   powershell -ExecutionPolicy Bypass -File scripts\deploy_dashboard.ps1 -Week 2026-12-13
 #
 # 하는 일:
-#   reports\dashboard_<주>.html -> deploy\vercel\index.html 복사
+#   reports\dashboards\dashboard_<주>.html -> deploy\vercel\index.html 복사
 #   deploy\vercel에서 `npx vercel deploy . --prod --project netflix-top10-dashboard` 실행
 # 커밋은 하지 않는다. 배포 후 바뀐 deploy 파일은 필요하면 직접 커밋한다.
 param(
@@ -7813,7 +7848,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$reportsDir = Join-Path $root "reports"
+$reportsDir = Join-Path $root "reports\dashboards"
 $deployDir = Join-Path $root "deploy\vercel"
 $target = Join-Path $deployDir "index.html"
 
@@ -7931,7 +7966,7 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $root ".venv\Scripts\python.exe"
-$logDir = Join-Path $root "reports"
+$logDir = Join-Path $root "reports\monitoring"
 $log = Join-Path $logDir "monitoring.log"
 
 if (-not (Test-Path -LiteralPath $python)) {
@@ -7977,7 +8012,7 @@ try {
     #      기준 위반(1)·평가 주 없음(2)은 배포를 막지 않고 로그만 남긴다.
     & $python -m src.drift @weekArgs 2>&1 | Tee-Object -FilePath $log -Append
     if ($LASTEXITCODE -eq 1) {
-        Write-Host "모델 성능 기준 위반: reports\drift_<주>.md를 확인하고 재보정을 검토한다."
+        Write-Host "모델 성능 기준 위반: reports\model\drift_<주>.md를 확인하고 재보정을 검토한다."
     } elseif ($LASTEXITCODE -eq 2) {
         Write-Host "드리프트 평가 주 없음: 정답이 확정된 다음 주에 다시 점검한다."
     } elseif ($LASTEXITCODE -ne 0) {
@@ -8031,7 +8066,7 @@ from pptx import Presentation
 ROOT = Path(__file__).resolve().parents[1]
 
 DECKS = {
-    "reports/EDA_리포트.pptx": [
+    "reports/presentations/EDA_리포트.pptx": [
         "이번 덱은 EDA 리포트입니다. 다음 주에 남을 작품을 가리는 힌트를 찾고, 모델링으로 넘깁니다.",
         "한 행이 주×작품 하나입니다. 2023-06-18부터 181주, 7,240행을 썼고 마지막 주는 정답 계산 전용입니다.",
         "남는 비율은 56.17%입니다. 두 갈래 문제로 다룰 만큼 균형이 맞습니다.",
@@ -8043,7 +8078,7 @@ DECKS = {
         "빈 칸과 0은 지우지 않고 이유를 남겼습니다. 영화 시즌 결측, 작품 길이 0, 국가 수 0입니다.",
         "정리하면 성적표가 가장 강하고, 시험은 시간 순서로 나눕니다. 다음은 모델링입니다.",
     ],
-    "reports/모델링_결과_보고서.pptx": [
+    "reports/presentations/모델링_결과_보고서.pptx": [
         "모델링 결과 보고서입니다. 2026 시험 AUC 0.8926, ECE 0.0263입니다.",
         "정답은 다음 주 같은 카테고리·키가 Top 10에 있으면 1입니다. 공부 5,320행, 시험 1,920행입니다.",
         "무작위 분할은 쓰지 않았습니다. 2025년까지 공부하고 2026년으로 시험합니다.",
@@ -8055,7 +8090,7 @@ DECKS = {
         "별도 홀드아웃도 0.8820입니다. 다만 설정 선택에 2026을 썼으므로 2027이 최종 확인입니다.",
         "세 기준 모두 달성했습니다. 다음은 2027 홀드아웃과 재보정입니다.",
     ],
-    "reports/비즈니스_인사이트_리포트.pptx": [
+    "reports/presentations/비즈니스_인사이트_리포트.pptx": [
         "비즈니스 인사이트 리포트입니다. 홍보 자원을 경계에 먼저 주는 것이 핵심입니다.",
         "성적표가 작품 종류보다 큽니다. 순위 1위 98.2%, 10위 20.0%입니다.",
         "작품 종류는 보조 힌트입니다. 비영어 TV 48.7%, 영어 영화 29.0%입니다.",
@@ -8115,7 +8150,7 @@ from pathlib import Path
 from pptx import Presentation
 
 ROOT = Path(__file__).resolve().parents[1]
-PATH = ROOT / "reports" / "쉬운_발표자료.pptx"
+PATH = ROOT / "reports" / "presentations" / "쉬운_발표자료.pptx"
 
 NOTES = [
     "이번에는 전문 용어를 빼고 쉬운 말로 설명하겠습니다. 넷플릭스 인기 순위가 다음 주에도 이어질지 보는 이야기입니다.",
@@ -8155,7 +8190,7 @@ from pathlib import Path
 from pptx import Presentation
 
 ROOT = Path(__file__).resolve().parents[1]
-PATH = ROOT / "reports" / "포트폴리오_발표자료.pptx"
+PATH = ROOT / "reports" / "presentations" / "포트폴리오_발표자료.pptx"
 
 NOTES = [
     "넷플릭스 인기 순위는 매주 바뀝니다. 이번 주 인기 작품이 다음 주에도 남을지 미리 알아보는 이야기입니다. 2026년 시험에서는 10번 중 8~9번 정도 맞혔습니다.",
@@ -8773,8 +8808,8 @@ if __name__ == "__main__":
     python scripts/build_submission.py --outdir _dryrun # 임시 폴더로 드라이런
     python scripts/build_submission.py --week 2026-12-20 --skip txt
 
-PDF는 reports/*.md를 그림 내장 HTML로 바꾼 뒤 Edge headless로 인쇄한다.
-zip에 넣을 주는 --week(기본: reports/dashboard_<주>.html 중 최신)로 정한다.
+PDF는 reports/analysis/*.md를 그림 내장 HTML로 바꾼 뒤 Edge headless로 인쇄한다.
+zip에 넣을 주는 --week(기본: reports/dashboards/dashboard_<주>.html 중 최신)로 정한다.
 """
 from __future__ import annotations
 
@@ -8804,68 +8839,69 @@ PDF_SOURCES = [
 
 REPORT_CSS = """
   @page {
-  size: A4; margin: 12mm 11mm 13mm; background: #0B0B0D;
+  size: A4; margin: 15mm 15mm 17mm; background: #0B0B0D;
   @bottom-left {
-    content: "NETFLIX TOP 10 · REPORT"; color: #6B7078; font-size: 7pt;
+    content: "NETFLIX TOP 10 · REPORT"; color: #6B7078; font-size: 8pt;
     letter-spacing: .12em; font-family: "Malgun Gothic", "Segoe UI", sans-serif;
   }
   @bottom-right {
-    content: counter(page) " / " counter(pages); color: #9AA0A6; font-size: 8pt;
+    content: counter(page) " / " counter(pages); color: #9AA0A6; font-size: 8.6pt;
     font-family: "Malgun Gothic", "Segoe UI", sans-serif;
   }
 }
   html, body { background: #0B0B0D !important; }
   body {
     font-family: "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
-    line-height: 1.8; max-width: 880px; margin: 0 auto; padding: 34px 22px 40px;
+    line-height: 1.78; max-width: 880px; margin: 0 auto; padding: 38px 24px 44px;
     color: #F3F3F4; -webkit-print-color-adjust: exact; print-color-adjust: exact;
     word-break: keep-all;
   }
   body::before {
     content: "NETFLIX TOP 10 · REPORT";
-    display: block; color: #E50914; font-size: 8.6pt; font-weight: 800;
-    letter-spacing: .2em; margin: 0 0 10px;
+    display: block; color: #E50914; font-size: 9.2pt; font-weight: 800;
+    letter-spacing: .2em; margin: 0 0 12px;
   }
   h1, h2, h3 { line-height: 1.32; color: #fff; }
-  h1 { font-size: 22pt; font-weight: 800; margin: 0 0 18px; padding-bottom: 12px;
+  h1 { font-size: 22pt; font-weight: 800; margin: 0 0 20px; padding-bottom: 14px;
        border-bottom: 2px solid #E50914; }
   h1::before {
-    content: "N"; display: inline-block; width: 30px; height: 30px; line-height: 30px;
+    content: "N"; display: inline-block; width: 31px; height: 31px; line-height: 31px;
     margin-right: 10px; text-align: center; vertical-align: 4px;
-    background: #E50914; color: #fff; border-radius: 6px;
-    font-size: 20pt; font-weight: 900;
+    background: #E50914; color: #fff; border-radius: 7px;
+    font-size: 19.5pt; font-weight: 900;
   }
-  h2 { font-size: 15pt; margin: 28px 0 12px; padding-left: 11px;
+  h2 { font-size: 17.5pt; margin: 32px 0 14px; padding-left: 12px;
        border-left: 4px solid #E50914; }
-  h3 { font-size: 12.2pt; margin: 22px 0 9px; color: #F3F3F4; }
-  p { margin: 10px 0; }
+  h3 { font-size: 13.8pt; margin: 24px 0 10px; color: #F3F3F4; }
+  p { margin: 11px 0; }
   strong { color: #fff; }
   a { color: #FF7A7A; text-decoration: none; }
-  ul, ol { margin: 8px 0 12px; padding-left: 22px; }
-  li { margin: 4px 0; }
+  ul, ol { margin: 9px 0 14px; padding-left: 24px; }
+  ul { break-inside: avoid; }
+  li { margin: 5px 0; }
   li::marker { color: #E50914; }
   h1 + ul {
-    list-style: none; padding: 12px 15px; margin: 0 0 22px;
+    list-style: none; padding: 14px 17px; margin: 0 0 24px;
     background: #121216; border: 1px solid #26262B; border-radius: 10px;
-    color: #9AA0A6; font-size: 9.3pt; line-height: 1.65;
+    color: #9AA0A6; font-size: 10.2pt; line-height: 1.7;
   }
-  h1 + ul li { margin: 3px 0; }
+  h1 + ul li { margin: 4px 0; }
   h1 + ul li::before { content: "•"; color: #E50914; margin-right: 7px; }
   h1 + ul li::marker { content: ""; }
   h1 + ul code { white-space: nowrap; }
-  table { border-collapse: collapse; width: 100%; margin: 14px 0 18px;
-          font-size: 9.8pt; background: #121216; border: 1px solid #26262B; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0 16px;
+          font-size: 10.6pt; background: #121216; border: 1px solid #26262B; }
   thead { display: table-header-group; }
-  th, td { border: 1px solid #26262B; padding: 6px 9px; text-align: left;
+  th, td { border: 1px solid #26262B; padding: 7px 10px; text-align: left;
            vertical-align: top; }
   th { background: #17171C; color: #9AA0A6; font-weight: 600; }
   td { color: #E6E6E8; }
   td:first-child:not(.plain) { color: #fff; font-weight: 600; }
   tr:nth-child(even) td { background: #101014; }
-  img { max-width: 100%; height: auto; display: block; margin: 14px auto;
-        background: #fff; padding: 9px; border: 1px solid #26262B; border-radius: 10px; }
-  p > em { display: block; color: #9AA0A6; font-size: 8.9pt; font-style: normal;
-           line-height: 1.55; margin: -4px 0 14px; }
+  img { max-width: 100%; height: auto; display: block; margin: 12px auto;
+        background: #fff; padding: 8px; border: 1px solid #26262B; border-radius: 10px; }
+  p > em { display: block; color: #9AA0A6; font-size: 9.9pt; font-style: normal;
+           line-height: 1.6; margin: -4px 0 12px; }
   code { background: #1A1A1F; color: #FFB3B3; padding: 1px 5px; border-radius: 4px; }
   .nowrap { white-space: nowrap; }
   pre { background: #1A1A1F; border: 1px solid #26262B; padding: 12px;
@@ -8873,15 +8909,26 @@ REPORT_CSS = """
   blockquote { border-left: 3px solid #E50914; margin: 12px 0; padding-left: 14px;
                color: #9AA0A6; }
   hr { border: 0; border-top: 1px solid #26262B; margin: 24px 0; }
+  .summary { background: #121216; border: 1px solid #2A2A30; border-left: 4px solid #E50914;
+             border-radius: 8px; padding: 14px 18px; margin: 16px 0 22px; }
+  .summary .label { color: #E50914; font-size: 9pt; font-weight: 800; letter-spacing: .14em;
+                    margin-bottom: 8px; }
+  .summary p { margin: 8px 0; }
+  mark { background: #FFD166; color: #0B0B0D; padding: 0 4px; border-radius: 3px;
+         font-weight: 700; }
+  .pagebreak { break-before: page; page-break-before: always; }
+  .table-wrap { break-inside: avoid; page-break-inside: avoid; }
   @media print {
-    body { max-width: none; margin: 0; padding: 0; font-size: 10.4pt; }
-    body::before { font-size: 8.2pt; }
-    h1, h2, h3 { break-after: avoid-page; }
-    table, img, pre, blockquote { break-inside: avoid; }
-    img { max-width: 74%; max-height: 160mm; margin: 12px auto; break-after: avoid; }
-    tr { break-inside: avoid; }
-    p > em { break-before: avoid; break-after: avoid; }
+    body { max-width: none; margin: 0; padding: 0; font-size: 11.5pt; }
+    body::before { font-size: 8.8pt; }
+    h1, h2, h3 { break-after: avoid-page; page-break-after: avoid; }
+    img, pre, blockquote, table { break-inside: avoid; page-break-inside: avoid; }
+    .summary { break-inside: avoid; page-break-inside: avoid; }
+    img { max-width: 62%; max-height: 124mm; margin: 10px auto; break-after: avoid; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+    p > em { break-before: avoid; }
     p, li { orphans: 2; widows: 2; break-inside: avoid; }
+    .pagebreak { break-before: page; }
   }
 """
 
@@ -8938,12 +8985,12 @@ ZIP_ENTRIES = [
 def embed_images(html: str, base_dir: Path) -> str:
     def repl(match: re.Match) -> str:
         src = match.group(1)
-        path = base_dir / src
+        path = (base_dir / src).resolve()
         if not path.exists():
             raise FileNotFoundError(path)
         data = base64.b64encode(path.read_bytes()).decode("ascii")
         return f'src="data:image/png;base64,{data}"'
-    return re.sub(r'src="(figures/[^"]+)"', repl, html)
+    return re.sub(r'src="([^"]*figures/[^"]+)"', repl, html)
 
 
 def keep_dates_together(html: str) -> str:
@@ -8952,11 +8999,18 @@ def keep_dates_together(html: str) -> str:
     return pattern.sub(r'<span class="nowrap">\1</span>', html)
 
 
+def wrap_tables(html: str) -> str:
+    """표가 페이지 경계에서 쪼개지지 않도록 블록으로 감싼다."""
+    pattern = re.compile(r"<table>.*?</table>", re.S)
+    return pattern.sub(lambda m: f'<div class="table-wrap">{m.group(0)}</div>', html)
+
+
 def html_from_md(md: Path, dst: Path) -> None:
     text = md.read_text(encoding="utf-8")
     title = next(line[2:].strip() for line in text.splitlines() if line.startswith("# "))
     body = mistune.create_markdown(escape=False, plugins=["table", "strikethrough"])(text)
     body = keep_dates_together(body)
+    body = wrap_tables(body)
     body = embed_images(body, md.parent)
     dst.write_text(f"""<!doctype html>
 <html lang="ko">
@@ -8989,7 +9043,7 @@ def to_pdf(src: Path, dst: Path) -> None:
 def build_pdfs(html_dir: Path, outdir: Path) -> None:
     for stem, pdf_name in PDF_SOURCES:
         html = html_dir / f"{stem}.html"
-        html_from_md(REPORTS / f"{stem}.md", html)
+        html_from_md(REPORTS / "analysis" / f"{stem}.md", html)
         to_pdf(html, outdir / pdf_name)
         print("PDF:", pdf_name, f"{(outdir / pdf_name).stat().st_size:,} bytes")
 
@@ -9058,7 +9112,7 @@ def make_dashboard_zip(dst: Path, week: str, stage: Path) -> None:
         target = stage / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / rel, target)
-    dash = REPORTS / f"dashboard_{week}.html"
+    dash = REPORTS / "dashboards" / f"dashboard_{week}.html"
     if not dash.exists():
         raise FileNotFoundError(f"대시보드 없음: {dash}")
     shutil.copy2(dash, stage / f"dashboard_{week}.html")
@@ -9110,7 +9164,7 @@ def main() -> None:
     outdir.mkdir(parents=True, exist_ok=True)
 
     week = args.week or max(
-        (p.stem.split("_", 1)[1] for p in REPORTS.glob("dashboard_*.html")))
+        (p.stem.split("_", 1)[1] for p in (REPORTS / "dashboards").glob("dashboard_*.html")))
 
     build_dir = Path(tempfile.mkdtemp(prefix="submission_build_"))
     try:
@@ -9119,7 +9173,7 @@ def main() -> None:
         if "txt" not in skip:
             build_code_txt(outdir / "2_분석_코드.txt", args.date)
         if "ppt" not in skip:
-            shutil.copy2(REPORTS / "포트폴리오_발표자료.pptx", outdir / "5_발표자료.pptx")
+            shutil.copy2(REPORTS / "presentations" / "포트폴리오_발표자료.pptx", outdir / "5_발표자료.pptx")
             print("PPT:", (outdir / "5_발표자료.pptx").stat().st_size, "bytes")
         if "zip" not in skip:
             make_dashboard_zip(outdir / "7_대시보드.zip", week, build_dir / "dashboard")
@@ -9170,7 +9224,7 @@ print(json.dumps(out, ensure_ascii=False)[:300])
 ## scripts/update_deck_week.py
 ====================================================================================================
 
-"""포트폴리오 발표자료(reports/포트폴리오_발표자료.pptx)의 주간 수치를 바꾼다.
+"""포트폴리오 발표자료(reports/presentations/포트폴리오_발표자료.pptx)의 주간 수치를 바꾼다.
 
 실행:
     python scripts/update_deck_week.py --week 2026-12-20
@@ -9215,7 +9269,7 @@ def set_run(shape, text: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="포트폴리오 발표자료 주간 수치 갱신")
     parser.add_argument("--week", required=True)
-    parser.add_argument("--pptx", default=str(ROOT / "reports" / "포트폴리오_발표자료.pptx"))
+    parser.add_argument("--pptx", default=str(ROOT / "reports" / "presentations" / "포트폴리오_발표자료.pptx"))
     parser.add_argument("--out", default=None, help="저장 경로 (기본: --pptx 덮어쓰기)")
     args = parser.parse_args()
 
@@ -9258,7 +9312,7 @@ if __name__ == "__main__":
 ## scripts/update_presentation_week.py
 ====================================================================================================
 
-"""예전 8장 발표자료(reports/presentation_midterm_legacy.pptx)의 주간 수치를 바꾼다.
+"""예전 8장 발표자료(reports/presentations/presentation_midterm_legacy.pptx)의 주간 수치를 바꾼다.
 
 실행:
     python scripts/update_presentation_week.py --week 2026-12-13
@@ -9318,7 +9372,7 @@ def set_run(shape, text: str, para: int = 0) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="발표자료 주간 수치 갱신")
     parser.add_argument("--week", required=True)
-    parser.add_argument("--pptx", default=str(ROOT / "reports" / "presentation_midterm_legacy.pptx"))
+    parser.add_argument("--pptx", default=str(ROOT / "reports" / "presentations" / "presentation_midterm_legacy.pptx"))
     parser.add_argument("--out", default=None, help="저장 경로 (기본: --pptx 덮어쓰기)")
     parser.add_argument("--stable", default=None)
     parser.add_argument("--border", default=None)
