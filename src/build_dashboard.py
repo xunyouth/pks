@@ -374,6 +374,16 @@ td.muted{color:var(--mut);font-size:12.5px}
 .exp-note-body{margin-top:7px;padding:11px 13px;background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mut);line-height:1.6}
 .foot{margin-top:32px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);line-height:1.75}
 .foot a{color:var(--mut)}
+@media (min-width:901px){
+ .picksbar{left:28px;right:auto;bottom:18px;width:184px;max-width:none;flex-direction:column;align-items:flex-start;gap:6px;padding:10px 12px;border-radius:12px;white-space:normal}
+ .picksbar button{width:100%}
+}
+@media (min-width:1240px){
+ .picksbar{left:calc((100vw - 1240px)/2 + 28px)}
+}
+@media (min-width:901px) and (max-width:1180px){
+ .picksbar{width:168px}
+}
 @media (max-width:1180px){
  .layout{grid-template-columns:168px minmax(0,1fr);gap:18px}
  .viewbtn{padding:9px 10px;font-size:13px}
@@ -866,7 +876,7 @@ function updatePicksBar(){
   const expected = items.reduce((s, x) => s + (Number.isFinite(x.prob) ? x.prob : 0), 0);
   document.getElementById("picksbar-count").textContent = items.length;
   document.getElementById("picksbar-exp").textContent = expected.toFixed(1);
-  document.getElementById("picksbar-avg").textContent = `· 평균 ${(expected / items.length * 100).toFixed(1)}%`;
+  document.getElementById("picksbar-avg").textContent = `${(expected / items.length * 100).toFixed(1)}%`;
 }
 function renderEffectPicks(){
   const titleEl = document.getElementById("effect-picks-title");
@@ -1771,7 +1781,7 @@ def build(week: str, out: Path | None = None) -> Path:
 
     picksbar = """
 <div class="picksbar" id="picksbar" hidden aria-live="polite" title="홍보 없이 남을 기대">
-  <span><b id="picksbar-count">0</b>개 선택 · 홍보 없이 남을 기대 <b id="picksbar-exp">0.0</b>개 <span id="picksbar-avg">· 평균 0.0%</span></span>
+  <span><b id="picksbar-count">0</b>개 선택<br>남을 기대 <b id="picksbar-exp">0.0</b>개 · <span id="picksbar-avg">0.0%</span></span>
   <button type="button" id="picksbar-effect" title="홍보 효과 보기">효과</button>
 </div>"""
 
