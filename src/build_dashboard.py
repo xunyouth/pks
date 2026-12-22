@@ -1686,8 +1686,7 @@ def build(week: str, out: Path | None = None) -> Path:
       <div class="effect-card">
         <div class="effect-kicker">남았을 때</div>
         <div class="effect-title">남으면 Top 10에 한 주 더 남습니다</div>
-        <p class="effect-copy">2023~2026년에 다음 주에도 Top 10에 남은 사례는 <strong>{ret['n']:,}건</strong>입니다. 이들은 다음 주에 평균 <strong>조회수 {ret['views_m']*100:.0f}만 회</strong>를 기록했습니다.</p>
-        <p class="effect-copy">또 <strong>{ret['countries']:.1f}개국</strong>에서 Top 10에 올랐고, 평균 <strong>{ret['rank']:.1f}위</strong>였습니다. 남으면 최소 한 주 더 Top 10에 남는다는 뜻입니다.</p>
+        <p class="effect-copy">2023~2026년에 다음 주에도 Top 10에 남은 사례는 <strong>{ret['n']:,}건</strong>입니다.</p>
         <div class="effect-stats">
           <div class="effect-stat"><span>다음 주 평균 조회수</span><b>{ret['views_m']*100:.0f}<small>만 회</small></b></div>
           <div class="effect-stat"><span>다음 주 평균 국가 수</span><b>{ret['countries']:.1f}<small>개국</small></b></div>
@@ -1695,7 +1694,7 @@ def build(week: str, out: Path | None = None) -> Path:
         </div>
         <p class="effect-copy">떠나면 다음 주에는 Top 10에 없습니다. Top 10 밖에서 본 횟수는 원본 데이터에 없어 알 수 없습니다.</p>
       </div>"""
-        effect_source = f"남은 사례: {ret_period} 과거 결과에서 다음 주까지 확인된 {ret['n']:,}건.<br>다음 주 조회수는 같은 작품의 다음 주 기록에서 계산했습니다."
+        effect_source = f"기간: {ret_period}.<br>다음 주 조회수는 같은 작품의 다음 주 기록에서 계산했습니다."
     else:
         effect_strip = ""
         retention_card = """
@@ -1704,7 +1703,7 @@ def build(week: str, out: Path | None = None) -> Path:
         <div class="effect-title">남으면 Top 10에 한 주 더 남습니다</div>
         <p class="effect-copy">과거 결과 데이터를 불러오지 못해 평균 수치를 표시하지 않습니다.</p>
       </div>"""
-        effect_source = "남은 사례: 과거 결과 데이터가 있으면 평균 수치를 계산합니다."
+        effect_source = "과거 결과 데이터가 있으면 평균 수치를 계산합니다."
 
     if pilot:
         pilot_card = f"""
@@ -1716,7 +1715,7 @@ def build(week: str, out: Path | None = None) -> Path:
         <div class="effect-pilot">
           <div><b>가상 연습 8주</b> · {pilot['n']:,}건 · 판단: {pilot['decision']}(연습)</div>
           <div>홍보 효과 차이 <b>{pilot['lift_pp']:+.2f}%포인트</b> · 오차 범위(95%) <b>{pilot['ci_low_pp']:+.2f}~{pilot['ci_high_pp']:+.2f}%포인트</b></div>
-          <div>오차 범위에 0이 들어 있어 효과가 있다고 말할 수 없습니다. 실제로 홍보하지 않았으므로 홍보 때문에 생긴 효과도 아닙니다.</div>
+          <div>오차 범위에 0이 들어 있어 효과가 있다고 말할 수 없습니다.</div>
         </div>
         <p class="effect-copy">12주 비교 실험에서 홍보 효과가 +5%포인트 이상이고, 오차 범위(95%)의 아래끝이 0보다 크면 효과가 있다고 판단합니다.</p>
       </div>"""
