@@ -2,6 +2,6 @@
 https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks
 
 브랜치: main
-기준 커밋 (2026-12-22): 782d997 [reports] 산출물 폴더 재구성과 경로 갱신 (2026-12-22)
+기준 커밋 (2026-12-22): a67cbdf [reports] 분석 리포트 HTML UI 개선 (2026-12-22)
 
 클론: git clone https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks.git
