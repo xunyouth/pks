@@ -745,20 +745,10 @@ if (weights) {
 const APP_URL = "__APP_URL__";
 const API_URL = "https://netflix-top10-api.vercel.app";
 const PICKS_CFG = __PICKS_CFG__;
-const PICK_KEY = "dashboard-picks-__WEEK__";
 const pickCountEl = document.getElementById("pick-count");
 const pickResetEl = document.getElementById("pick-reset");
 const pickAllEl = document.getElementById("pick-all");
-function loadPicks(){
-  try {
-    const raw = localStorage.getItem(PICK_KEY);
-    return raw ? new Set(JSON.parse(raw)) : new Set();
-  } catch(e) { return new Set(); }
-}
-function savePicks(set){
-  try { localStorage.setItem(PICK_KEY, JSON.stringify(Array.from(set))); } catch(e) {}
-}
-const picks = loadPicks();
+const picks = new Set();
 function pickKey(tr){
   return (tr.dataset.title || "") + "\u0000" + (tr.dataset.category || "");
 }
@@ -901,7 +891,6 @@ function updatePicksBar(){
 }
 function clearPicks(){
   picks.clear();
-  savePicks(picks);
   syncPicks();
   if (dbOn()) dbClear().catch(e => console.warn(e));
 }
@@ -910,13 +899,8 @@ async function loadSharedPicks(){
   try {
     const shared = await dbFetchPicks();
     const all = Array.from(candBody.querySelectorAll("tr[data-id]"));
-    if (!shared.size && picks.size) {
-      await Promise.all(all.filter(tr => picks.has(tr.dataset.id)).map(dbAdd));
-      return;
-    }
     picks.clear();
     all.forEach(tr => { if (shared.has(pickKey(tr))) picks.add(tr.dataset.id); });
-    savePicks(picks);
     syncPicks();
   } catch(e) { console.warn(e); }
 }
@@ -929,7 +913,6 @@ candBody.addEventListener("click", e => {
   const on = !picks.has(id);
   if (on) picks.add(id);
   else picks.delete(id);
-  savePicks(picks);
   syncPicks();
   syncPick(tr, on);
 });
@@ -944,7 +927,6 @@ if (pickAllEl) {
     const clear = picks.size === allIds.length;
     picks.clear();
     if (!clear) allIds.forEach(id => picks.add(id));
-    savePicks(picks);
     syncPicks();
     if (dbOn()) {
       dbClear()
@@ -953,8 +935,12 @@ if (pickAllEl) {
     }
   });
 }
+const pickSharedEl = document.getElementById("pick-shared");
+if (pickSharedEl && dbOn()) {
+  pickSharedEl.hidden = false;
+  pickSharedEl.addEventListener("click", loadSharedPicks);
+}
 syncPicks();
-loadSharedPicks();
 
 const picksbarEffect = document.getElementById("picksbar-effect");
 if (picksbarEffect) {
@@ -1069,18 +1055,11 @@ function openDetail(title, category, trigger, pinned = true, historyRow = null){
       + `<span class="detail-person">조회수 ${fmtViews(row.views)}</span></div>`;
     if (row.pred_rank != null) {
       html += `<div class="detail-block"><h3>남으면 예상 순위</h3>`
-        + `<div class="detail-v1row"><b>${fmtRank(row.pred_rank)}</b><span>다음 주 · 참고</span></div>`
-        + `<p class="detail-empty">다음 주에도 Top 10에 남았을 때의 예상 순위입니다.</p>`
-        + `<p class="detail-empty">2026년 실제 결과와는 평균 1.5위 차이가 납니다.</p></div>`;
-    }
-    if (RETENTION && RETENTION.n) {
-      html += `<div class="detail-block"><h3>남으면 생기는 일</h3>`
-        + `<p>과거에 남은 작품은 다음 주에 평균 <strong>조회수 ${fmtViews(RETENTION.views_m * 1e6)} 회</strong>를 기록했습니다.</p>`
-        + `<p>또 <strong>${RETENTION.countries.toFixed(1)}개국</strong>에서 Top 10에 올랐고, 평균 <strong>${RETENTION.rank.toFixed(1)}위</strong>였습니다.</p></div>`;
+        + `<div class="detail-v1row"><b>${fmtRank(row.pred_rank)}</b></div>`
+        + `<p class="detail-empty">다음 주에도 남았을 때의 예상 순위입니다. 실제 결과와는 평균 1.5위 차이가 납니다.</p></div>`;
     }
     html += `<div class="detail-block"><h3>홍보하면</h3>`
-      + `<p class="detail-empty">위 확률은 홍보하지 않았을 때 남을 확률입니다.</p>`
-      + (PILOT && PILOT.n ? `<p class="detail-empty">가상 연습 추정값은 ${PILOT.lift_pp >= 0 ? "+" : ""}${PILOT.lift_pp.toFixed(2)}%포인트이고, 오차 범위(95%)는 ${PILOT.ci_low_pp.toFixed(2)}~${PILOT.ci_high_pp.toFixed(2)}%포인트입니다.</p><p class="detail-empty">실제로 홍보하지 않았으므로 홍보 때문에 생긴 효과가 아닙니다.</p>` : `<p class="detail-empty">홍보 효과는 12주 비교 실험 전이라 아직 확인되지 않았습니다.</p>`) + `</div>`;
+      + `<p class="detail-empty">이 확률은 홍보하지 않았을 때 남을 확률입니다. 홍보 때문에 생긴 효과는 아니며, 홍보 효과는 12주 비교 실험 전이라 아직 확인되지 않았습니다.</p></div>`;
     html += `<div class="detail-block"><h3 id="detail-chart-title">최근 12주 남을 확률</h3>`
       + `<div class="detail-chartbox" id="detail-chart" role="img" aria-label="최근 12주 남을 확률"></div></div>`;
     html += `<div class="detail-block" id="detail-v1"><h3>v1 예전 모델 계산</h3><p class="detail-empty">계산 중…</p></div>`;
@@ -1091,7 +1070,7 @@ function openDetail(title, category, trigger, pinned = true, historyRow = null){
     html += `<div class="detail-block"><h3>줄거리</h3><div class="detail-overview">${overviewHtml(d.overview)}</div></div>`;
     html += `<div class="detail-src">출처: TMDB · <a href="${escA(d.tmdb_url)}" target="_blank" rel="noopener">상세 페이지</a></div>`;
   } else {
-    html += `<div class="detail-block"><p class="detail-empty">출연진과 줄거리 정보가 아직 없습니다. 작품 정보를 새로 받아오면 채워집니다.</p></div>`;
+    html += `<div class="detail-block"><p class="detail-empty">출연진과 줄거리 정보가 아직 없습니다.</p></div>`;
   }
   detailBody.innerHTML = html;
   detailPanel.dataset.key = title + "||" + category;
@@ -1142,11 +1121,11 @@ async function fetchV1(row, key){
   }
   if (detailPanel.dataset.key !== key) return;
   const b = bandInfo(result.prob);
-  box.innerHTML = `<h3>v1 예전 모델 계산</h3><div class="detail-v1row"><b class="${b.cls}">${(result.prob * 100).toFixed(1)}%</b><span>${b.label} · 서버 계산</span></div><p class="detail-empty">지난주 기록 없이 계산하는 예전 모델(v1) 값입니다. 위의 주간 예측(v3)과 다를 수 있습니다.</p>`;
+  box.innerHTML = `<h3>v1 예전 모델 계산</h3><div class="detail-v1row"><b class="${b.cls}">${(result.prob * 100).toFixed(1)}%</b><span>${b.label}</span></div><p class="detail-empty">지난주 기록 없이 계산한 v1 값입니다. 위의 주간 예측(v3)과 다를 수 있습니다.</p>`;
 }
 async function openBatch(items, trigger){
   detailPanel.dataset.key = "batch";
-  detailBody.innerHTML = `<div class="detail-kicker">v1 예전 모델 · 서버 계산</div><h2 class="detail-title" id="detail-title">선택한 ${items.length}개 확률</h2><div class="detail-sub">대시보드에서 선택한 작품을 서버에서 다시 계산했습니다.</div><div class="batch-list" id="batch-list"><p class="detail-empty">계산 중…</p></div>`;
+  detailBody.innerHTML = `<div class="detail-kicker">v1 예전 모델</div><h2 class="detail-title" id="detail-title">선택한 ${items.length}개 확률</h2><div class="batch-list" id="batch-list"><p class="detail-empty">계산 중…</p></div>`;
   showPanel(trigger, true);
   try {
     const res = await fetch(API_URL + "/api/predict", {
@@ -1883,7 +1862,7 @@ def build(week: str, out: Path | None = None) -> Path:
     <div class="sec-head">
       <h2>홍보 후보, 확률과 이유</h2>
       <div class="tools">
-        <span class="pick-summary" id="pick-summary">선택 <b id="pick-count">0</b> / {edge_count} <button type="button" class="pick-all" id="pick-all">전체 선택</button> <button type="button" class="pick-reset" id="pick-reset" hidden>초기화</button> <button type="button" class="st-link" id="st-bulk" hidden title="선택한 작품을 한 번에 계산">한꺼번에 계산</button></span>
+        <span class="pick-summary" id="pick-summary">선택 <b id="pick-count">0</b> / {edge_count} <button type="button" class="pick-all" id="pick-all">전체 선택</button> <button type="button" class="pick-all" id="pick-shared" hidden title="저장된 공유 선택을 불러옵니다">공유 선택</button> <button type="button" class="pick-reset" id="pick-reset" hidden>초기화</button> <button type="button" class="st-link" id="st-bulk" hidden title="선택한 작품을 한 번에 계산">한꺼번에 계산</button></span>
         <select id="cand-sort" aria-label="홍보 후보 정렬">
           <option value="ab-asc">기본 순서 (50%에 가까운 순)</option>
           <option value="mkt-desc">홍보 검토 점수 순</option>
