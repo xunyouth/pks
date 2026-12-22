@@ -33,7 +33,34 @@ CSS = """
   pre { background: #f6f8fa; padding: 12px; border-radius: 6px; overflow-x: auto; }
   blockquote { border-left: 4px solid #d0d7de; margin: 0; padding-left: 14px; color: #57606a; }
   hr { border: 0; border-top: 1px solid #d8dee4; margin: 28px 0; }
+  .nowrap { white-space: nowrap; }
+  @media print {
+    @page {
+      size: A4; margin: 14mm 12mm 15mm;
+      @bottom-left {
+        content: "NETFLIX TOP 10 · REPORT"; color: #6b7078; font-size: 7pt;
+        letter-spacing: .12em; font-family: "Malgun Gothic", "Segoe UI", sans-serif;
+      }
+      @bottom-right {
+        content: counter(page) " / " counter(pages); color: #57606a; font-size: 8pt;
+        font-family: "Malgun Gothic", "Segoe UI", sans-serif;
+      }
+    }
+    body { max-width: none; margin: 0; padding: 0; }
+    h1, h2, h3 { break-after: avoid; }
+    table, img, pre, blockquote { break-inside: avoid; }
+    tr { break-inside: avoid; }
+    img { break-after: avoid; }
+    p > em { break-before: avoid; break-after: avoid; }
+    p, li { orphans: 2; widows: 2; break-inside: avoid; }
+  }
 """
+
+
+def keep_dates_together(html: str) -> str:
+    """줄바꿈 때 날짜(2026-11-29, 11-29)가 하이픈에서 갈라지지 않게 감싼다."""
+    pattern = re.compile(r"(?<![\d-])(\d{4}-\d{2}-\d{2}|\d{2}-\d{2})(?![\d-])")
+    return pattern.sub(r'<span class="nowrap">\1</span>', html)
 
 
 def embed_images(html: str, base_dir: Path) -> str:
@@ -54,6 +81,7 @@ def build(src: Path, dst: Path) -> None:
                   if line.startswith("# ")), src.stem)
     body = mistune.create_markdown(escape=False,
                                    plugins=["table", "strikethrough"])(text)
+    body = keep_dates_together(body)
     body = embed_images(body, src.parent)
     html = f"""<!doctype html>
 <html lang="ko">

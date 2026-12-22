@@ -35,7 +35,17 @@ PDF_SOURCES = [
 ]
 
 REPORT_CSS = """
-  @page { size: A4; margin: 12mm 11mm 13mm; background: #0B0B0D; }
+  @page {
+  size: A4; margin: 12mm 11mm 13mm; background: #0B0B0D;
+  @bottom-left {
+    content: "NETFLIX TOP 10 · REPORT"; color: #6B7078; font-size: 7pt;
+    letter-spacing: .12em; font-family: "Malgun Gothic", "Segoe UI", sans-serif;
+  }
+  @bottom-right {
+    content: counter(page) " / " counter(pages); color: #9AA0A6; font-size: 8pt;
+    font-family: "Malgun Gothic", "Segoe UI", sans-serif;
+  }
+}
   html, body { background: #0B0B0D !important; }
   body {
     font-family: "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
@@ -74,6 +84,7 @@ REPORT_CSS = """
   h1 + ul li { margin: 3px 0; }
   h1 + ul li::before { content: "•"; color: #E50914; margin-right: 7px; }
   h1 + ul li::marker { content: ""; }
+  h1 + ul code { white-space: nowrap; }
   table { border-collapse: collapse; width: 100%; margin: 14px 0 18px;
           font-size: 9.8pt; background: #121216; border: 1px solid #26262B; }
   thead { display: table-header-group; }
@@ -88,6 +99,7 @@ REPORT_CSS = """
   p > em { display: block; color: #9AA0A6; font-size: 8.9pt; font-style: normal;
            line-height: 1.55; margin: -4px 0 14px; }
   code { background: #1A1A1F; color: #FFB3B3; padding: 1px 5px; border-radius: 4px; }
+  .nowrap { white-space: nowrap; }
   pre { background: #1A1A1F; border: 1px solid #26262B; padding: 12px;
         border-radius: 8px; overflow-x: auto; }
   blockquote { border-left: 3px solid #E50914; margin: 12px 0; padding-left: 14px;
@@ -98,8 +110,10 @@ REPORT_CSS = """
     body::before { font-size: 8.2pt; }
     h1, h2, h3 { break-after: avoid-page; }
     table, img, pre, blockquote { break-inside: avoid; }
-    img { max-width: 74%; max-height: 160mm; margin: 12px auto; }
-    p { orphans: 2; widows: 2; }
+    img { max-width: 74%; max-height: 160mm; margin: 12px auto; break-after: avoid; }
+    tr { break-inside: avoid; }
+    p > em { break-before: avoid; break-after: avoid; }
+    p, li { orphans: 2; widows: 2; break-inside: avoid; }
   }
 """
 
@@ -164,10 +178,17 @@ def embed_images(html: str, base_dir: Path) -> str:
     return re.sub(r'src="(figures/[^"]+)"', repl, html)
 
 
+def keep_dates_together(html: str) -> str:
+    """줄바꿈 때 날짜(2026-11-29, 11-29)가 하이픈에서 갈라지지 않게 감싼다."""
+    pattern = re.compile(r"(?<![\d-])(\d{4}-\d{2}-\d{2}|\d{2}-\d{2})(?![\d-])")
+    return pattern.sub(r'<span class="nowrap">\1</span>', html)
+
+
 def html_from_md(md: Path, dst: Path) -> None:
     text = md.read_text(encoding="utf-8")
     title = next(line[2:].strip() for line in text.splitlines() if line.startswith("# "))
     body = mistune.create_markdown(escape=False, plugins=["table", "strikethrough"])(text)
+    body = keep_dates_together(body)
     body = embed_images(body, md.parent)
     dst.write_text(f"""<!doctype html>
 <html lang="ko">
