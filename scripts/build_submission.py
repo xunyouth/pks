@@ -5,8 +5,8 @@
     python scripts/build_submission.py --outdir _dryrun # 임시 폴더로 드라이런
     python scripts/build_submission.py --week 2026-12-20 --skip txt
 
-PDF는 reports/*.md를 그림 내장 HTML로 바꾼 뒤 Edge headless로 인쇄한다.
-zip에 넣을 주는 --week(기본: reports/dashboard_<주>.html 중 최신)로 정한다.
+PDF는 reports/analysis/*.md를 그림 내장 HTML로 바꾼 뒤 Edge headless로 인쇄한다.
+zip에 넣을 주는 --week(기본: reports/dashboards/dashboard_<주>.html 중 최신)로 정한다.
 """
 from __future__ import annotations
 
@@ -182,12 +182,12 @@ ZIP_ENTRIES = [
 def embed_images(html: str, base_dir: Path) -> str:
     def repl(match: re.Match) -> str:
         src = match.group(1)
-        path = base_dir / src
+        path = (base_dir / src).resolve()
         if not path.exists():
             raise FileNotFoundError(path)
         data = base64.b64encode(path.read_bytes()).decode("ascii")
         return f'src="data:image/png;base64,{data}"'
-    return re.sub(r'src="(figures/[^"]+)"', repl, html)
+    return re.sub(r'src="([^"]*figures/[^"]+)"', repl, html)
 
 
 def keep_dates_together(html: str) -> str:
@@ -240,7 +240,7 @@ def to_pdf(src: Path, dst: Path) -> None:
 def build_pdfs(html_dir: Path, outdir: Path) -> None:
     for stem, pdf_name in PDF_SOURCES:
         html = html_dir / f"{stem}.html"
-        html_from_md(REPORTS / f"{stem}.md", html)
+        html_from_md(REPORTS / "analysis" / f"{stem}.md", html)
         to_pdf(html, outdir / pdf_name)
         print("PDF:", pdf_name, f"{(outdir / pdf_name).stat().st_size:,} bytes")
 
@@ -309,7 +309,7 @@ def make_dashboard_zip(dst: Path, week: str, stage: Path) -> None:
         target = stage / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / rel, target)
-    dash = REPORTS / f"dashboard_{week}.html"
+    dash = REPORTS / "dashboards" / f"dashboard_{week}.html"
     if not dash.exists():
         raise FileNotFoundError(f"대시보드 없음: {dash}")
     shutil.copy2(dash, stage / f"dashboard_{week}.html")
@@ -361,7 +361,7 @@ def main() -> None:
     outdir.mkdir(parents=True, exist_ok=True)
 
     week = args.week or max(
-        (p.stem.split("_", 1)[1] for p in REPORTS.glob("dashboard_*.html")))
+        (p.stem.split("_", 1)[1] for p in (REPORTS / "dashboards").glob("dashboard_*.html")))
 
     build_dir = Path(tempfile.mkdtemp(prefix="submission_build_"))
     try:
@@ -370,7 +370,7 @@ def main() -> None:
         if "txt" not in skip:
             build_code_txt(outdir / "2_분석_코드.txt", args.date)
         if "ppt" not in skip:
-            shutil.copy2(REPORTS / "포트폴리오_발표자료.pptx", outdir / "5_발표자료.pptx")
+            shutil.copy2(REPORTS / "presentations" / "포트폴리오_발표자료.pptx", outdir / "5_발표자료.pptx")
             print("PPT:", (outdir / "5_발표자료.pptx").stat().st_size, "bytes")
         if "zip" not in skip:
             make_dashboard_zip(outdir / "7_대시보드.zip", week, build_dir / "dashboard")

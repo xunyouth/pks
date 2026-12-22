@@ -3,7 +3,7 @@
 - 작성일: 2026-12-10 (v3 운영 전환 반영 2026-12-11)
 - 대상: `data/raw/all-weeks-global.tsv`, `data/raw/all-weeks-countries.tsv`
 - 재현: `notebooks/6.0-data-cleaning-enrichment.ipynb` 실행 후 `python -m src.calibrate`
-- 원칙: v3 고도화 결과를 운영 배치(`src/score_latest.py`)에 반영했다. 대시보드 계산기(`app/app.py`)는 전주 정보가 필요 없어 v1을 유지한다. 확률 보정·임계값은 `reports/model_calibration.md` 참고.
+- 원칙: v3 고도화 결과를 운영 배치(`src/score_latest.py`)에 반영했다. 대시보드 계산기(`app/app.py`)는 전주 정보가 필요 없어 v1을 유지한다. 확률 보정·임계값은 `reports/model/model_calibration.md` 참고.
 
 ## 1. 품질 점검 요약
 

@@ -51,7 +51,7 @@ python -m src.pilot_outcome --week W
 4주차 마지막 배정 주를 `W3`라 하면 첫 판정은 `W3`의 결과가 나온 뒤다.
 
 ```powershell
-python -m src.pilot_futility --start W0 --end W3 --label "실제 A/B 4주" --out reports/experiment_futility_4week.md
+python -m src.pilot_futility --start W0 --end W3 --label "실제 A/B 4주" --out reports/pilot/experiment_futility_4week.md
 ```
 
 8주는 `--end W7`, 12주는 `--end W11`로 같은 방식으로 누적 분석한다. 판정은 `futility_agreement.md`의 규칙을 그대로 쓴다.

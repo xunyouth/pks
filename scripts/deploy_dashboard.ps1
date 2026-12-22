@@ -8,7 +8,7 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\deploy_dashboard.ps1 -Week 2026-12-13
 #
 # 하는 일:
-#   reports\dashboard_<주>.html -> deploy\vercel\index.html 복사
+#   reports\dashboards\dashboard_<주>.html -> deploy\vercel\index.html 복사
 #   deploy\vercel에서 `npx vercel deploy . --prod --project netflix-top10-dashboard` 실행
 # 커밋은 하지 않는다. 배포 후 바뀐 deploy 파일은 필요하면 직접 커밋한다.
 param(
@@ -18,7 +18,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$reportsDir = Join-Path $root "reports"
+$reportsDir = Join-Path $root "reports\dashboards"
 $deployDir = Join-Path $root "deploy\vercel"
 $target = Join-Path $deployDir "index.html"
 

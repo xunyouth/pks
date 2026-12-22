@@ -4,11 +4,11 @@
 - 목적: 모델·변수·설정 선택에 한 번도 쓰지 않은 2027년 상반기 데이터로 운영 모델의 일반화 성능을 한 번만 확인한다.
 - 책임자: 본인
 - 동결일: 2026-12-17
-- 연결 문서: `reports/holdout_2026.md`, `README.md` §7-8, `reports/next_cycle_plan.md`
+- 연결 문서: `reports/model/holdout_2026.md`, `README.md` §7-8, `reports/planning/next_cycle_plan.md`
 
 ## 1. 배경
 
-- 2026년은 운영 모델의 검증 창이자 v3 설정(변수·하이퍼파라미터)을 고르는 데 쓰였다. 그래서 `reports/holdout_2026.md`의 시험 2026 성능(AUC 0.8820)은 완전히 독립된 값이 아니다.
+- 2026년은 운영 모델의 검증 창이자 v3 설정(변수·하이퍼파라미터)을 고르는 데 쓰였다. 그래서 `reports/model/holdout_2026.md`의 시험 2026 성능(AUC 0.8820)은 완전히 독립된 값이 아니다.
 - 2027년 상반기는 기존 분석·모델링·보정 어디에도 쓰이지 않았다. 이 창을 마지막 확인용으로 남겨두고, 결과를 본 뒤 규칙을 바꾸지 않는다.
 
 ## 2. 동결 대상
@@ -39,7 +39,7 @@
 
 ## 4. 실행 규칙
 
-1. `python -m src.holdout_2027`로 실행한다. 산출물은 `reports/holdout_2027.md`, `data/processed/holdout_2027_metrics.csv`다.
+1. `python -m src.holdout_2027`로 실행한다. 산출물은 `reports/model/holdout_2027.md`, `data/processed/holdout_2027_metrics.csv`다.
 2. 시험 26주가 모두 원본에 있어야 한다. 한 주라도 없으면 실행하지 않고 종료 코드 2로 끝낸다. 주를 빼거나 다른 주로 대체하지 않는다.
 3. 모델 SHA256이 다르면 실행하지 않는다. 동결 모델이 아니면 시험 자체가 무효다.
 4. 결과 리포트가 이미 있으면 덮어쓰지 않는다. `--force`는 이미 공개한 결과의 형식·오류를 고쳐 다시 만드는 재현용이며, 두 번째 기회로 쓰지 않는다.

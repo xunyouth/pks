@@ -47,7 +47,7 @@
 
 세 지표는 같은 인기를 다른 각도에서 재는 값이라 서로 겹친다. 순위와 조회수가 같이 움직이는 정도는 -0.73, 시청 시간과 국가 수는 0.75였다. 그래서 후보를 볼 때 순위 하나만 믿지 않고 국가 확산과 조회수 체력을 같이 확인한다. 4위라도 조회수가 얇고 국가가 좁으면 경계 후보가 될 수 있다.
 
-![순위별 잔류율](figures/stay_rate_by_rank.png)
+![순위별 잔류율](../figures/stay_rate_by_rank.png)
 
 *그림 1. 순위 1위는 98.2%, 10위는 20.0%다. 5~6위에서 50% 아래로 떨어진다. 가로축은 이번 주 순위, 세로축은 남는 비율(0~1)이다.*
 
@@ -71,7 +71,7 @@
 
 작품 종류는 후보를 이해하는 보조 힌트로 쓴다. 순위·조회수·국가 수가 비슷한 두 작품이면 비영어 TV 쪽을 먼저 볼 수 있지만, 종류만으로 후보를 정하지는 않는다.
 
-![카테고리별 잔류율](figures/category_stay_rate.png)
+![카테고리별 잔류율](../figures/category_stay_rate.png)
 
 *그림 2. 비영어 TV 48.7%, 영어 영화 29.0%로 19.7%p 차이다. 네 집단 가운데 가장 크게 벌어진다. 세로축은 작품 평균 남는 비율이다.*
 
@@ -85,7 +85,7 @@
 | 경계(30~70%) | 23.4% | 449 | <mark>47.4%</mark> | 홍보 1순위 |
 | 안정(70% 이상) | 44.5% | 854 | <mark>87.6%</mark> | 손대지 않고 관찰 |
 
-![확률 구간별 실제 잔류율](figures/probability_bands_v3.png)
+![확률 구간별 실제 잔류율](../figures/probability_bands_v3.png)
 
 *그림 3. 경계의 실제 남는 비율 47.4%는 안정 87.6%의 절반 수준이다. 가로축은 확률 구간, 세로축은 비중과 실제 남는 비율(0~1)이다.*
 
@@ -113,7 +113,7 @@
 | 1:2 | 35% | 288 | 106 | 0.765 | 0.898 | 0.826 |
 | 1:3 | 30% | 342 | 82 | 0.738 | 0.921 | 0.819 |
 
-![임계값별 기대 비용](figures/threshold_cost_v3.png)
+![임계값별 기대 비용](../figures/threshold_cost_v3.png)
 
 *그림 4. 놓침이 비쌀수록 판정선을 낮춰 더 많이 잡는 편이 낫다. 가로축은 판정선(0~1), 세로축은 기대 비용(낭비 비용=1 기준 배수)이다.*
 
@@ -129,7 +129,7 @@
 
 3단계가 위험(30% 미만)으로 본 주는 2주뿐이고 둘 다 실제로 남았다. 후반에 다시 들어오는 일이 잦은 작품은 평균 패턴보다 오래 버틴다. 장기 흥행작은 위험 구간이라도 바로 자원을 끊지 말고 적은 비용으로 지켜보는 편이 낫다. 새로 들어온 첫 주는 비교할 전주가 없어 확률 변동이 크므로 실제 이탈 위험과 구분한다.
 
-![KPop Demon Hunters 사례](figures/kpop_case_v3.png)
+![KPop Demon Hunters 사례](../figures/kpop_case_v3.png)
 
 *그림 5. 3단계 모델은 마지막 주를 37.4%(경계)로 봤다. 급락을 확신하지 못했다. 세로축은 남을 확률, 가로축은 주다.*
 
@@ -200,11 +200,11 @@
 
 확률 맞추기는 2026 시험 한 창에서만 확인했다. 시장 구조가 바뀌면 다시 맞추고 확률 오차를 확인해야 한다. 작품 종류 효과는 인기·등장 시기와 섞여 있고, 장르·공개일·직접 제작 여부는 원본에 없어 검증하지 못했다.
 
-다음 단계는 채널·국가별 자리·단가·예산 확정, 홍보 기록 테이블 구조와 접근 권한 확정, 12주 실험 실행이다. 전체 일정은 `reports/next_cycle_plan.md`에 정리했다.
+다음 단계는 채널·국가별 자리·단가·예산 확정, 홍보 기록 테이블 구조와 접근 권한 확정, 12주 실험 실행이다. 전체 일정은 `reports/planning/next_cycle_plan.md`에 정리했다.
 
 ## 부록 A. 보조 그림
 
-![작품 길이 4분위별 평균 잔류율](figures/title_stay_by_runtime.png)
+![작품 길이 4분위별 평균 잔류율](../figures/title_stay_by_runtime.png)
 
 *그림 A1. TV는 길이가 길수록 21.2%에서 55.1%로 오르지만, 영화는 29.7%에서 35.8%로 평평하다. 가로축은 같은 종류 안에서 길이를 4등분한 순서다.*
 
@@ -223,8 +223,8 @@
 ## 부록 C. 근거 파일
 
 - 분석: `notebooks/2.0-eda.ipynb`, `4.0-insight.ipynb`, `6.0-data-cleaning-enrichment.ipynb`
-- 리포트: `reports/report.md` §5, `reports/model_calibration.md`, `reports/pilot_rehearsal_2026-12-11.md`
-- 산출물: `data/processed/stay_scores_<날짜>.csv`, `promo_targets_<날짜>.csv`, `promo_assignment_<날짜>.csv`, `reports/dashboard_<날짜>.html`
+- 리포트: `reports/analysis/report.md` §5, `reports/model/model_calibration.md`, `reports/pilot/pilot_rehearsal_2026-12-11.md`
+- 산출물: `data/processed/stay_scores_<날짜>.csv`, `promo_targets_<날짜>.csv`, `promo_assignment_<날짜>.csv`, `reports/dashboards/dashboard_<날짜>.html`
 - 그림: `reports/figures/*.png`
 
 ## 부록 D. 쉬운 말과 전문 용어

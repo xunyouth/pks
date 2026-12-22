@@ -1,4 +1,4 @@
-"""포트폴리오 발표자료(reports/포트폴리오_발표자료.pptx)의 주간 수치를 바꾼다.
+"""포트폴리오 발표자료(reports/presentations/포트폴리오_발표자료.pptx)의 주간 수치를 바꾼다.
 
 실행:
     python scripts/update_deck_week.py --week 2026-12-20
@@ -43,7 +43,7 @@ def set_run(shape, text: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="포트폴리오 발표자료 주간 수치 갱신")
     parser.add_argument("--week", required=True)
-    parser.add_argument("--pptx", default=str(ROOT / "reports" / "포트폴리오_발표자료.pptx"))
+    parser.add_argument("--pptx", default=str(ROOT / "reports" / "presentations" / "포트폴리오_발표자료.pptx"))
     parser.add_argument("--out", default=None, help="저장 경로 (기본: --pptx 덮어쓰기)")
     args = parser.parse_args()
 

@@ -3,7 +3,7 @@
 - 작성: 2026-12-11
 - 실행 모드: **모의 리허설** — 실제 프로모션 집행 없음
 - 목적: 배정 → 로그 → 국가별 잔류 결과 → 4·8주 futility 판정 파이프라인을 과거 데이터로 끝까지 검증
-- 연결: `reports/next_cycle_plan.md`, `references/pilot_approval.md`, `references/futility_agreement.md`
+- 연결: `reports/planning/next_cycle_plan.md`, `references/pilot_approval.md`, `references/futility_agreement.md`
 
 > **해석 주의**: 이 결과는 인과 효과가 아니다. 처치군에도 실제 홈 슬롯·푸시를 집행하지 않았으므로, lift는 배정 잡음과 국가·작품 구성 차이를 반영할 뿐이다.
 

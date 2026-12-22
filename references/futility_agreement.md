@@ -6,7 +6,7 @@
 - 적용 실험: 프로모션 A/B 파일럿 설계 A (작품×국가, 12주)
 - 책임자: 본인
 - 승인일: 2026-12-11 (모의 리허설)
-- 모의 리허설 결과: `reports/pilot_rehearsal_2026-12-11.md`
+- 모의 리허설 결과: `reports/pilot/pilot_rehearsal_2026-12-11.md`
 - 연결: `references/experiment_protocol.md` §5, `references/pilot_approval.md`
 
 ## 1. 목적과 적용 범위

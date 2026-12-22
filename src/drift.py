@@ -8,7 +8,7 @@
     python -m src.drift --strict           # 운영 기준 위반 시 종료 코드 1
 
 산출물:
-    reports/drift_<기준 주>.md
+    reports/model/drift_<기준 주>.md
     data/processed/drift_metrics_<기준 주>.csv
 
 종료 코드:
@@ -16,7 +16,7 @@
 
 기준값:
     AUC 하한 = 검증 2026 AUC 0.8926 - 0.02, ECE 하한 = 0.05
-    (reports/next_cycle_plan.md §2 운영 성공 기준, reports/model_calibration.md)
+    (reports/planning/next_cycle_plan.md §2 운영 성공 기준, reports/model/model_calibration.md)
 """
 from __future__ import annotations
 
@@ -237,7 +237,7 @@ def write_report(target: pd.Timestamp, df: pd.DataFrame, overall: dict,
         md_table(checks),
         "",
         f"- 기준값: 검증 2026 AUC {BASELINE['ROC-AUC']:.4f}, ECE {BASELINE['ECE']:.4f} "
-        "(`reports/model_calibration.md`). 허용폭은 `reports/next_cycle_plan.md` §2를 따른다.",
+        "(`reports/model/model_calibration.md`). 허용폭은 `reports/planning/next_cycle_plan.md` §2를 따른다.",
         f"- 95% CI는 주 단위 블록 부트스트랩 {BOOT_REPS}회(seed {SEED}) 결과다. "
         "주간 표본이 작아 CI가 넓다.",
         "",
@@ -252,7 +252,7 @@ def write_report(target: pd.Timestamp, df: pd.DataFrame, overall: dict,
         "",
         md_table(bands, {"실제 잔류율": ".1%", "검증 2026": ".1%", "차이": "+.1%"}),
         "",
-        "- 검증 2026 참조값은 `reports/holdout_2026.md`의 시험 구간 결과다.",
+        "- 검증 2026 참조값은 `reports/model/holdout_2026.md`의 시험 구간 결과다.",
         "",
         f"## 4. 판정: {verdict}",
         "",
@@ -270,7 +270,7 @@ def write_report(target: pd.Timestamp, df: pd.DataFrame, overall: dict,
         "- 보류면 표본이 쌓인 다음 주에 자동으로 다시 판정된다.",
         "- 확률은 개입 없는 자연 잔류 확률이며, 프로모션 인과 효과와는 별개다.",
     ]
-    report = REPORTS / f"drift_{target.date()}.md"
+    report = REPORTS / "model" / f"drift_{target.date()}.md"
     report.write_text("\n".join(lines) + "\n", encoding="utf-8")
     csv_path = PROCESSED / f"drift_metrics_{target.date()}.csv"
     weekly.to_csv(csv_path, index=False, encoding="utf-8-sig")

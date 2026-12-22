@@ -18,7 +18,7 @@
 - 2026-10-11~11-29 8주, 분석 1,587행, 국가 93개로 배정→로그→국가별 결과→futility 파이프라인을 끝까지 검증했다.
 - 4주: 조정 lift +0.84pp, 95% CI [-5.01, +6.68], 판정 계속(모의).
 - 8주: 조정 lift +0.84pp, 95% CI [-3.17, +4.85], 판정 중단(모의).
-- 실제 프로모션을 집행하지 않았으므로 lift는 인과 효과가 아니다. 상세: `reports/pilot_rehearsal_2026-12-11.md`.
+- 실제 프로모션을 집행하지 않았으므로 lift는 인과 효과가 아니다. 상세: `reports/pilot/pilot_rehearsal_2026-12-11.md`.
 - 2026-12-21 실제 12주 A/B를 승인했다(본인). Supabase `promo_log`와 예산(1차 450만 원, 총 1,350만 원)을 확정했고, 2026-12-20 원본이 들어오면 12/22 첫 배정 → 12/27 첫 집행으로 시작한다.
 
 ## 2. 다음 사이클 질문과 성공 기준
@@ -91,9 +91,9 @@
 | 기간 | 할 일 | 산출물 |
 |---|---|---|
 | 0~2주 | 로그 스키마 승인, 배정 스크립트, SOP, 사전 분석계획 등록 | `references/promo_log_schema.md`, `references/experiment_protocol.md` |
-| 3~14주 | 12주 파일럿, 주간 채점·모니터링, 4·8주 futility 점검 | `reports/monitoring_<날짜>.md` |
-| 15~16주 | ITT·준수율·가드레일 분석, 확대/중단 결정 | `reports/promo_pilot_report.md` |
-| 상시 | ECE·AUC 드리프트 감시, 필요 시 재보정 | `reports/model_calibration.md` 갱신 |
+| 3~14주 | 12주 파일럿, 주간 채점·모니터링, 4·8주 futility 점검 | `reports/monitoring/monitoring_<날짜>.md` |
+| 15~16주 | ITT·준수율·가드레일 분석, 확대/중단 결정 | `reports/pilot/promo_pilot_report.md` |
+| 상시 | ECE·AUC 드리프트 감시, 필요 시 재보정 | `reports/model/model_calibration.md` 갱신 |
 
 ## 7. 리스크와 대응
 

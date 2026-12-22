@@ -17,7 +17,7 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $root ".venv\Scripts\python.exe"
-$logDir = Join-Path $root "reports"
+$logDir = Join-Path $root "reports\monitoring"
 $log = Join-Path $logDir "monitoring.log"
 
 if (-not (Test-Path -LiteralPath $python)) {
@@ -63,7 +63,7 @@ try {
     #      기준 위반(1)·평가 주 없음(2)은 배포를 막지 않고 로그만 남긴다.
     & $python -m src.drift @weekArgs 2>&1 | Tee-Object -FilePath $log -Append
     if ($LASTEXITCODE -eq 1) {
-        Write-Host "모델 성능 기준 위반: reports\drift_<주>.md를 확인하고 재보정을 검토한다."
+        Write-Host "모델 성능 기준 위반: reports\model\drift_<주>.md를 확인하고 재보정을 검토한다."
     } elseif ($LASTEXITCODE -eq 2) {
         Write-Host "드리프트 평가 주 없음: 정답이 확정된 다음 주에 다시 점검한다."
     } elseif ($LASTEXITCODE -ne 0) {

@@ -6,7 +6,7 @@ from pathlib import Path
 from pptx import Presentation
 
 ROOT = Path(__file__).resolve().parents[1]
-PATH = ROOT / "reports" / "쉬운_발표자료.pptx"
+PATH = ROOT / "reports" / "presentations" / "쉬운_발표자료.pptx"
 
 NOTES = [
     "이번에는 전문 용어를 빼고 쉬운 말로 설명하겠습니다. 넷플릭스 인기 순위가 다음 주에도 이어질지 보는 이야기입니다.",

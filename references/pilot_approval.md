@@ -6,7 +6,7 @@
 - 2026-12-21: 실제 12주 A/B를 승인했다(본인). 승인·예산은 `experiment_approval_2026-12.md`, 주간 절차는 `experiment_runbook_2026-12.md`를 따른다.
 - 아래 §5의 N/A와 확인 표는 2026-12-15 모의 승인 당시 기록이다. 실제 값은 `experiment_approval_2026-12.md`를 따른다.
 - 실행 모드: **모의 리허설** — 실제 집행 없이 배정·로그·국가별 결과·futility 파이프라인만 검증했다. 실제 12주 A/B는 2026-12-21 별도 승인했고, 이 문서는 모의 승인 기록으로 남긴다.
-- 연결: `reports/next_cycle_plan.md`, `references/promo_log_schema.md`, `references/experiment_protocol.md`, `references/futility_agreement.md`, `reports/pilot_rehearsal_2026-12-11.md`
+- 연결: `reports/planning/next_cycle_plan.md`, `references/promo_log_schema.md`, `references/experiment_protocol.md`, `references/futility_agreement.md`, `reports/pilot/pilot_rehearsal_2026-12-11.md`
 
 ## 1. 승인 대상
 
@@ -56,7 +56,7 @@
   ```
 
 - 시작이 밀리면 모든 날짜를 같은 간격으로 옮긴다. 4·8주 판정일은 결과 주(다음 주 데이터)가 확인된 뒤로 잡는다.
-- 모의 리허설은 2026-10-11~11-29 8주로 먼저 완료했다. 결과는 `reports/pilot_rehearsal_2026-12-11.md`에 있다. 실제 12주 A/B는 2026-12-21 승인했고, 일정은 `experiment_runbook_2026-12.md`를 따른다.
+- 모의 리허설은 2026-10-11~11-29 8주로 먼저 완료했다. 결과는 `reports/pilot/pilot_rehearsal_2026-12-11.md`에 있다. 실제 12주 A/B는 2026-12-21 승인했고, 일정은 `experiment_runbook_2026-12.md`를 따른다.
 
 ## 4. 슬롯·단가·예산·보관
 
@@ -116,4 +116,4 @@
 - 기간: 2026-10-11~11-29 (8주), 분석 1,587행, 국가 93개.
 - 8주 조정 lift +0.84pp, 95% CI [-3.17, +4.85], 판정 중단(모의).
 - 4주 조정 lift +0.84pp, 95% CI [-5.01, +6.68], 판정 계속(모의).
-- 실제 프로모션이 없어 lift는 인과 효과가 아니다. 상세: `reports/pilot_rehearsal_2026-12-11.md`.
+- 실제 프로모션이 없어 lift는 인과 효과가 아니다. 상세: `reports/pilot/pilot_rehearsal_2026-12-11.md`.

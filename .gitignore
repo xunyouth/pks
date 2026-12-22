@@ -19,4 +19,4 @@ desktop.ini
 .DS_Store
 
 # 주간 모니터링 실행 로그
-reports/monitoring.log
+reports/monitoring/monitoring.log

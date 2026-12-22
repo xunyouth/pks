@@ -7,10 +7,10 @@
 입력:
     data/processed/stay_scores_<주>.csv       필수 (채점 결과)
     data/processed/promo_shap_<주>.csv        선택 (경계 후보 요인 설명)
-    reports/model_calibration.md              선택 (검증 2026 지표)
+    reports/model/model_calibration.md              선택 (검증 2026 지표)
 
 산출물:
-    reports/dashboard_<주>.html
+    reports/dashboards/dashboard_<주>.html
 """
 from __future__ import annotations
 
@@ -1304,7 +1304,7 @@ def load_shap(week: str) -> pd.DataFrame | None:
 
 def calibration_stats() -> dict[str, float]:
     """model_calibration.md에서 검증 2026 지표를 읽는다. 없으면 빈 dict."""
-    path = REPORTS / "model_calibration.md"
+    path = REPORTS / "model" / "model_calibration.md"
     if not path.exists():
         return {}
     text = path.read_text(encoding="utf-8")
@@ -1361,7 +1361,7 @@ def retention_effect() -> dict[str, float | int | str]:
 
 def pilot_effect() -> dict[str, float | str]:
     """모의 리허설 결과(8주)를 읽는다. 실제 프로모션 인과 효과가 아니다."""
-    path = REPORTS / "pilot_futility_8week_2026-11-29.json"
+    path = REPORTS / "pilot" / "pilot_futility_8week_2026-11-29.json"
     if not path.exists():
         return {}
     try:
@@ -1986,7 +1986,7 @@ def build(week: str, out: Path | None = None) -> Path:
         "<script>\nconst ROWS = " + rows_json(scores, posters, poster_full) + ";\nconst HISTORY = " + history_json + ";\nconst DETAILS = " + details_json + ";\nconst RETENTION = " + retention_json + ";\nconst PILOT = " + pilot_json + ";\n" + JS.replace("__WEEK__", week).replace("__APP_URL__", APP_URL).replace("__PICKS_CFG__", picks_json) + "</script>\n</body>\n</html>\n"
     )
 
-    out = out or (REPORTS / f"dashboard_{week}.html")
+    out = out or (REPORTS / "dashboards" / f"dashboard_{week}.html")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(doc, encoding="utf-8")
     print(f"저장: {out}")
@@ -1996,7 +1996,7 @@ def build(week: str, out: Path | None = None) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser(description="주간 채점 결과 HTML 대시보드")
     parser.add_argument("--week", default=None, help="주 (예: 2026-12-06). 생략하면 최신 주")
-    parser.add_argument("--out", type=Path, default=None, help="출력 경로 (기본: reports/dashboard_<주>.html)")
+    parser.add_argument("--out", type=Path, default=None, help="출력 경로 (기본: reports/dashboards/dashboard_<주>.html)")
     args = parser.parse_args()
     week = args.week or latest_week()
     build(week, args.out)

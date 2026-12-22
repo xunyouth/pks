@@ -68,7 +68,7 @@ Netflix Tudum Top 10 공식 주간 파일 두 개를 쓴다. 전 세계 파일�
 
 카테고리는 4종이 똑같이 1,810행씩이라 분포 자체는 균등하다. 조회수와 시청 시간은 큰 값 쪽으로 길게 늘어나서, 히스토그램 대신 5등분 구간별 남는 비율로 요약했다. 순위는 1~10이고, 국가 수와 누적 주수는 구간을 나눠 봤다.
 
-![stay 분포](figures/stay_distribution.png)
+![stay 분포](../figures/stay_distribution.png)
 
 *그림 1. 남은 행 4,067개, 떠난 행 3,173개다. 한쪽에 심하게 몰리지는 않는다. 세로축은 행 수다.*
 
@@ -85,25 +85,25 @@ Netflix Tudum Top 10 공식 주간 파일 두 개를 쓴다. 전 세계 파일�
 | Top 10 국가 수 | 1~10개국 33.6% | 61개국 이상 92.8% | 59.2%p |
 | 시청 시간 5등분 | 하위 31.5% | 상위 93.2% | 61.7%p |
 
-![순위별 잔류율](figures/stay_rate_by_rank.png)
+![순위별 잔류율](../figures/stay_rate_by_rank.png)
 
 *그림 2. 1위 98.2%에서 10위 20.0%까지 거의 한 방향으로 떨어진다. 5위(57.9%)와 6위(46.1%) 사이에서 50% 아래가 된다. 세로축은 남는 비율(0~1), 가로축은 이번 주 순위다.*
 
 순위만 봐도 어느 정도는 맞힐 수 있다. 실제로 뒤에 나오는 기준 모델은 순위 하나만 쓴다. 5~6위가 체감상 경계선이고, 그 아래로는 남을 확률이 절반을 넘기 어렵다.
 
-![조회수 구간별 잔류율](figures/stay_rate_by_views.png)
+![조회수 구간별 잔류율](../figures/stay_rate_by_views.png)
 
 *그림 3. 조회수 하위 29.6%에서 상위 91.5%까지 올라간다. 620만 이상이면 10개 중 9개 넘게 남는다. 가로축은 주간 조회수 5등분(낮음→높음)이다.*
 
 조회수는 순위와 겹치는 부분이 크다. 순위가 높은 작품은 조회수도 많은 경우가 많기 때문이다. 그래서 조회수만 따로 넣기보다 순위와 함께 넣는 편이 낫다.
 
-![국가 수 구간별 잔류율](figures/stay_rate_by_countries.png)
+![국가 수 구간별 잔류율](../figures/stay_rate_by_countries.png)
 
 *그림 4. Top 10에 든 국가가 61개 이상이면 92.8%가 남는다. 널리 퍼진 작품일수록 오래 버틴다. 가로축은 그 주 Top 10에 든 국가 수다.*
 
 국가 수가 0인 142행은 연결이 안 된 경우인데도 33.1%가 남았다. "0개국"이라는 뜻이 아니므로 빈 칸으로 지우면 오히려 정보가 줄어든다.
 
-![누적 주수 구간별 잔류율](figures/stay_rate_by_cumulative.png)
+![누적 주수 구간별 잔류율](../figures/stay_rate_by_cumulative.png)
 
 *그림 5. 1주 61.8%, 8~15주 55.0%, 16주 이상 74.4%로 양 끝이 높다. 오르락내리락해서 한 줄짜리 숫자보다 구간으로 넣는 편이 낫다. 가로축은 누적 Top 10 주수다.*
 
@@ -163,11 +163,11 @@ Netflix Tudum Top 10 공식 주간 파일 두 개를 쓴다. 전 세계 파일�
 </tbody>
 </table>
 
-![작품 속성별 평균 잔류율](figures/title_stay_by_category.png)
+![작품 속성별 평균 잔류율](../figures/title_stay_by_category.png)
 
 *그림 6. 비영어 TV가 48.7%, 영어 영화가 29.0%로 19.7%p 차이다. 네 집단 가운데 가장 크게 벌어진다. 세로축은 작품 평균 남는 비율이다.*
 
-![작품 길이 4분위별 평균 잔류율](figures/title_stay_by_runtime.png)
+![작품 길이 4분위별 평균 잔류율](../figures/title_stay_by_runtime.png)
 
 *그림 7. TV는 길이가 길수록 21.2%에서 55.1%로 오르지만, 영화는 29.7%에서 35.8%로 거의 평평하다. 가로축은 같은 종류 안에서 길이를 4등분한 순서다.*
 
@@ -177,7 +177,7 @@ Netflix Tudum Top 10 공식 주간 파일 두 개를 쓴다. 전 세계 파일�
 
 #### 2.4.3 숫자끼리 얼마나 겹치나
 
-![변수 간 상관관계](figures/corr_spearman.png)
+![변수 간 상관관계](../figures/corr_spearman.png)
 
 *그림 8. 순위와 조회수는 -0.73, 시청 시간과 국가 수는 0.75로 서로 많이 겹친다. 세로·가로축은 변수 이름이고, 색이 진할수록 같이 움직이는 정도가 강하다.*
 
@@ -234,6 +234,6 @@ Netflix Tudum Top 10 공식 주간 파일 두 개를 쓴다. 전 세계 파일�
 ## 부록 B. 다시 만들어 보려면
 
 - 분석 코드: `notebooks/2.0-eda.ipynb`
-- 그림: `reports/figures/*.png` (이 문서 기준 `figures/`)
+- 그림: `reports/figures/*.png` (이 문서 기준 `../figures/`)
 - 테이블 구조: `references/table_overview.md`, 컬럼 의미: `references/column_dictionary.md`
 - 정리본: `data/processed/top10_global_labeled.csv`, `data/processed/title_attributes.csv`

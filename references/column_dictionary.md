@@ -59,4 +59,4 @@
 - 국가 분포: `best_country_rank`, `median_country_rank`, `std_country_rank`, `share_top3`, `share_top5`, `n_countries_rank1`, 전주 대비 `n_countries_prev`·`n_countries_delta`
 - 시즌·시기: `season_no`, `part_no`, `is_limited`, `is_multi_part`, `is_raw`, `month`, `week_of_year`
 - 같은 폴더의 `title_attributes_clean.csv`는 `runtime_clean`으로 만든 작품 속성표(2,864행 × 13열, 런타임 결측 0)
-- 상세 진단·모델 비교는 `reports/data_quality_report.md` 참고
+- 상세 진단·모델 비교는 `reports/analysis/data_quality_report.md` 참고

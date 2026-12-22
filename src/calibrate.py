@@ -5,7 +5,7 @@
 
 산출물:
     models/stay_rf_v3_calibrated.joblib
-    reports/model_calibration.md
+    reports/model/model_calibration.md
     reports/figures/calibration_v3.png
     reports/figures/threshold_cost_v3.png
     reports/figures/probability_bands_v3.png
@@ -39,7 +39,7 @@ BAND_EDGES = [0.0, 0.3, 0.7, 1.01]
 BAND_NAMES = ["위험(<0.3)", "경계(0.3~0.7)", "안정(>0.7)"]
 SOURCE_MODEL = ROOT / "models" / "stay_rf_v3.joblib"
 OUT_MODEL = ROOT / "models" / "stay_rf_v3_calibrated.joblib"
-REPORT = ROOT / "reports" / "model_calibration.md"
+REPORT = ROOT / "reports" / "model" / "model_calibration.md"
 
 
 def load_data() -> pd.DataFrame:
@@ -293,7 +293,7 @@ def write_report(raw_metrics: pd.DataFrame, cal_metrics: pd.DataFrame,
         f"- 학습 구간 OOF AUC 평균: {oof_auc:.4f} (TimeSeriesSplit 5폴드, Platt 적합용)",
         "- 보정기는 학습 구간 안에서만 적합해 검증 2026 정보를 쓰지 않는다.",
         "",
-        "![확률 보정 곡선](figures/calibration_v3.png)",
+        "![확률 보정 곡선](../figures/calibration_v3.png)",
         "",
         "## 3. 보정 확률의 신뢰도",
         "",
@@ -303,7 +303,7 @@ def write_report(raw_metrics: pd.DataFrame, cal_metrics: pd.DataFrame,
         "",
         md_table(bands, {"행 수": ".0f", "비중": ".1%", "실제 잔류율": ".1%"}),
         "",
-        "![구간별 실제 잔류율](figures/probability_bands_v3.png)",
+        "![구간별 실제 잔류율](../figures/probability_bands_v3.png)",
         "",
         "## 5. 임계값과 비용",
         "",
@@ -313,7 +313,7 @@ def write_report(raw_metrics: pd.DataFrame, cal_metrics: pd.DataFrame,
         md_table(thresholds, {"임계값": ".2f", "FP": ".0f", "FN": ".0f", "비용": ".0f",
                               "정밀도": ".3f", "재현율": ".3f", "F1": ".3f"}),
         "",
-        "![임계값별 기대 비용](figures/threshold_cost_v3.png)",
+        "![임계값별 기대 비용](../figures/threshold_cost_v3.png)",
         "",
         "## 6. 운영 반영",
         "",

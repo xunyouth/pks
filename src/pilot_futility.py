@@ -9,8 +9,8 @@
     작품×국가 클러스터 로버스트 SE, 95% 양측 CI.
 
 결과:
-    reports/pilot_futility_<마지막 주>.md
-    reports/pilot_futility_<마지막 주>.json
+    reports/pilot/pilot_futility_<마지막 주>.md
+    reports/pilot/pilot_futility_<마지막 주>.json
 """
 from __future__ import annotations
 
@@ -212,7 +212,7 @@ def main(start: str, end: str | None, label: str, out: Path | None) -> Path:
         raise SystemExit(f"arm 값이 이상하다: {observed['arm'].unique().tolist()}")
 
     result = fit_lpm(observed)
-    out_path = out or REPORTS / f"pilot_futility_{end_ts.date()}.md"
+    out_path = out or REPORTS / "pilot" / f"pilot_futility_{end_ts.date()}.md"
     write_report(result, start_ts, end_ts, label, out_path)
 
     print(f"분석 {len(observed)}행, 클러스터 {result['n_clusters']}")

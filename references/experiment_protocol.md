@@ -4,7 +4,7 @@
 - 실험명: 경계 작품 프로모션 A/B 파일럿
 - 책임자: 본인 — `references/pilot_approval.md` §6에서 서명
 - 승인일: 2026-12-11 (모의 리허설)
-- 연결 문서: `reports/next_cycle_plan.md`, `references/promo_log_schema.md`, `references/pilot_approval.md`, `references/futility_agreement.md`
+- 연결 문서: `reports/planning/next_cycle_plan.md`, `references/promo_log_schema.md`, `references/pilot_approval.md`, `references/futility_agreement.md`
 
 ## 1. 가설
 
@@ -68,7 +68,7 @@
 - [x] Supabase `promo_log` 생성·읽기/쓰기 확인 (2026-12-21)
 - [x] 예산 한도 — 1차 4주 450만 원, 총 1,350만 원 승인(본인, 2026-12-21)
 - [x] 개인정보·법무 검토 — 국가·작품 단위 로그로 개인정보 미포함 확인(본인, 2026-12-21)
-- [x] 모의 리허설 파이프라인 검증 (`reports/pilot_rehearsal_2026-12-11.md`)
+- [x] 모의 리허설 파이프라인 검증 (`reports/pilot/pilot_rehearsal_2026-12-11.md`)
 - [x] 실제 파일럿 전 이 문서 재동결 — 2026-12-21 승인본
 
 - 2026-12-21 실제 12주 A/B 승인(본인). 2026-12-20 원본 대기.

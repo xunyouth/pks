@@ -52,9 +52,9 @@
 - 재진입한 작품(2회 이상 진입, 230개·8.0%)의 평균 잔류율 45.0% > 한 번만 이어진 작품 37.1%.
 - 순위·조회수를 통제하지 않은 관측 결과라는 한계가 있다. 통제 후 카테고리 효과는 §4 모델에서 확인한다.
 
-![작품 속성별 평균 잔류율](figures/title_stay_by_category.png)
+![작품 속성별 평균 잔류율](../figures/title_stay_by_category.png)
 
-![러닝타임 4분위별 평균 잔류율](figures/title_stay_by_runtime.png)
+![러닝타임 4분위별 평균 잔류율](../figures/title_stay_by_runtime.png)
 
 ### 성과 지표: 순위·조회수·국가 수
 
@@ -72,9 +72,9 @@
 - 카테고리 단독 효과는 행 단위로 작아 보이지만(48.0~64.3%), 작품 단위로는 29.0~48.7%까지 벌어진다. 1주만 등장한 작품이 0으로 잡히기 때문이다.
 - 2023-06 이후 순위는 그 주 조회수로 매겨져 순위 안에 조회수 정보가 이미 겹쳐 있다. 국가 수는 "얼마나 넓게 보는가"를 더한 값이다. 셋 다 같은 수요를 다른 각도에서 재는 셈이라 서로 상관이 높고, 모델에는 대표 변수만 넣는다(3.0). 이 해석은 관측 근거이며 인과 주장이 아니다.
 
-![순위별 잔류율](figures/stay_rate_by_rank.png)
+![순위별 잔류율](../figures/stay_rate_by_rank.png)
 
-![카테고리별 잔류율](figures/category_stay_rate.png)
+![카테고리별 잔류율](../figures/category_stay_rate.png)
 
 ## 4. 모델
 
@@ -106,7 +106,7 @@
 - 조회수는 셋을 함께 넣었을 때 표준화 계수가 가장 크지만(+1.28), 이는 순위·국가 수와 겹치는 정보를 나눠 가진 결과다. 단독 신호로는 순위가 가장 강하다.
 - 계산기용 저장: `models/stay_logistic.joblib` (모델 + 스케일러 + 변수 구성).
 
-![ROC 곡선](figures/roc_curves.png)
+![ROC 곡선](../figures/roc_curves.png)
 
 ### 추가 실험: 이력 변수와 랜덤포레스트 (5.0)
 
@@ -128,7 +128,7 @@
 - 검증 2026: v3 원확률 AUC 0.8926, F1 0.8337 (v2 0.8769 / 0.8177). 검증 창 3개 모두 v2보다 높다.
 - Platt 보정: Brier 0.1343 → 0.1330, ECE 0.0444 → 0.0263, LogLoss 0.4164 → 0.4158. 단조 변환이라 AUC 0.8926은 유지된다. 보정기는 학습 구간 OOF(TimeSeriesSplit 5폴드)로만 적합했다.
 - 보정 후 구간: 위험 617행(32.1%, 실제 잔류 13.3%) / 경계 449행(23.4%, 실제 잔류 47.4%) / 안정 854행(44.5%, 실제 잔류 87.6%).
-- 운영 bundle `models/stay_rf_v3_calibrated.joblib`을 `python -m src.score_latest`가 읽는다. 상세 수치와 임계값은 `reports/model_calibration.md`.
+- 운영 bundle `models/stay_rf_v3_calibrated.joblib`을 `python -m src.score_latest`가 읽는다. 상세 수치와 임계값은 `reports/model/model_calibration.md`.
 - 주간 배치 채점: `python -m src.score_latest` → `data/processed/stay_scores_<날짜>.csv`. 2026-12-13 주 결과는 안정 18 / 경계 11 / 위험 11.
 
 ### 다음 주 순위 예측 (7.0, `src/rank.py`)
@@ -136,9 +136,9 @@
 - 잔류 확률만으로는 "다음 주 몇 위"를 알 수 없어, 다음 주에도 Top 10에 남은 작품을 대상으로 다음 주 순위(1~10)를 따로 예측했다.
 - 변수는 v3와 같고 HistGradientBoosting(절대오차)을 썼다. 학습 ≤ 2025-12-28, 검증 2026(1,043행)에서 MAE 1.53, RMSE 1.98, Spearman 0.72, ±1 이내 58.5%, 정확히 일치 22.7%다. 현재 순위를 그대로 쓰는 기준(MAE 2.27, ±1 44.1%)보다 낫고, 검증 창 3개(2025 상·하반기, 2026) 모두에서 MAE가 0.45~0.74 낮았다.
 - 1~3위 구간 MAE 1.38, 4~6위 1.66, 7~10위 1.70이다. 이번 주 순위·조회수·전주 국가 수 순으로 영향이 컸고, 8위→2위 같은 큰 순위 변동은 놓친다.
-- `python -m src.score_latest`가 `pred_rank`를 함께 저장하고, 대시보드 후보·전체 표와 상세 패널에 "잔류 시 순위"로 표시한다. 상세 패널은 작품별 최근 등장 주의 남을 확률 추이와 30/70 기준선을 함께 보여 준다. 모델은 `models/rank_hgb.joblib`(Git 제외), 상세는 `reports/rank_prediction.md`.
+- `python -m src.score_latest`가 `pred_rank`를 함께 저장하고, 대시보드 후보·전체 표와 상세 패널에 "잔류 시 순위"로 표시한다. 상세 패널은 작품별 최근 등장 주의 남을 확률 추이와 30/70 기준선을 함께 보여 준다. 모델은 `models/rank_hgb.joblib`(Git 제외), 상세는 `reports/model/rank_prediction.md`.
 
-![대시보드 상세 패널](figures/dashboard_detail_panel.png)
+![대시보드 상세 패널](../figures/dashboard_detail_panel.png)
 
 ## 5. 인사이트
 
@@ -160,15 +160,15 @@
 
 - 프로모션 개입 이력이 없어 "경계에 쓰면 효과가 크다"는 것은 관측 근거이지 실험 결과가 아니다. 다음 단계로 경계 구간 일부에만 프로모션하고 나머지와 잔류율을 비교하는 소규모 A/B 테스트를 제안한다.
 
-![확률 구간별 실제 잔류율](figures/probability_bands_v3.png)
+![확률 구간별 실제 잔류율](../figures/probability_bands_v3.png)
 
 ### 오류 비용과 임계값
 
 - 0.5 기준 오분류: FP 181건(마케팅비 낭비) vs FN 171건(기회 손실). v3 보정 확률은 v2보다 위험 구간을 넓게 잡아 FP를 줄인다.
 - 임계값을 올리면 낭비는 줄고 놓침은 는다 (0.7: FP 106, FN 295). 내리면 반대 (0.3: FP 342, FN 82).
-- 비용 최소 임계값은 FP:FN=1:1 → 0.49, 1:2 → 0.35, 1:3 → 0.30. 기본 0.5를 유지하고, 놓침이 비싼 캠페인은 0.35~0.4를 쓴다. 상세 표는 `reports/model_calibration.md`.
+- 비용 최소 임계값은 FP:FN=1:1 → 0.49, 1:2 → 0.35, 1:3 → 0.30. 기본 0.5를 유지하고, 놓침이 비싼 캠페인은 0.35~0.4를 쓴다. 상세 표는 `reports/model/model_calibration.md`.
 
-![임계값별 기대 비용](figures/threshold_cost_v3.png)
+![임계값별 기대 비용](../figures/threshold_cost_v3.png)
 
 ### 대표 사례: KPop Demon Hunters
 
@@ -176,7 +176,7 @@
 - v3 보정 모델: 초반 확률 0.95~0.96(안정), 마지막 주 0.374(경계) → 이탈을 확신하지 못했다. v2는 마지막 주를 0.088(위험)로 맞혔지만, v3는 팬덤형 작품의 급락을 과신하지 않는다.
 - v3가 위험(<0.3)으로 본 주는 2주뿐이고 둘 다 실제 잔류했다. 후반 재진입이 잦은 작품은 평균 패턴보다 오래 버티므로, 위험 구간이라도 저비용 모니터링은 유지한다.
 
-![KPop 사례](figures/kpop_case_v3.png)
+![KPop 사례](../figures/kpop_case_v3.png)
 
 ### 다음 단계: 프로모션 A/B 테스트 설계와 준비
 
@@ -202,7 +202,7 @@
 - 4·8주차 futility: lift <2pp이고 목표 효과가 CI에서 배제되면 중단한다.
 - 가드레일: 비프로모션 작품의 순위·조회수 잠식, 전체 Top 10 조회수, 프로모션 비용, 처치 준수율을 본다.
 - 8주 파일럿은 효과 검정이 아니라 로그·준수율·분산(ICC) 추정용이다.
-- 다음 사이클 전체 일정·체크리스트는 `reports/next_cycle_plan.md`에 정리했다.
+- 다음 사이클 전체 일정·체크리스트는 `reports/planning/next_cycle_plan.md`에 정리했다.
 
 **모의 리허설 결과 (2026-12-11)**
 
@@ -214,7 +214,7 @@
 | 8주 (10-11~11-29) | 1,587 | 793 / 794 | 37.7% | 36.4% | +0.84pp | [-3.17, +4.85] | 중단 |
 
 - 판정 규칙은 조정 lift < 2pp이고 95% CI 상한 < 5pp일 때 중단이다. 4주는 CI가 5pp를 포함해 계속, 8주는 상한이 5pp 미만이라 중단으로 두 분기가 모두 작동했다.
-- 다만 실제 집행이 없으므로 lift +0.84pp는 인과 효과가 아니다. 배정 잡음과 국가·작품 구성 차이를 반영한 모의 값이다. 상세: `reports/pilot_rehearsal_2026-12-11.md`.
+- 다만 실제 집행이 없으므로 lift +0.84pp는 인과 효과가 아니다. 배정 잡음과 국가·작품 구성 차이를 반영한 모의 값이다. 상세: `reports/pilot/pilot_rehearsal_2026-12-11.md`.
 - 실제 프로모션 집행 계획은 없다(2026-12-15). 전환을 결정하면 남은 일: 집행 채널·국가별 슬롯·단가·예산 확정, Supabase `promo_log` DDL·RLS, 홈 슬롯+푸시 로그 구조와 `status`/`executed_at` 확정, 승인 문서 동결.
 
 ## 6. 한계
@@ -223,7 +223,7 @@
 - 2026-12-11 모의 리허설(8주 1,587행)은 실제 집행 없이 배정·로그·결과·futility 파이프라인만 검증했다. lift +0.84pp와 8주 중단 판정은 인과 효과가 아니라 모의 데이터 기준이다.
 - 실제 프로모션 집행 계획이 없어 파일럿 관련 문서는 모의 리허설로 종료했다(2026-12-15). 인과 효과는 이 프로젝트 범위에서 검증하지 않는다.
 - 확률 보정은 검증 2026 한 창에서만 확인했다. 시장 구조가 바뀌면 `python -m src.calibrate`로 재보정하고 ECE를 다시 본다. `python -m src.drift`가 정답이 확정된 12주로 AUC·ECE를 매주 점검한다(2026-12-13: 9주 360행, AUC 0.8874·95% CI 0.851~0.926, ECE 0.0494·0.040~0.097, 판정 정상).
-- 완전 독립 검증은 아직 없다. v3 설정을 검증 2026으로 골랐기 때문에 2026 홀드아웃(AUC 0.8820, `reports/holdout_2026.md`)은 **설정 고정 홀드아웃**이다.
+- 완전 독립 검증은 아직 없다. v3 설정을 검증 2026으로 골랐기 때문에 2026 홀드아웃(AUC 0.8820, `reports/model/holdout_2026.md`)은 **설정 고정 홀드아웃**이다.
 - 2027 상반기(2027-01-03~06-27, 26주, 예상 1,040행)를 독립 시험으로 사전 등록했다(`references/holdout_2027_protocol.md`). 모델 SHA256과 변수·구간·기준을 2026-12-17에 동결했고, 판정은 AUC ≥ 0.8726·ECE ≤ 0.05다. 2027-07-04 주 원본이 들어온 뒤 `python -m src.holdout_2027`을 한 번 실행한다. 프로젝트가 2026-12-23에 끝나므로 이번 제출에는 결과가 아니라 계획만 포함한다.
 - 상관관계만 볼 수 있다. 10위 밖 순위 정보가 없고, 2023년 6월 순위 기준 변경(시청 시간 → 조회수) 이전 데이터는 쓰지 않았다.
 - 순위 예측은 다음 주에도 남은 작품만 대상이라 이탈 가능성은 v3 잔류 확률을 따로 봐야 한다. 평균 오차 1.5위, 정확 일치 22.7%로 큰 순위 변동은 놓치므로 순위 하나를 단정하지 않고 "대략 어느 구간"으로 읽는다.
@@ -236,5 +236,5 @@
 - `models/stay_logistic.joblib` (계산기용 v1), `models/stay_rf_v2.joblib` (실험 v2), `models/stay_rf_v3_calibrated.joblib` (배치용 v3+Platt), `models/rank_hgb.joblib` (순위 예측, Git 제외)
 - `src/fetch_raw.py` (Netflix Tudum 원본 TSV 다운로드), `src/features.py` (공용 변수·고도화 데이터 함수), `src/modeling.py` (확률·구간), `src/score_latest.py` (주간 배치), `src/rank.py` (순위 예측), `src/calibrate.py` (보정·임계값), `src/monitor.py` (주간 모니터링), `src/drift.py` (주간 성능 드리프트), `src/holdout_2027.py` (2027 독립 홀드아웃 평가), `src/targets.py` (프로모션 후보), `src/assign.py` (A/B 배정), `src/log_promo.py` (모의 프로모션 로그), `src/pilot_outcome.py` (국가별 잔류 결과), `src/pilot_futility.py` (4·8주 futility), `src/build_report_html.py`
 - `data/processed/stay_scores_2026-12-13.csv` (최신 주 예측 결과, `pred_rank` 포함), `data/processed/stay_alerts_2026-12-13.csv` (경보 목록), `data/processed/promo_targets_2026-12-13.csv` (경계 후보 11개), `data/processed/promo_assignment_2026-12-06.csv` (작품×국가 386행), `data/processed/title_attributes.csv` (작품 속성표 2,864행), `data/processed/promo_log_2026-11-29.csv`·`pilot_outcomes_2026-11-29.csv` (모의 리허설 산출물)
-- `reports/report.md`·`reports/report.html` (최종 리포트), `reports/dashboard_2026-12-13.html` (정적 대시보드), `reports/rank_prediction.md` (순위 예측), `reports/model_calibration.md` (보정·임계값), `reports/data_quality_report.md` (데이터 품질·고도화), `reports/monitoring_2026-12-13.md` (주간 점검), `reports/drift_2026-12-13.md` (주간 성능 드리프트), `reports/next_cycle_plan.md` (다음 사이클), `references/holdout_2027_protocol.md` (2027 독립 시험 사전 등록), `reports/pilot_rehearsal_2026-12-11.md`·`reports/pilot_futility_2026-11-29.md`·`reports/pilot_futility_8week_2026-11-29.md` (모의 리허설·futility), `references/promo_log_schema.md` (A/B 로그), `references/pilot_approval.md`·`references/futility_agreement.md` (파일럿 승인·판정 합의), `references/experiment_protocol.md` (사전 분석계획), `reports/figures/` 그래프와 대시보드 캡처
+- `reports/analysis/report.md`·`reports/analysis/report.html` (최종 리포트), `reports/dashboards/dashboard_2026-12-13.html` (정적 대시보드), `reports/model/rank_prediction.md` (순위 예측), `reports/model/model_calibration.md` (보정·임계값), `reports/analysis/data_quality_report.md` (데이터 품질·고도화), `reports/monitoring/monitoring_2026-12-13.md` (주간 점검), `reports/model/drift_2026-12-13.md` (주간 성능 드리프트), `reports/planning/next_cycle_plan.md` (다음 사이클), `references/holdout_2027_protocol.md` (2027 독립 시험 사전 등록), `reports/pilot/pilot_rehearsal_2026-12-11.md`·`reports/pilot/pilot_futility_2026-11-29.md`·`reports/pilot/pilot_futility_8week_2026-11-29.md` (모의 리허설·futility), `references/promo_log_schema.md` (A/B 로그), `references/pilot_approval.md`·`references/futility_agreement.md` (파일럿 승인·판정 합의), `references/experiment_protocol.md` (사전 분석계획), `reports/figures/` 그래프와 대시보드 캡처
 - `scripts/run_weekly.ps1` (원본 다운로드+배치+모니터링+드리프트+대시보드 실행), `scripts/register_weekly_task.ps1` (스케줄러 등록), `tests/test_pipeline.py`·`tests/test_holdout_2027.py` (회귀 테스트), `README.md` (7절 결과 요약과 동일 내용)

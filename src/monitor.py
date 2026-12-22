@@ -6,7 +6,7 @@
     python -m src.monitor --no-score         # 이미 만든 CSV만 점검
 
 산출물:
-    reports/monitoring_<날짜>.md
+    reports/monitoring/monitoring_<날짜>.md
     data/processed/stay_alerts_<날짜>.csv  (경보·신규·이탈이 있을 때)
 
 종료 코드:
@@ -276,7 +276,7 @@ def write_report(target: pd.Timestamp, checks: pd.DataFrame, cur: pd.DataFrame,
         "- 신규 위험 작품은 진입 첫 주라 이력이 없으니 저비용 모니터링만 한다.",
         "- 경계 상위는 프로모션 1순위 후보로 검토하되, 인과 효과는 A/B 테스트로만 확인한다.",
     ]
-    path = REPORTS / f"monitoring_{target.date()}.md"
+    path = REPORTS / "monitoring" / f"monitoring_{target.date()}.md"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
 

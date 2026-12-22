@@ -22,7 +22,7 @@
 - 학습 구간 OOF AUC 평균: 0.8754 (TimeSeriesSplit 5폴드, Platt 적합용)
 - 보정기는 학습 구간 안에서만 적합해 검증 2026 정보를 쓰지 않는다.
 
-![확률 보정 곡선](figures/calibration_v3.png)
+![확률 보정 곡선](../figures/calibration_v3.png)
 
 ## 3. 보정 확률의 신뢰도
 
@@ -47,7 +47,7 @@
 | 경계(0.3~0.7) | 449 | 23.4% | 47.4% |
 | 안정(>0.7) | 854 | 44.5% | 87.6% |
 
-![구간별 실제 잔류율](figures/probability_bands_v3.png)
+![구간별 실제 잔류율](../figures/probability_bands_v3.png)
 
 ## 5. 임계값과 비용
 
@@ -60,7 +60,7 @@
 | 1:2 | 0.35 | 288 | 106 | 500 | 0.765 | 0.898 | 0.826 |
 | 1:3 | 0.30 | 342 | 82 | 588 | 0.738 | 0.921 | 0.819 |
 
-![임계값별 기대 비용](figures/threshold_cost_v3.png)
+![임계값별 기대 비용](../figures/threshold_cost_v3.png)
 
 ## 6. 운영 반영
 

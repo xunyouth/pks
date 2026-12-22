@@ -5,7 +5,7 @@
     python -m src.holdout_2027 --force   # 공개한 결과의 재현·형식 수정용
 
 산출물:
-    reports/holdout_2027.md
+    reports/model/holdout_2027.md
     data/processed/holdout_2027_metrics.csv
 
 사전 등록:
@@ -47,7 +47,7 @@ AUC_FLOOR = round(BASELINE_AUC - 0.02, 4)  # 0.8726
 ECE_CEIL = 0.05
 BAND_ORDER = ("안정", "경계", "위험")
 
-REPORT = REPORTS / "holdout_2027.md"
+REPORT = REPORTS / "model" / "holdout_2027.md"
 METRICS_CSV = PROCESSED / "holdout_2027_metrics.csv"
 
 

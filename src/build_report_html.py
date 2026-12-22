@@ -4,8 +4,8 @@
     python -m src.build_report_html
 
 산출물:
-    reports/report.html
-    reports/eda_report.html
+    reports/analysis/report.html
+    reports/analysis/eda_report.html
 """
 from __future__ import annotations
 
@@ -72,15 +72,15 @@ def keep_dates_together(html: str) -> str:
 
 
 def embed_images(html: str, base_dir: Path) -> str:
-    """<img src="figures/x.png">를 base64 data URI로 바꾼다."""
+    """<img src="../figures/x.png">를 base64 data URI로 바꾼다."""
     def repl(match: re.Match) -> str:
         src = match.group(1)
-        path = base_dir / src
+        path = (base_dir / src).resolve()
         if not path.exists():
             return match.group(0)
         data = base64.b64encode(path.read_bytes()).decode("ascii")
         return f'src="data:image/png;base64,{data}"'
-    return re.sub(r'src="(figures/[^"]+)"', repl, html)
+    return re.sub(r'src="([^"]*figures/[^"]+)"', repl, html)
 
 
 def build(src: Path, dst: Path) -> None:
@@ -109,5 +109,5 @@ def build(src: Path, dst: Path) -> None:
 
 
 if __name__ == "__main__":
-    build(REPORTS / "report.md", REPORTS / "report.html")
-    build(REPORTS / "eda_report.md", REPORTS / "eda_report.html")
+    build(REPORTS / "analysis" / "report.md", REPORTS / "analysis" / "report.html")
+    build(REPORTS / "analysis" / "eda_report.md", REPORTS / "analysis" / "eda_report.html")

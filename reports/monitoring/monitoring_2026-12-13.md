@@ -36,7 +36,7 @@
 | TV (Non-English) | Fool Night: Season 1 | Fool Night | 8.8% | 81.9% | -73.1% | 위험 | 구간 악화 안정→위험 / 확률 급락 -73.1%p | 예 |
 | TV (Non-English) | Toos: The Van der Valk Kidnapping: Limited Series | Toos: The Van der Valk Kidnapping | 7.6% | 89.6% | -81.9% | 위험 | 구간 악화 안정→위험 / 확률 급락 -81.9%p |  |
 
-> 점검 메모(2026-12-16): 악화 경보 10건의 원인을 확인했고 데이터 오류는 없다. 「전주 신규」 5건은 전주(12-06)가 첫 진입 주여서 확률 변동이 컸던 경우다. Secrets의 87.2%→14.3%는 과신 정정이 아니라 목표 주(12-13→12-20)와 피처가 바뀐 정상 갱신으로, 두 값 모두 검증 2026의 같은 조건 실제 잔류율(83.3%, 0%)과 부합한다. 상세: `reports/monitoring_2026-12-13_decline_review.md`, `reports/subgroup_calibration_2026.md`
+> 점검 메모(2026-12-16): 악화 경보 10건의 원인을 확인했고 데이터 오류는 없다. 「전주 신규」 5건은 전주(12-06)가 첫 진입 주여서 확률 변동이 컸던 경우다. Secrets의 87.2%→14.3%는 과신 정정이 아니라 목표 주(12-13→12-20)와 피처가 바뀐 정상 갱신으로, 두 값 모두 검증 2026의 같은 조건 실제 잔류율(83.3%, 0%)과 부합한다. 상세: `reports/monitoring/monitoring_2026-12-13_decline_review.md`, `reports/model/subgroup_calibration_2026.md`
 
 ## 4. 신규 진입
 

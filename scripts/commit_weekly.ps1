@@ -17,7 +17,7 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $scoreDir = Join-Path $root "data\processed"
-$reportsDir = Join-Path $root "reports"
+$reportsDir = Join-Path $root "reports\dashboards"
 
 if (-not $Week) {
     $latest = Get-ChildItem -LiteralPath $scoreDir -Filter "stay_scores_*.csv" |
@@ -47,9 +47,9 @@ $candidates = @(
     "data\processed\stay_alerts_$Week.csv",
     "data\processed\promo_targets_$Week.csv",
     "data\processed\promo_shap_$Week.csv",
-    "reports\dashboard_$Week.html",
-    "reports\monitoring_$Week.md",
-    "reports\drift_$Week.md",
+    "reports\dashboards\dashboard_$Week.html",
+    "reports\monitoring\monitoring_$Week.md",
+    "reports\model\drift_$Week.md",
     "data\processed\drift_metrics_$Week.csv",
     "references\title_details.json",
     "assets\posters",

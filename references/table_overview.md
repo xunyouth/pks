@@ -1,7 +1,7 @@
 # 테이블 구성·관계 분석
 
 - 데이터 출처: Netflix Top 10 (https://www.netflix.com/tudum/top10), 다운로드 2026-12-09
-- 원본 컬럼 의미는 `references/column_dictionary.md`, EDA 내용은 `reports/eda_report.md` 참고
+- 원본 컬럼 의미는 `references/column_dictionary.md`, EDA 내용은 `reports/analysis/eda_report.md` 참고
 - 확인 시점: 2026-12-10
 
 ## 1. 데이터 흐름

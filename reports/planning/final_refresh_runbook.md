@@ -15,10 +15,10 @@
 
 `scripts/run_weekly.ps1`이 자동 실행한다. 성공 판정:
 
-- [ ] `reports/monitoring_2026-12-20.md` 생성, 품질 7항목 통과
+- [ ] `reports/monitoring/monitoring_2026-12-20.md` 생성, 품질 7항목 통과
 - [ ] `data/processed/stay_scores_2026-12-20.csv` 40행, 구간 합 40
-- [ ] `reports/dashboard_2026-12-20.html` 생성, `deploy/vercel/index.html`이 2026-12-20 주를 봄
-- [ ] `reports/drift_2026-12-20.md` 생성(정답 확정 구간 10주 400행, AUC·ECE 판정 확인)
+- [ ] `reports/dashboards/dashboard_2026-12-20.html` 생성, `deploy/vercel/index.html`이 2026-12-20 주를 봄
+- [ ] `reports/model/drift_2026-12-20.md` 생성(정답 확정 구간 10주 400행, AUC·ECE 판정 확인)
 - [ ] 새 커밋 생성·푸시됨, Vercel production 배포 성공
 
 실패하면 10:30까지 재실행(`-NoFetch` 등)을 시도하고, 안 되면 플랜 B로 전환한다.
@@ -31,12 +31,12 @@
 - 직전 주(2026-12-13) 수치: 기존 값(18/11/11)
 - 최신 채점일: 2026-12-20
 
-`reports/modeling_report.md`
+`reports/analysis/modeling_report.md`
 
 - 4행: `운영 채점은 2026-12-13까지` → `운영 채점은 2026-12-20까지`
-- 176행: `2026-12-13 주는 안정 18, 경계 11, 위험 11이고` → 새 주 수치로 교체 (직전 주 비교 문장은 `reports/insight_report.md`에만 있다)
+- 176행: `2026-12-13 주는 안정 18, 경계 11, 위험 11이고` → 새 주 수치로 교체 (직전 주 비교 문장은 `reports/analysis/insight_report.md`에만 있다)
 
-`reports/insight_report.md`
+`reports/analysis/insight_report.md`
 
 - 5행: `최신 채점: 2026-12-13 (안정 18 / 경계 11 / 위험 11)` → `최신 채점: 2026-12-20 (…)`
 - 146행: 직전 주·최신 주 문장(2026-12-06 안정 16 → 2026-12-13 안정 18)을 새 주 기준으로 교체. 경계 후보 개수도 새 값으로
@@ -61,9 +61,9 @@ python scripts/build_submission.py --week 2026-12-20 --date 2026-12-23
 
 이 스크립트가 하는 일:
 
-- PDF 3종: `reports/{eda,modeling,insight}_report.md` → HTML → Edge headless 인쇄
+- PDF 3종: `reports/analysis/{eda,modeling,insight}_report.md` → HTML → Edge headless 인쇄
 - `2_분석_코드.txt`: 현재 코드로 재생성(코드 변경이 없으면 생성일만 바뀜)
-- `5_발표자료.pptx`: `reports/포트폴리오_발표자료.pptx` 복사
+- `5_발표자료.pptx`: `reports/presentations/포트폴리오_발표자료.pptx` 복사
 - `7_대시보드.zip`: 2026-12-20 대시보드 + 실행 묶음 21항목(총 23개)
 - `6_GitLab_주소.txt`: 현재 git HEAD를 최신 커밋으로 기록
 
@@ -95,7 +95,7 @@ git push origin main
 ## 발표 동선 (13:30~14:00)
 
 - 13:35 Streamlit 기동: `.venv\Scripts\streamlit.exe run app/app.py --server.port 8501` (백그라운드), 「잔류 예측」 탭을 미리 열어 모델 로드
-- 13:40 정적 대시보드를 탭으로 열기: https://netflix-top10-dashboard.vercel.app (새 주 표시 확인), 로컬 백업 `reports/dashboard_2026-12-20.html`
+- 13:40 정적 대시보드를 탭으로 열기: https://netflix-top10-dashboard.vercel.app (새 주 표시 확인), 로컬 백업 `reports/dashboards/dashboard_2026-12-20.html`
 - 발표: 슬라이드 5 후보 → 정적 대시보드에서 후보 11개 확인 → 질문이 나오면 Streamlit 「잔류 예측」 탭으로 즉석 계산
 - 「주간 채점」 탭은 비상용으로만 둔다(Supabase 의존). 네트워크가 불안하면 정적 대시보드만 쓴다
 - 대시보드 URL은 슬라이드 6 하단에 있다
