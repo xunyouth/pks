@@ -12,5 +12,5 @@
 
 재생성
 - `python scripts/build_submission.py` — PDF·코드 TXT·발표자료·대시보드 zip·GitLab 주소를 한 번에 다시 만든다
-- PDF: reports/eda_report.md, reports/modeling_report.md, reports/insight_report.md를 HTML로 변환 후 Edge headless 인쇄
+- PDF: reports/analysis/eda_report.md, reports/analysis/modeling_report.md, reports/analysis/insight_report.md를 HTML로 변환 후 Edge headless 인쇄
 - 코드 TXT: notebooks/*.ipynb(1.0~7.0) 코드·설명 셀 + src/*.py + app/app.py + scripts/*.ps1·*.py + tests/*.py
