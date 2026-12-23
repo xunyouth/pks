@@ -1830,8 +1830,9 @@ def build(week: str, out: Path | None = None) -> Path:
     retention_json = json.dumps(ret, ensure_ascii=False).replace("</", "<\\/")
     pilot_json = json.dumps(pilot, ensure_ascii=False).replace("</", "<\\/")
 
-    nav_weeks = sorted({p.stem.removeprefix("dashboard_")
-                        for p in (REPORTS / "dashboards").glob("dashboard_*.html")} | {week})
+    nav_weeks = sorted({p.stem.removeprefix("stay_scores_")
+                        for p in PROCESSED.glob("stay_scores_*.csv")
+                        if re.fullmatch(r"stay_scores_\d{4}-\d{2}-\d{2}\.csv", p.name)} | {week})
     week_nav = ('<select id="week-nav" aria-label="주차 선택" '
                 "onchange=\"location.href='dashboard_'+this.value+'.html'\">"
                 + "".join(f'<option value="{w}"{" selected" if w == week else ""}>{w}</option>'
