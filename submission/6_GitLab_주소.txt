@@ -2,6 +2,6 @@
 https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks
 
 브랜치: main
-기준 커밋 (2026-12-23): 6059d80 [submission] GitLab 기준 커밋 갱신 (2026-12-23)
+기준 커밋 (2026-12-23): 31a052d [submission] EDA 리포트 최신 주 수치와 문서 정합성 갱신 (2026-12-23)
 
 클론: git clone https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks.git
