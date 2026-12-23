@@ -2,6 +2,6 @@
 https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks
 
 브랜치: main
-기준 커밋 (2026-12-23): f085530 [reports] 리포트 AI 티 윤문 4곳, 제출 PDF 재생성 (2026-12-23)
+기준 커밋 (2026-12-23): aedfdca [reports] 모델링 검증 창 AUC 그림 추가, 인사이트 그림 지표·중복 문장 수정 (2026-12-23)
 
 클론: git clone https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks.git
