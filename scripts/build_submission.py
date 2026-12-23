@@ -27,11 +27,12 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
 SUB = ROOT / "submission"
 EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
+PREFIX = "박경선_ABA6_"
 
 PDF_SOURCES = [
-    ("eda_report", "1_EDA_리포트.pdf"),
-    ("modeling_report", "3_모델링_결과_보고서.pdf"),
-    ("insight_report", "4_비즈니스_인사이트_리포트.pdf"),
+    ("eda_report", f"{PREFIX}EDA_리포트.pdf"),
+    ("modeling_report", f"{PREFIX}모델링_결과_보고서.pdf"),
+    ("insight_report", f"{PREFIX}비즈니스_인사이트_리포트.pdf"),
 ]
 
 REPORT_CSS = """
@@ -333,7 +334,7 @@ def git_head() -> str:
 
 
 def update_gitlab_txt(dst: Path, commit: str | None) -> None:
-    path = dst / "6_GitLab_주소.txt"
+    path = dst / f"{PREFIX}GitLab_주소.txt"
     line = f"기준 커밋 ({date.today().isoformat()}): {commit or git_head()}"
     text = path.read_text(encoding="utf-8-sig") if path.exists() else (
         "GitLab 저장소\n"
@@ -368,12 +369,12 @@ def main() -> None:
         if "pdf" not in skip:
             build_pdfs(build_dir, outdir)
         if "txt" not in skip:
-            build_code_txt(outdir / "2_분석_코드.txt", args.date)
+            build_code_txt(outdir / f"{PREFIX}분석_코드.txt", args.date)
         if "ppt" not in skip:
-            shutil.copy2(REPORTS / "presentations" / "포트폴리오_발표자료.pptx", outdir / "5_발표자료.pptx")
-            print("PPT:", (outdir / "5_발표자료.pptx").stat().st_size, "bytes")
+            shutil.copy2(REPORTS / "presentations" / "포트폴리오_발표자료.pptx", outdir / f"{PREFIX}발표자료.pptx")
+            print("PPT:", (outdir / f"{PREFIX}발표자료.pptx").stat().st_size, "bytes")
         if "zip" not in skip:
-            make_dashboard_zip(outdir / "7_대시보드.zip", week, build_dir / "dashboard")
+            make_dashboard_zip(outdir / f"{PREFIX}대시보드.zip", week, build_dir / "dashboard")
         if "gitlab" not in skip:
             update_gitlab_txt(outdir, args.commit)
     finally:
