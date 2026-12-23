@@ -1,0 +1,41 @@
+﻿week,category,weekly_rank,show_title,season_title,n_countries,weekly_views,prob,band,pred_rank,model_version
+2026-12-20,Films (English),1,Bad Day,,92,24300000.0,0.9569925603635595,안정,2.5455696961318734,rf_v3_calibrated
+2026-12-20,Films (English),2,Give Me Some Sugah,,82,21200000.0,0.9496556154514354,안정,1.57275947647341,rf_v3_calibrated
+2026-12-20,Films (English),3,Dr. Seuss' The Grinch,,59,17500000.0,0.8936598287855549,안정,3.8180148985217133,rf_v3_calibrated
+2026-12-20,Films (English),4,A Deadly Affair: The Pamela Smart Story,,34,8300000.0,0.8721734288916184,안정,4.109615258152212,rf_v3_calibrated
+2026-12-20,Films (English),5,Ray Gunn,,11,4900000.0,0.5558754465721361,경계,4.936028249002286,rf_v3_calibrated
+2026-12-20,Films (English),6,Another Disaster Holiday,,28,4800000.0,0.5297565610376341,경계,4.995010865296277,rf_v3_calibrated
+2026-12-20,Films (English),7,In a Holidaze,,23,4700000.0,0.18770047511841334,위험,8.833731882325035,rf_v3_calibrated
+2026-12-20,Films (English),8,Steps,,10,4100000.0,0.1804367729210835,위험,8.79079782961431,rf_v3_calibrated
+2026-12-20,Films (English),9,Gifted,,1,3900000.0,0.10925843718624316,위험,8.76550882477608,rf_v3_calibrated
+2026-12-20,Films (English),10,Guarding Stars,,10,3800000.0,0.17433126071979185,위험,8.347243806770784,rf_v3_calibrated
+2026-12-20,Films (Non-English),1,Proxies,,92,22100000.0,0.9564016460343251,안정,2.4818934159264106,rf_v3_calibrated
+2026-12-20,Films (Non-English),2,Permafrost,,40,4600000.0,0.7276313790843673,안정,6.588698567234827,rf_v3_calibrated
+2026-12-20,Films (Non-English),3,Chor Nikal Ke Bhaga 2,,13,4300000.0,0.9391739655963217,안정,2.8932676158985746,rf_v3_calibrated
+2026-12-20,Films (Non-English),4,O.M Operation Mole,,13,3300000.0,0.9455546347466041,안정,3.8559958205021956,rf_v3_calibrated
+2026-12-20,Films (Non-English),5,Prahaar - The Nikam Story,,9,2900000.0,0.1434048607277636,위험,7.775636724644601,rf_v3_calibrated
+2026-12-20,Films (Non-English),6,Kungfu (International Cut),,12,2600000.0,0.8925520264389931,안정,4.030362662684995,rf_v3_calibrated
+2026-12-20,Films (Non-English),7,John Doe,,13,2500000.0,0.097166993923783,위험,7.859777288980391,rf_v3_calibrated
+2026-12-20,Films (Non-English),8,Crappy Birthday To You,,4,2100000.0,0.5750892158157611,경계,5.3345952017612595,rf_v3_calibrated
+2026-12-20,Films (Non-English),9,Udta Teer,,9,2000000.0,0.557163564868568,경계,5.094637793730106,rf_v3_calibrated
+2026-12-20,Films (Non-English),10,The Champs,,1,2000000.0,0.21006785510152587,위험,8.004459213085928,rf_v3_calibrated
+2026-12-20,TV (English),1,The Murder of JonBenét Ramsey,The Murder of JonBenét Ramsey: Limited Series,80,12000000.0,0.9535050156680216,안정,2.8713401655773425,rf_v3_calibrated
+2026-12-20,TV (English),2,Trinity,Trinity: Season 1,78,3700000.0,0.9076709110909298,안정,5.871775657116692,rf_v3_calibrated
+2026-12-20,TV (English),3,From,From: Season 1,47,3700000.0,0.8527606735029493,안정,5.202137497630387,rf_v3_calibrated
+2026-12-20,TV (English),4,Pride and Prejudice,Pride and Prejudice: Limited Series,61,3400000.0,0.88508872414954,안정,8.165430655151198,rf_v3_calibrated
+2026-12-20,TV (English),5,Raising The Cannons,Raising The Cannons: Season 1,21,3300000.0,0.9221600420077963,안정,4.422839819773963,rf_v3_calibrated
+2026-12-20,TV (English),6,The Hunting Wives,The Hunting Wives: Season 2,29,2600000.0,0.7301502435231646,안정,7.015216250286488,rf_v3_calibrated
+2026-12-20,TV (English),7,The Body,The Body: Season 1,24,2200000.0,0.550919344754555,경계,7.844649960202657,rf_v3_calibrated
+2026-12-20,TV (English),8,The Hunting Wives,The Hunting Wives: Season 1,26,2100000.0,0.3541450661638522,경계,8.33985425769639,rf_v3_calibrated
+2026-12-20,TV (English),9,Danny Go!,Danny Go!: Season 3,6,2000000.0,0.13199317738065486,위험,7.672898680951596,rf_v3_calibrated
+2026-12-20,TV (English),10,Raw,"Raw: December 14, 2026",7,1800000.0,0.09523745371847514,위험,6.0603867067416,rf_v3_calibrated
+2026-12-20,TV (Non-English),1,Grifters,Grifters: Season 1,49,7500000.0,0.9520762288720755,안정,2.66608767829627,rf_v3_calibrated
+2026-12-20,TV (Non-English),2,Tantara,Tantara: Limited Series,18,3000000.0,0.8381973097884442,안정,6.726806315897799,rf_v3_calibrated
+2026-12-20,TV (Non-English),3,Hide and See!,Hide and See!: Limited Series,31,2500000.0,0.9374089689285151,안정,4.3264137131547615,rf_v3_calibrated
+2026-12-20,TV (Non-English),4,Million Dollar Secret: Mexico,Million Dollar Secret: Mexico: Season 1,12,2200000.0,0.9321247620638708,안정,3.3320636043822853,rf_v3_calibrated
+2026-12-20,TV (Non-English),5,The Cage,The Cage: Season 2,19,1800000.0,0.9299530845567392,안정,5.362988721987947,rf_v3_calibrated
+2026-12-20,TV (Non-English),6,Alicia's Law,Alicia's Law: Season 1,22,1800000.0,0.7369584663422875,안정,7.334516873765995,rf_v3_calibrated
+2026-12-20,TV (Non-English),7,The Riot,The Riot: Season 1,11,1600000.0,0.12163582279807726,위험,9.203777776616635,rf_v3_calibrated
+2026-12-20,TV (Non-English),8,Gift,Gift: Limited Series,11,1400000.0,0.15836758700954634,위험,8.788165291740706,rf_v3_calibrated
+2026-12-20,TV (Non-English),9,The December Breeze,The December Breeze: Season 1,21,1300000.0,0.1085778896954316,위험,10.0,rf_v3_calibrated
+2026-12-20,TV (Non-English),10,Chiranjeevi’s Megaverse,Chiranjeevi’s Megaverse: Season 1,1,1100000.0,0.20461789707534475,위험,8.54732137521162,rf_v3_calibrated

@@ -95,6 +95,36 @@
   "tmdb_url": "https://www.themoviedb.org/tv/336240",
   "year": "2026"
  },
+ "A Deadly Affair: The Pamela Smart Story||Films (English)": {
+  "cast": [
+   "Pamela Smart",
+   "Gregg Smart",
+   "William \"Billy\" Flynn",
+   "Dan Pelletier",
+   "Bill Spencer",
+   "Cecelia Pierce"
+  ],
+  "country": [
+   "GB"
+  ],
+  "director": [
+   "Lyttanya Shannon"
+  ],
+  "genres": [
+   "다큐멘터리"
+  ],
+  "media": "movie",
+  "name": "치명적 관계: 파멜라 스마트 사건",
+  "original_name": "A Deadly Affair: The Pamela Smart Story",
+  "overview": "파멜라 스마트의 남편이 살해되자, 그녀와 십 대 학생의 관계가 사건의 핵심으로 떠오른다. 미국 전역을 떠들썩하게 한 이 사건을 조명하는 다큐멘터리.",
+  "popularity": 10.6997,
+  "poster": "https://image.tmdb.org/t/p/w342/4m2ZAKU3FBRHVjsjnDhZPF9FSZv.jpg",
+  "runtime": 0,
+  "seasons": null,
+  "tmdb_id": 1831555,
+  "tmdb_url": "https://www.themoviedb.org/movie/1831555",
+  "year": "2026"
+ },
  "A Different World||TV (English)": {
   "cast": [
    "Jasmine Guy",
@@ -439,6 +469,36 @@
   "tmdb_url": "https://www.themoviedb.org/movie/1236045",
   "year": "2026"
  },
+ "Another Disaster Holiday||Films (English)": {
+  "cast": [
+   "Kenneth Nkosi",
+   "Lunathi Mampofu",
+   "Khumbulani Kay Sibiya",
+   "Tina Jaxa",
+   "Kopano Mahlasi",
+   "Lubabalo Tala"
+  ],
+  "country": [
+   "ZA"
+  ],
+  "director": [
+   "Rethabile Ramaphakela"
+  ],
+  "genres": [
+   "코미디"
+  ],
+  "media": "movie",
+  "name": "또! 엉망진창 가족 여행",
+  "original_name": "Another Disaster Holiday",
+  "overview": "운이 지지리도 없는 아빠 조셉. 전처의 새 남자 친구가 자기 아이들의 환심을 사자, 아내와의 태교 여행을 핑계 삼아 그들의 휴가지에 난입하려는 황당한 계획을 세운다.",
+  "popularity": 11.8489,
+  "poster": "https://image.tmdb.org/t/p/w342/y0kQOCIydocmtlJTNns83zEKPjv.jpg",
+  "runtime": 92,
+  "seasons": null,
+  "tmdb_id": 1780021,
+  "tmdb_url": "https://www.themoviedb.org/movie/1780021",
+  "year": "2026"
+ },
  "Anyone But You||Films (English)": {
   "cast": [
    "시드니 스위니",
@@ -720,6 +780,63 @@
   "tmdb_url": "https://www.themoviedb.org/tv/336243",
   "year": "2026"
  },
+ "Chiranjeevi’s Megaverse||TV (Non-English)": {
+  "cast": [
+   "Chiranjeevi",
+   "Nagarjuna Akkineni",
+   "Naga Chaitanya Akkineni",
+   "Akhil Akkineni"
+  ],
+  "country": [
+   "IN"
+  ],
+  "director": [],
+  "genres": [
+   "Talk"
+  ],
+  "media": "tv",
+  "name": "치란지비의 시간여행 토크쇼",
+  "original_name": "Chiranjeevi's Megaverse",
+  "overview": "Megastar Chiranjeevi hosts icons across generations for candid conversations, then rewinds with AI companion Siru to the stories behind the headlines.",
+  "popularity": 3.8395,
+  "poster": "https://image.tmdb.org/t/p/w342/lFflaQ1IRzf4nmHrp6M6voqFXQt.jpg",
+  "runtime": null,
+  "seasons": 1,
+  "tmdb_id": 340391,
+  "tmdb_url": "https://www.themoviedb.org/tv/340391",
+  "year": "2026"
+ },
+ "Chor Nikal Ke Bhaga 2||Films (Non-English)": {
+  "cast": [
+   "Yami Gautam Dhar",
+   "Sunny Kaushal",
+   "Shreya Chaudhary",
+   "Sharad Kelkar",
+   "Indraneil Sengupta",
+   "Shruti Pandey"
+  ],
+  "country": [
+   "IN"
+  ],
+  "director": [
+   "Ajay Singh"
+  ],
+  "genres": [
+   "액션",
+   "드라마"
+  ],
+  "media": "movie",
+  "name": "완벽한 작전 2",
+  "original_name": "चोर निकल के भागा २",
+  "overview": "궁지에 몰려 도망자가 된 도둑 네하는 원한을 품은 적들에게 협박당해, 왕관을 훔치는 불가능한 크루즈 강도 작전을 떠맡는다.",
+  "popularity": 47.4142,
+  "poster": "https://image.tmdb.org/t/p/w342/9SmqfBuxlnybVeeV0IziY4N2rCv.jpg",
+  "runtime": 113,
+  "seasons": null,
+  "tmdb_id": 1417487,
+  "tmdb_url": "https://www.themoviedb.org/movie/1417487",
+  "year": "2026"
+ },
  "Collision Course||Films (Non-English)": {
   "cast": [
    "라이아 코스타",
@@ -784,6 +901,36 @@
   "tmdb_id": 3933,
   "tmdb_url": "https://www.themoviedb.org/movie/3933",
   "year": "2005"
+ },
+ "Crappy Birthday To You||Films (Non-English)": {
+  "cast": [
+   "Adrián Suar",
+   "Griselda Siciliani",
+   "Benjamín Vicuña",
+   "Violeta Urtizberea",
+   "Mike Amigorena",
+   "Martín Garabal"
+  ],
+  "country": [
+   "AR"
+  ],
+  "director": [
+   "알렉스 데 라 이글레시아"
+  ],
+  "genres": [
+   "코미디"
+  ],
+  "media": "movie",
+  "name": "폭망 버스데이 투 유",
+  "original_name": "Felicidades",
+  "overview": "한 남자가 아내를 위해 특별한 생일 파티를 열어 관계의 위기를 되돌리려 한다. 완벽한 저녁으로 시작된 시간은 영매의 등장으로 축제 분위기가 깨지고, 순식간에 혼돈의 밤으로 변한다. 묘한 기운이 감도는 집 안에서 손님들은 각자의 깊은 비밀에 갇힌다.",
+  "popularity": 28.6891,
+  "poster": "https://image.tmdb.org/t/p/w342/8EuQa6PTrFB1zniPoWeftZTcJgO.jpg",
+  "runtime": 86,
+  "seasons": null,
+  "tmdb_id": 1619544,
+  "tmdb_url": "https://www.themoviedb.org/movie/1619544",
+  "year": "2026"
  },
  "Crazy Rich, Incredibly Broke||Films (Non-English)": {
   "cast": [
@@ -1592,6 +1739,36 @@
   "tmdb_url": "https://www.themoviedb.org/tv/302987",
   "year": "2026"
  },
+ "Give Me Some Sugah||Films (English)": {
+  "cast": [
+   "타라지 P. 헨슨",
+   "조이 배드애스",
+   "안저뉴 엘리스 테일러",
+   "Russell Hornsby",
+   "타샤 스미스",
+   "DeVon Franklin"
+  ],
+  "country": [
+   "US"
+  ],
+  "director": [
+   "타샤 스미스"
+  ],
+  "genres": [
+   "드라마"
+  ],
+  "media": "movie",
+  "name": "기브 미 섬 슈가",
+  "original_name": "Give Me Some Sugah",
+  "overview": "레노어 린지의 놀라운 실화를 바탕으로 한 \"기브 미 섬 슈가\". 시카고의 한 베이커리 주인이 믿기지 않는 놀라운 사실을 알게 된 후, 이를 계기로 잃어버린 시간을 되찾고 오랜 상처를 치유하며 삶의 뜻밖의 기적 속에서 새로운 의미를 찾아가는 이야기가 펼쳐진다.",
+  "popularity": 43.9192,
+  "poster": "https://image.tmdb.org/t/p/w342/vMKcxhnR9ZLpJZLADFsFA7D6TP8.jpg",
+  "runtime": 99,
+  "seasons": null,
+  "tmdb_id": 1559982,
+  "tmdb_url": "https://www.themoviedb.org/movie/1559982",
+  "year": "2026"
+ },
  "Gladiator II||Films (English)": {
   "cast": [
    "폴 메스칼",
@@ -1844,6 +2021,38 @@
   "tmdb_id": 11088,
   "tmdb_url": "https://www.themoviedb.org/movie/11088",
   "year": "2001"
+ },
+ "Hide and See!||TV (Non-English)": {
+  "cast": [
+   "Şevval Sam",
+   "Okan Yalabık",
+   "Fırat Çelik",
+   "Cem Yiğit Üzümoğlu",
+   "Mert Fırat",
+   "Uğur Aslan"
+  ],
+  "country": [
+   "TR"
+  ],
+  "director": [
+   "Ece Yörenç"
+  ],
+  "genres": [
+   "드라마",
+   "미스터리",
+   "범죄"
+  ],
+  "media": "tv",
+  "name": "하이드 앤 시",
+  "original_name": "Sonra Gözler Görür",
+  "overview": "거침없는 기자가 살인 사건을 파헤치면서, 조용한 작은 마을의 얽히고설킨 관계와 묻혀 있던 비밀의 충격적인 실체가 하나씩 드러난다.",
+  "popularity": 33.3933,
+  "poster": "https://image.tmdb.org/t/p/w342/k9SMusl7aw4yLe4n4s58c9pYmTO.jpg",
+  "runtime": null,
+  "seasons": 1,
+  "tmdb_id": 320759,
+  "tmdb_url": "https://www.themoviedb.org/tv/320759",
+  "year": "2026"
  },
  "Hope||Films (Non-English)": {
   "cast": [
@@ -2436,6 +2645,34 @@
   "tmdb_url": "https://www.themoviedb.org/tv/284792",
   "year": "2025"
  },
+ "Million Dollar Secret: Mexico||TV (Non-English)": {
+  "cast": [
+   "Adela Micha",
+   "Yordi Rosado",
+   "Paola Suárez",
+   "Lupita Villalobos",
+   "Jonathan Samano \"Gusgri\"",
+   "Kike Vázquez"
+  ],
+  "country": [
+   "MX"
+  ],
+  "director": [],
+  "genres": [
+   "Reality"
+  ],
+  "media": "tv",
+  "name": "밀리언 달러 시크릿: 멕시코",
+  "original_name": "Secreto Millonario",
+  "overview": "12명의 손님 가운데 정체를 숨긴 백만장자가 있다. 이들은 숨어 있는 백만장자를 찾아내고 탈락을 피해야만 상금을 지키고 최종 우승을 차지할 수 있다. 치열한 서바이벌 시리즈.",
+  "popularity": 7.6789,
+  "poster": "https://image.tmdb.org/t/p/w342/cN26jthgkprVTUOtoQsafuhnQQ7.jpg",
+  "runtime": null,
+  "seasons": 1,
+  "tmdb_id": 344510,
+  "tmdb_url": "https://www.themoviedb.org/tv/344510",
+  "year": "2026"
+ },
  "Minimum Wage||TV (English)": {
   "cast": [
    "Aidan Micho",
@@ -2746,6 +2983,38 @@
   "seasons": 1,
   "tmdb_id": 281722,
   "tmdb_url": "https://www.themoviedb.org/tv/281722",
+  "year": "2026"
+ },
+ "O.M Operation Mole||Films (Non-English)": {
+  "cast": [
+   "Dhanush",
+   "Mammootty",
+   "Sai Pallavi",
+   "Sreeleela",
+   "Indrans",
+   "Naseeruddin Shah"
+  ],
+  "country": [
+   "IN"
+  ],
+  "director": [
+   "Rajkumar Periasamy"
+  ],
+  "genres": [
+   "범죄",
+   "액션",
+   "스릴러"
+  ],
+  "media": "movie",
+  "name": "ஓ.ம்: ஆபரேஷன் மோல்",
+  "original_name": "ஓ.ம்: ஆபரேஷன் மோல்",
+  "overview": "Set across the temple corridors of Tirupati and Tiruvannamalai, an elite undercover operative infiltrates a sprawling transnational red sanders syndicate. As criminal politics escalate, a covert task force launches Operation Mole to dismantle the cartel from within.",
+  "popularity": 35.0253,
+  "poster": "https://image.tmdb.org/t/p/w342/gWWedXJXLrEaKCTrC4nMPPumDSb.jpg",
+  "runtime": 178,
+  "seasons": null,
+  "tmdb_id": 1384528,
+  "tmdb_url": "https://www.themoviedb.org/movie/1384528",
   "year": "2026"
  },
  "Obsession||Films (English)": {
@@ -3096,6 +3365,33 @@
   "tmdb_url": "https://www.themoviedb.org/movie/1623160",
   "year": "2026"
  },
+ "Raising The Cannons||TV (English)": {
+  "cast": [
+   "닉 캐넌",
+   "Abby De La Rosa",
+   "Alyssa Scott",
+   "Bre Tiesi",
+   "Lanisha Cole"
+  ],
+  "country": [
+   "US"
+  ],
+  "director": [],
+  "genres": [
+   "Reality"
+  ],
+  "media": "tv",
+  "name": "닉 캐넌의 대가족",
+  "original_name": "Raising the Cannons",
+  "overview": "닉 캐넌이 그 어느 때보다 과감하게 자신의 일상을 드러낸다. 여섯 여성과의 사이에서 태어난 열두 자녀, 승승장구하는 커리어, 끊이지 않는 건강 문제까지, 화제를 불러온 겉모습 뒤에 감춰진 그의 복잡다단한 세계를 가감 없이 담아낸다. 닉은 특유의 유머와 꾸밈없는 솔직함, 그리고 캐넌 가족에 대한 진심 어린 책임감을 바탕으로 개성 넘치는 대가족을 이끌어 가는데, 그 과정에서 가슴 뭉클한 드라마도 펼쳐진다. 화려하고 정신없지만, 의외로 공감 가는 작품. 대본도, 금기도 없는 이 시리즈에서 아버지로서의 삶과 명성, 가족에 관한 이야기가 전개된다.",
+  "popularity": 6.5471,
+  "poster": "https://image.tmdb.org/t/p/w342/7EPDelR2eoSm0ng5ugquwp1YWVw.jpg",
+  "runtime": null,
+  "seasons": 1,
+  "tmdb_id": 342511,
+  "tmdb_url": "https://www.themoviedb.org/tv/342511",
+  "year": "2026"
+ },
  "Ranabaali||Films (Non-English)": {
   "cast": [
    "Vijay Deverakonda",
@@ -3157,6 +3453,39 @@
   "tmdb_id": 4656,
   "tmdb_url": "https://www.themoviedb.org/tv/4656",
   "year": "1993"
+ },
+ "Ray Gunn||Films (English)": {
+  "cast": [
+   "샘 록웰",
+   "스칼렛 요한슨",
+   "톰 웨이츠",
+   "바비 카나베일",
+   "앨런 튜딕",
+   "맷 베리"
+  ],
+  "country": [
+   "US"
+  ],
+  "director": [
+   "브래드 버드"
+  ],
+  "genres": [
+   "애니메이션",
+   "SF",
+   "범죄",
+   "미스터리"
+  ],
+  "media": "movie",
+  "name": "레이 건",
+  "original_name": "Ray Gunn",
+  "overview": "1939년을 배경으로 한 대체 미래의 거대 도시 메트로피아. 기계와 로봇이 탐정업을 주도하는 시대에 보기 드문 인간 사립탐정 레이 건은 외계인 조수 아이라와 함께 인기 스타 비너스 노바가 얽힌 의문의 살인 사건을 파헤친다.",
+  "popularity": 177.1305,
+  "poster": "https://image.tmdb.org/t/p/w342/cYnxwYJjtHp1wPUlQncGElz47PO.jpg",
+  "runtime": 120,
+  "seasons": null,
+  "tmdb_id": 940009,
+  "tmdb_url": "https://www.themoviedb.org/movie/940009",
+  "year": "2026"
  },
  "Real Steel||Films (English)": {
   "cast": [
@@ -4113,6 +4442,69 @@
   "seasons": 1,
   "tmdb_id": 291507,
   "tmdb_url": "https://www.themoviedb.org/tv/291507",
+  "year": "2026"
+ },
+ "The Cage||TV (Non-English)": {
+  "cast": [
+   "Melvin Boomer",
+   "Franck Gastambide",
+   "Edwige Ahonto",
+   "Antoine Simony",
+   "Yanisse Kebbab",
+   "Bosh"
+  ],
+  "country": [
+   "FR"
+  ],
+  "director": [
+   "Franck Gastambide",
+   "Sylvain Caron"
+  ],
+  "genres": [
+   "Action & Adventure",
+   "드라마"
+  ],
+  "media": "tv",
+  "name": "케이지",
+  "original_name": "La Cage",
+  "overview": "프로를 꿈꾸며 실력을 인정받기 위해 발버둥 치는 젊은 파이터. 그러던 어느 날, 뜻밖의 시합을 계기로 큰 기회가 찾아온다. 케이지 안에서 마주할 거친 라이벌과 함께.",
+  "popularity": 33.7862,
+  "poster": "https://image.tmdb.org/t/p/w342/fLO3zl1ZWPR4KHzARf1ffSlInqn.jpg",
+  "runtime": null,
+  "seasons": 2,
+  "tmdb_id": 230003,
+  "tmdb_url": "https://www.themoviedb.org/tv/230003",
+  "year": "2024"
+ },
+ "The Champs||Films (Non-English)": {
+  "cast": [
+   "Alessandro Gassmann",
+   "Anna Ferzetti",
+   "Giuseppe Gandini",
+   "Francesco Brandi",
+   "Flaminia Pricolo",
+   "Giordano Capparucci"
+  ],
+  "country": [
+   "IT"
+  ],
+  "director": [
+   "Jacopo Bonvicini"
+  ],
+  "genres": [
+   "코미디",
+   "드라마"
+  ],
+  "media": "movie",
+  "name": "더 챔프",
+  "original_name": "Campioni",
+  "overview": "공개적으로 물의를 일으킨 뒤 사회봉사 명령을 받은 농구 코치. 그에게 지적장애인 선수들로 구성된 농구팀을 지도해 대회 출전을 준비시키라는 임무가 주어진다.",
+  "popularity": 20.5216,
+  "poster": "https://image.tmdb.org/t/p/w342/yeejjq0swfwzg87k5cdh44TRdSk.jpg",
+  "runtime": 0,
+  "seasons": null,
+  "tmdb_id": 1620662,
+  "tmdb_url": "https://www.themoviedb.org/movie/1620662",
   "year": "2026"
  },
  "The Child||Films (Non-English)": {
@@ -5239,6 +5631,37 @@
   "seasons": null,
   "tmdb_id": 1492640,
   "tmdb_url": "https://www.themoviedb.org/movie/1492640",
+  "year": "2026"
+ },
+ "Udta Teer||Films (Non-English)": {
+  "cast": [
+   "Ayushmann Khurrana",
+   "Sara Ali Khan",
+   "Rahul Bose",
+   "Supriya Pilgaonkar",
+   "Brijendra Kala",
+   "Ram Kapoor"
+  ],
+  "country": [
+   "IN"
+  ],
+  "director": [
+   "Aakash Kaushik"
+  ],
+  "genres": [
+   "코미디",
+   "액션"
+  ],
+  "media": "movie",
+  "name": "उड़ता तीर",
+  "original_name": "उड़ता तीर",
+  "overview": "An amnesiac Pakistani spy wakes up believing he is a patriotic Indian counter-terrorism officer.",
+  "popularity": 13.8204,
+  "poster": "https://image.tmdb.org/t/p/w342/tvICKypVlW7Iio4KVs7NousbSKi.jpg",
+  "runtime": 137,
+  "seasons": null,
+  "tmdb_id": 1375156,
+  "tmdb_url": "https://www.themoviedb.org/movie/1375156",
   "year": "2026"
  },
  "Unhappily Ever After||Films (Non-English)": {

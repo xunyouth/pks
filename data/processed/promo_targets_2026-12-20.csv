@@ -1,0 +1,7 @@
+﻿week,priority,category,weekly_rank,show_title,season_title,prob,band,n_countries,weekly_views,distance_to_0_5,model_version
+2026-12-20,1,Films (English),6,Another Disaster Holiday,,0.5297565610376341,경계,28,4800000.0,0.029756561037634133,rf_v3_calibrated
+2026-12-20,2,TV (English),7,The Body,The Body: Season 1,0.550919344754555,경계,24,2200000.0,0.05091934475455495,rf_v3_calibrated
+2026-12-20,3,Films (English),5,Ray Gunn,,0.5558754465721361,경계,11,4900000.0,0.055875446572136056,rf_v3_calibrated
+2026-12-20,4,Films (Non-English),9,Udta Teer,,0.557163564868568,경계,9,2000000.0,0.057163564868567995,rf_v3_calibrated
+2026-12-20,5,Films (Non-English),8,Crappy Birthday To You,,0.5750892158157611,경계,4,2100000.0,0.07508921581576111,rf_v3_calibrated
+2026-12-20,6,TV (English),8,The Hunting Wives,The Hunting Wives: Season 1,0.3541450661638522,경계,26,2100000.0,0.14585493383614778,rf_v3_calibrated
