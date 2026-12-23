@@ -28,7 +28,7 @@
 Supabase (public)
   ├── netflix_weekly_scores   주 × 작품 채점 결과
   ├── netflix_scoring_runs    주차별 요약 1행
-  └── promo_log               실제 프로모션 A/B 집행 로그
+  └── promo_log               프로모션 A/B 배정·집행 로그(현재 모의)
 ```
 
 ## 2. 공통 키 규칙
@@ -63,7 +63,7 @@ Supabase (public)
 |---|---|---|---|
 | `netflix_weekly_scores` | `(week, category, show_title, season_title)` | 주 × 카테고리 × 작품 | CSV 채점 결과와 같은 열 + `model_version`, `scored_at`. anon은 select만 가능(RLS) |
 | `netflix_scoring_runs` | `week` | 주 | `row_count`, `n_risk`, `n_edge`, `n_stable`, `model_version`. 주차당 1행으로 덮어씀 |
-| `promo_log` | `assignment_id` | 주 × 카테고리 × 작품 × 국가 | 실제 프로모션 A/B 집행 로그. 처치는 `home_slot+local_push` 1행. 쓰기는 service 키만 사용(`supabase_promo_log.sql`) |
+| `promo_log` | `assignment_id` | 주 × 카테고리 × 작품 × 국가 | 프로모션 A/B 로그. 실제 집행 기록은 없고 모의 로그까지 확인했다. 처치는 `home_slot+local_push` 1행. 쓰기는 service 키만 사용(`supabase_promo_log.sql`) |
 
 ## 4. 컬럼 구성 요약
 

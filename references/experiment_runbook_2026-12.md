@@ -1,7 +1,7 @@
-# 실제 프로모션 12주 A/B 런북
+# 12주 A/B 설계·모의 검증 런북
 
 - 작성일: 2026-12-21
-- 상태: 승인 완료(본인, 2026-12-21). 2026-12-20 원본 도착(2026-12-23 09:00), 같은 날 첫 배정 102행 생성.
+- 상태: 설계 승인 완료(모의, 본인, 2026-12-21). 집행 채널이 없어 실제 집행과 비용·준수 기록은 하지 않는다. 2026-12-20 원본 도착(2026-12-23 09:00) 후 같은 날 첫 배정 102행을 만들고 경로만 확인했다.
 - 승인 메모: `experiment_approval_2026-12.md`
 - 설계·분석 기준: `experiment_protocol.md`, `futility_agreement.md`
 
@@ -10,11 +10,11 @@
 1. Supabase SQL Editor에서 `references/supabase_promo_log.sql`을 실행한다.
 2. `.streamlit/secrets.toml`의 `SUPABASE_SERVICE_KEY`가 로컬에만 있는지 확인한다. 배포 서버·대시보드에는 두지 않는다.
 3. Gate 0 승인(설계 + 1차 4주 예산)은 본인으로 완료했다.
-4. 배정 주 `W0`를 정한다. 기본안은 `2026-12-20`이고, 첫 집행 주는 `2026-12-27`이다.
+4. 배정 주 `W0`를 정한다. 기본안은 `2026-12-20`이고, 첫 집행 주 계획은 `2026-12-27`이다(현재 실행 없음).
 
 ## 1. 매주 화요일 (원본 공개 후)
 
-`W`는 배정 주(일요일 날짜)다.
+`W`는 배정 주(일요일 날짜)다. 집행 채널이 생겼을 때 쓰는 절차이며, 지금은 같은 명령으로 배정·로그만 모의로 확인한다.
 
 ```powershell
 python -m src.fetch_raw
@@ -51,7 +51,7 @@ python -m src.pilot_outcome --week W
 4주차 마지막 배정 주를 `W3`라 하면 첫 판정은 `W3`의 결과가 나온 뒤다.
 
 ```powershell
-python -m src.pilot_futility --start W0 --end W3 --label "실제 A/B 4주" --out reports/pilot/experiment_futility_4week.md
+python -m src.pilot_futility --start W0 --end W3 --label "A/B 4주(모의)" --out reports/pilot/experiment_futility_4week.md
 ```
 
 8주는 `--end W7`, 12주는 `--end W11`로 같은 방식으로 누적 분석한다. 판정은 `futility_agreement.md`의 규칙을 그대로 쓴다.
@@ -76,7 +76,7 @@ python -m src.pilot_futility --start W0 --end W3 --label "실제 A/B 4주" --out
 |---|---|
 | Gate 0 승인 | 2026-12-21 |
 | 배정 주 W0 | 2026-12-20 |
-| 첫 집행 주 | 2026-12-27 |
+| 첫 집행 주(계획) | 2026-12-27 |
 | 4주 결과 | 2027-01-17 |
 | Gate 1 | 2027-01-19 |
 | 8주 결과 | 2027-02-14 |
@@ -86,8 +86,8 @@ python -m src.pilot_futility --start W0 --end W3 --label "실제 A/B 4주" --out
 
 12/22에 2026-12-20 원본이 늦으면 W0를 2026-12-27로 미루고 이후 일정도 7일씩 순연한다.
 
-## 6. 지금 막힌 것
+## 6. 지금 상태
 
 - Supabase `promo_log` 테이블은 2026-12-21에 생성했고, 읽기·쓰기·삭제까지 확인했다.
 - 승인·예산·집행 담당은 본인으로 확정했다.
-- 2026-12-20 원본은 2026-12-23 09:00에 들어왔다. 같은 날 `src.assign`으로 첫 배정(`promo_assignment_2026-12-20.csv`, 102행)을 만들었고, 게시판·로그 기록은 12/27 첫 집행 전에 채운다.
+- 2026-12-20 원본은 2026-12-23 09:00에 들어왔다. 같은 날 `src.assign`으로 첫 배정(`promo_assignment_2026-12-20.csv`, 102행)을 만들었다. 실제 집행은 하지 않으므로 `promo_log` 기록도 모의 로그로 멈춘다.
