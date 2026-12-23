@@ -17,7 +17,7 @@ from src.modeling import band_of
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
 LABELED = PROCESSED / "top10_global_labeled.csv"
-DASHBOARD_WEEK = pd.Timestamp("2026-12-13")
+DASHBOARD_WEEK = pd.Timestamp("2026-12-20")
 
 
 def test_band_boundaries():
