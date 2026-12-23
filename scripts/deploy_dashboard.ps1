@@ -9,6 +9,7 @@
 #
 # 하는 일:
 #   reports\dashboards\dashboard_<주>.html -> deploy\vercel\index.html 복사
+#   나머지 dashboard_<주>.html도 deploy\vercel\에 복사해 주차 선택 링크가 열리게 한다
 #   deploy\vercel에서 `npx vercel deploy . --prod --project netflix-top10-dashboard` 실행
 # 커밋은 하지 않는다. 배포 후 바뀐 deploy 파일은 필요하면 직접 커밋한다.
 param(
@@ -53,6 +54,13 @@ if ($DryRun) {
 }
 
 Copy-Item -LiteralPath $report -Destination $target -Force
+
+$archives = Get-ChildItem -LiteralPath $reportsDir -Filter "dashboard_*.html" |
+    Where-Object { $_.BaseName -match "^dashboard_\d{4}-\d{2}-\d{2}$" }
+foreach ($file in $archives) {
+    Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $deployDir $file.Name) -Force
+}
+Write-Host "주차별 대시보드 $($archives.Count)개 복사"
 
 Push-Location $deployDir
 try {

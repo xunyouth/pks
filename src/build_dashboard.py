@@ -125,6 +125,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .logo{width:26px;height:26px;background:var(--red);border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:15px;box-shadow:0 4px 14px rgba(229,9,20,.28)}
 .top .sep{color:var(--dim)}
 .topright{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#week-nav{width:auto;min-width:0;padding:6px 10px;font-size:12.5px;color:var(--mut)}
 .themebar{display:flex;align-items:center;gap:2px;background:var(--input-bg);border:1px solid var(--ctrl-border);border-radius:999px;padding:2px}
 .themebtn{background:none;border:0;color:var(--mut);padding:5px 11px;border-radius:999px;font-size:12px;cursor:pointer;transition:background .15s,color .15s}
 .themebtn:hover{color:var(--fg)}
@@ -1829,6 +1830,14 @@ def build(week: str, out: Path | None = None) -> Path:
     retention_json = json.dumps(ret, ensure_ascii=False).replace("</", "<\\/")
     pilot_json = json.dumps(pilot, ensure_ascii=False).replace("</", "<\\/")
 
+    nav_weeks = sorted({p.stem.removeprefix("dashboard_")
+                        for p in (REPORTS / "dashboards").glob("dashboard_*.html")} | {week})
+    week_nav = ('<select id="week-nav" aria-label="주차 선택" '
+                "onchange=\"location.href='dashboard_'+this.value+'.html'\">"
+                + "".join(f'<option value="{w}"{" selected" if w == week else ""}>{w}</option>'
+                          for w in nav_weeks)
+                + "</select>")
+
     doc = (
         "<!DOCTYPE html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
@@ -1838,6 +1847,7 @@ def build(week: str, out: Path | None = None) -> Path:
         f"""  <div class="top">
     <div class="brand"><span class="logo">N</span> NETFLIX TOP 10 <span class="sep">·</span> 주간 대시보드</div>
     <div class="topright">
+      {week_nav}
       <div>{week} 주 · 모델 {model_label} · {total}작품</div>
       <div class="themebar" role="group" aria-label="화면 테마">
         <button class="themebtn" data-theme-opt="system">시스템</button>
