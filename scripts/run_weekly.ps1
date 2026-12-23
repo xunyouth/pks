@@ -81,8 +81,14 @@ try {
         if (-not (Test-Path -LiteralPath $deployScript)) {
             throw "배포 스크립트가 없다: $deployScript"
         }
+        # npx가 진행 상황을 stderr로 내보내는데, $ErrorActionPreference="Stop"과 만나면
+        # NativeCommandError로 승격돼 배포가 중단된다. 배포 단계에서만 Continue로 낮춘다.
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
         & powershell.exe -ExecutionPolicy Bypass -File $deployScript 2>&1 | Tee-Object -FilePath $log -Append
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $deployExit = $LASTEXITCODE
+        $ErrorActionPreference = $prevEap
+        if ($deployExit -ne 0) { exit $deployExit }
     }
 
     # 5) 주간 산출물만 자동 커밋한다. push는 하지 않는다.
