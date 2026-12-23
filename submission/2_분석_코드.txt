@@ -2056,6 +2056,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .logo{width:26px;height:26px;background:var(--red);border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:15px;box-shadow:0 4px 14px rgba(229,9,20,.28)}
 .top .sep{color:var(--dim)}
 .topright{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#week-nav{width:auto;min-width:0;padding:6px 10px;font-size:12.5px;color:var(--mut)}
 .themebar{display:flex;align-items:center;gap:2px;background:var(--input-bg);border:1px solid var(--ctrl-border);border-radius:999px;padding:2px}
 .themebtn{background:none;border:0;color:var(--mut);padding:5px 11px;border-radius:999px;font-size:12px;cursor:pointer;transition:background .15s,color .15s}
 .themebtn:hover{color:var(--fg)}
@@ -2168,10 +2169,35 @@ input,select{background:var(--input-bg);border:1px solid var(--ctrl-border);colo
 option{background:var(--panel);color:var(--fg)}
 #cand-sort{min-width:270px;padding-right:28px}
 input{width:170px}
-#sec-cand th:nth-child(2){min-width:230px}
-#sec-all th:nth-child(2){min-width:240px}
-#sec-cand td.title .muted{font-size:11.5px;white-space:nowrap}
-#sec-cand .factor{font-size:11px;padding:2px 7px}
+#sec-cand table{table-layout:fixed}
+#sec-cand th:nth-child(1){width:5%}
+#sec-cand th:nth-child(2){width:25%}
+#sec-cand th:nth-child(3){width:10%}
+#sec-cand th:nth-child(4){width:11%}
+#sec-cand th:nth-child(5){width:20.5%}
+#sec-cand th:nth-child(6){width:20.5%}
+#sec-cand th:nth-child(7){width:8%}
+#sec-all table{table-layout:fixed}
+#sec-all th:nth-child(1){width:6%}
+#sec-all th:nth-child(2){width:28%}
+#sec-all th:nth-child(3){width:10%}
+#sec-all th:nth-child(4){width:7%}
+#sec-all th:nth-child(5){width:8%}
+#sec-all th:nth-child(6){width:13%}
+#sec-all th:nth-child(7){width:14%}
+#sec-all th:nth-child(8){width:14%}
+#sec-all td:nth-child(3){white-space:nowrap}
+#sec-week table{table-layout:fixed}
+#sec-week th:nth-child(1){width:8%}
+#sec-week th:nth-child(2){width:32%}
+#sec-week th:nth-child(3){width:12%}
+#sec-week th:nth-child(4){width:7%}
+#sec-week th:nth-child(5){width:9%}
+#sec-week th:nth-child(6){width:14%}
+#sec-week th:nth-child(7){width:18%}
+#sec-week td:nth-child(3){white-space:nowrap}
+#sec-cand .titlebody .muted{font-size:11.5px;white-space:nowrap}
+#sec-cand .factor{font-size:11px;padding:2px 7px;white-space:normal}
 input::placeholder{color:var(--dim)}
 input:focus,select:focus{border-color:var(--focus-border)}
 .tblwrap{overflow-x:auto;margin-top:2px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);scrollbar-width:thin;scrollbar-color:var(--ctrl-border) transparent}
@@ -2323,6 +2349,7 @@ td.muted{color:var(--mut);font-size:12.5px}
  .wrap{padding:16px 16px 64px}
  .top{flex-direction:column;align-items:flex-start;gap:10px;font-size:11.5px;padding-bottom:12px}
  .topright{width:100%;justify-content:space-between;gap:8px}
+ .topright .meta{display:none}
  .themebar{flex:none}
  .hero{flex-direction:column;align-items:flex-start;gap:16px;margin-top:22px;width:100%;max-width:100%}
  .hero > div{width:100%;max-width:100%;min-width:0}
@@ -2344,7 +2371,8 @@ td.muted{color:var(--mut);font-size:12.5px}
  .effect-card.wide{grid-column:auto}
  .effect-card{padding:16px 17px}
  .effect-stats{grid-template-columns:1fr}
- .layout{grid-template-columns:1fr;gap:14px;margin-top:16px}
+ .layout{grid-template-columns:1fr;gap:14px;margin-top:16px;min-width:0}
+ .layout > *{min-width:0}
  .sidenav{position:static;flex-direction:row;gap:2px;padding:0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;overflow-x:auto;max-width:100%}
  .viewbtn{width:auto;padding:9px 12px;border-radius:8px 8px 0 0;border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;gap:6px}
  .viewbtn:hover{background:none}
@@ -3760,6 +3788,15 @@ def build(week: str, out: Path | None = None) -> Path:
     retention_json = json.dumps(ret, ensure_ascii=False).replace("</", "<\\/")
     pilot_json = json.dumps(pilot, ensure_ascii=False).replace("</", "<\\/")
 
+    nav_weeks = sorted({p.stem.removeprefix("stay_scores_")
+                        for p in PROCESSED.glob("stay_scores_*.csv")
+                        if re.fullmatch(r"stay_scores_\d{4}-\d{2}-\d{2}\.csv", p.name)} | {week})
+    week_nav = ('<select id="week-nav" aria-label="주차 선택" '
+                "onchange=\"location.href='dashboard_'+this.value+'.html'\">"
+                + "".join(f'<option value="{w}"{" selected" if w == week else ""}>{w}</option>'
+                          for w in nav_weeks)
+                + "</select>")
+
     doc = (
         "<!DOCTYPE html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
@@ -3769,7 +3806,8 @@ def build(week: str, out: Path | None = None) -> Path:
         f"""  <div class="top">
     <div class="brand"><span class="logo">N</span> NETFLIX TOP 10 <span class="sep">·</span> 주간 대시보드</div>
     <div class="topright">
-      <div>{week} 주 · 모델 {model_label} · {total}작품</div>
+      {week_nav}
+      <div class="meta">{week} 주 · 모델 {model_label} · {total}작품</div>
       <div class="themebar" role="group" aria-label="화면 테마">
         <button class="themebtn" data-theme-opt="system">시스템</button>
         <button class="themebtn" data-theme-opt="light">라이트</button>
@@ -8070,6 +8108,7 @@ finally {
 #
 # 하는 일:
 #   reports\dashboards\dashboard_<주>.html -> deploy\vercel\index.html 복사
+#   나머지 dashboard_<주>.html도 deploy\vercel\에 복사해 주차 선택 링크가 열리게 한다
 #   deploy\vercel에서 `npx vercel deploy . --prod --project netflix-top10-dashboard` 실행
 # 커밋은 하지 않는다. 배포 후 바뀐 deploy 파일은 필요하면 직접 커밋한다.
 param(
@@ -8114,6 +8153,13 @@ if ($DryRun) {
 }
 
 Copy-Item -LiteralPath $report -Destination $target -Force
+
+$archives = Get-ChildItem -LiteralPath $reportsDir -Filter "dashboard_*.html" |
+    Where-Object { $_.BaseName -match "^dashboard_\d{4}-\d{2}-\d{2}$" }
+foreach ($file in $archives) {
+    Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $deployDir $file.Name) -Force
+}
+Write-Host "주차별 대시보드 $($archives.Count)개 복사"
 
 Push-Location $deployDir
 try {

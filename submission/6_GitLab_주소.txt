@@ -2,7 +2,7 @@
 https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks
 
 브랜치: main
-기준 커밋 (2026-12-23): e8286f5 [submission] GitLab 기준 커밋 갱신 — 제출물 7종 포함 (2026-12-23)
-※ 이 파일의 커밋 번호 정정은 그 다음 커밋 하나로 반영되며, 제출물 내용은 e8286f5와 같습니다.
+기준 커밋 (2026-12-23): 36ff616 [dashboard] 과거 9주 예상 순위·8주 SHAP 채우기, 표 레이아웃 정리 (2026-12-23)
+※ 커밋 번호는 제출 커밋 직전 main HEAD이고, 제출물은 같은 트리에서 생성했습니다.
 
 클론: git clone https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks.git
