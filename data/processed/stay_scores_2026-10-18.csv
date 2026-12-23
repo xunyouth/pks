@@ -1,41 +1,41 @@
-﻿week,category,weekly_rank,show_title,season_title,n_countries,weekly_views,prob,band,model_version
-2026-10-18,Films (English),1,Animals,,93,30800000.0,0.957776630283714,안정,rf_v3_calibrated
-2026-10-18,Films (English),2,Doing Life,,68,7300000.0,0.9178865162983744,안정,rf_v3_calibrated
-2026-10-18,Films (English),3,Ice Age 5: Collision Course,,61,6300000.0,0.8264892896030444,안정,rf_v3_calibrated
-2026-10-18,Films (English),4,Ice Age: Dawn of the Dinosaurs,,47,4900000.0,0.559946798742691,경계,rf_v3_calibrated
-2026-10-18,Films (English),5,Ice Age,,43,4800000.0,0.22380282969611384,위험,rf_v3_calibrated
-2026-10-18,Films (English),6,Corpse Bride,,21,4600000.0,0.2924822174219254,위험,rf_v3_calibrated
-2026-10-18,Films (English),7,Anyone But You,,22,4400000.0,0.22041002711698676,위험,rf_v3_calibrated
-2026-10-18,Films (English),8,Ice Age 4: Continental Drift,,39,4300000.0,0.09162683248272124,위험,rf_v3_calibrated
-2026-10-18,Films (English),9,UNABOMBER,,43,4200000.0,0.31348637520163625,경계,rf_v3_calibrated
-2026-10-18,Films (English),10,Ice Age 2: The Meltdown,,18,3600000.0,0.07312957619644463,위험,rf_v3_calibrated
-2026-10-18,Films (Non-English),1,Therapy Done Right,,8,3000000.0,0.8970828569826236,안정,rf_v3_calibrated
-2026-10-18,Films (Non-English),2,The Storm,,23,2600000.0,0.9352437774281843,안정,rf_v3_calibrated
-2026-10-18,Films (Non-English),3,Mandaadi,,14,2200000.0,0.34547191185720694,경계,rf_v3_calibrated
-2026-10-18,Films (Non-English),4,Reporting Live,,12,1900000.0,0.27531846048711067,위험,rf_v3_calibrated
-2026-10-18,Films (Non-English),5,Acid,,13,1800000.0,0.16180067817216034,위험,rf_v3_calibrated
-2026-10-18,Films (Non-English),6,Facing El Chapo,,1,1300000.0,0.6472417058624818,경계,rf_v3_calibrated
-2026-10-18,Films (Non-English),7,Demon Slayer: Kimetsu no Yaiba Infinity Castle I,,0,1200000.0,0.2553526531084346,위험,rf_v3_calibrated
-2026-10-18,Films (Non-English),8,Enna Vilai : The Price of Dignity,,11,1200000.0,0.497241029540801,경계,rf_v3_calibrated
-2026-10-18,Films (Non-English),9,Pradhama Drishtiya Kuttakkar,,11,1100000.0,0.05584658349087425,위험,rf_v3_calibrated
-2026-10-18,Films (Non-English),10,"Crazy Rich, Incredibly Broke",,8,1000000.0,0.07080402848461415,위험,rf_v3_calibrated
-2026-10-18,TV (English),1,Below,Below: Limited Series,92,21200000.0,0.9576541903621777,안정,rf_v3_calibrated
-2026-10-18,TV (English),2,East of Eden,East of Eden: Limited Series,74,6200000.0,0.9475942050260474,안정,rf_v3_calibrated
-2026-10-18,TV (English),3,Instadocs: AI Gone Wild,,62,5100000.0,0.7740137172205149,안정,rf_v3_calibrated
-2026-10-18,TV (English),4,TYSON,TYSON: Limited Series,54,5100000.0,0.9249516909795992,안정,rf_v3_calibrated
-2026-10-18,TV (English),5,The Diplomat,The Diplomat: Season 4,58,4800000.0,0.910862713650872,안정,rf_v3_calibrated
-2026-10-18,TV (English),6,Love Is Blind,Love Is Blind: S11: Boston,11,3600000.0,0.8415166128216897,안정,rf_v3_calibrated
-2026-10-18,TV (English),7,Spike,Spike: Season 1,23,2800000.0,0.5438751992498835,경계,rf_v3_calibrated
-2026-10-18,TV (English),8,Is It Cake? Halloween,Is It Cake? Halloween: Season 2,7,2700000.0,0.16718496093988566,위험,rf_v3_calibrated
-2026-10-18,TV (English),9,Haunted Hotel,Haunted Hotel: Season 2,13,2700000.0,0.07795313429085982,위험,rf_v3_calibrated
-2026-10-18,TV (English),10,Raw,"Raw: October 12, 2026",9,2500000.0,0.05492605172389117,위험,rf_v3_calibrated
-2026-10-18,TV (Non-English),1,Doctor X: Mafia in White,Doctor X: Mafia in White: Limited Series,48,7100000.0,0.9522284981252407,안정,rf_v3_calibrated
-2026-10-18,TV (Non-English),2,Take Charge of My Heart,Take Charge of My Heart: Limited Series,64,6400000.0,0.9405229438501195,안정,rf_v3_calibrated
-2026-10-18,TV (Non-English),3,The Trap,The Trap: Limited Series,80,5400000.0,0.9430829745797167,안정,rf_v3_calibrated
-2026-10-18,TV (Non-English),4,100 Days of Deception,100 Days of Deception: Limited Series,22,2800000.0,0.8214911106369787,안정,rf_v3_calibrated
-2026-10-18,TV (Non-English),5,Not a Stranger,Not a Stranger: Season 1,27,2100000.0,0.8370833595861434,안정,rf_v3_calibrated
-2026-10-18,TV (Non-English),6,Inside The Circle,Inside The Circle: Season 1,23,2000000.0,0.32438653193499556,경계,rf_v3_calibrated
-2026-10-18,TV (Non-English),7,Where the Mask Ends,Where the Mask Ends: Season 1,7,1600000.0,0.8982922395309635,안정,rf_v3_calibrated
-2026-10-18,TV (Non-English),8,STEEL BALL RUN JoJo’s Bizarre Adventure,STEEL BALL RUN JoJo’s Bizarre Adventure: 2nd-3rd STAGE,0,1200000.0,0.1281186767202364,위험,rf_v3_calibrated
-2026-10-18,TV (Non-English),9,The Apothecary Diaries,The Apothecary Diaries: Season 3,8,1200000.0,0.0842699901717446,위험,rf_v3_calibrated
-2026-10-18,TV (Non-English),10,The Ramparts of Ice,The Ramparts of Ice: Season 2,0,1200000.0,0.11047943937620358,위험,rf_v3_calibrated
+﻿week,category,weekly_rank,show_title,season_title,n_countries,weekly_views,prob,band,model_version,pred_rank
+2026-10-18,Films (English),1,Animals,,93,30800000.0,0.957776630283714,안정,rf_v3_calibrated,2.5804711868152066
+2026-10-18,Films (English),2,Doing Life,,68,7300000.0,0.9178865162983744,안정,rf_v3_calibrated,5.227038456610939
+2026-10-18,Films (English),3,Ice Age 5: Collision Course,,61,6300000.0,0.8264892896030444,안정,rf_v3_calibrated,6.1070477418831315
+2026-10-18,Films (English),4,Ice Age: Dawn of the Dinosaurs,,47,4900000.0,0.559946798742691,경계,rf_v3_calibrated,7.516647377800648
+2026-10-18,Films (English),5,Ice Age,,43,4800000.0,0.22380282969611384,위험,rf_v3_calibrated,9.093742241270894
+2026-10-18,Films (English),6,Corpse Bride,,21,4600000.0,0.2924822174219254,위험,rf_v3_calibrated,6.61211744337544
+2026-10-18,Films (English),7,Anyone But You,,22,4400000.0,0.22041002711698676,위험,rf_v3_calibrated,7.944720303796688
+2026-10-18,Films (English),8,Ice Age 4: Continental Drift,,39,4300000.0,0.09162683248272124,위험,rf_v3_calibrated,8.52609327222034
+2026-10-18,Films (English),9,UNABOMBER,,43,4200000.0,0.31348637520163625,경계,rf_v3_calibrated,8.52364988275812
+2026-10-18,Films (English),10,Ice Age 2: The Meltdown,,18,3600000.0,0.07312957619644463,위험,rf_v3_calibrated,8.842061142098933
+2026-10-18,Films (Non-English),1,Therapy Done Right,,8,3000000.0,0.8970828569826236,안정,rf_v3_calibrated,1.534285620048879
+2026-10-18,Films (Non-English),2,The Storm,,23,2600000.0,0.9352437774281843,안정,rf_v3_calibrated,3.792687231120664
+2026-10-18,Films (Non-English),3,Mandaadi,,14,2200000.0,0.34547191185720694,경계,rf_v3_calibrated,7.668818356178301
+2026-10-18,Films (Non-English),4,Reporting Live,,12,1900000.0,0.27531846048711067,위험,rf_v3_calibrated,8.128262553977944
+2026-10-18,Films (Non-English),5,Acid,,13,1800000.0,0.16180067817216034,위험,rf_v3_calibrated,9.71885809875744
+2026-10-18,Films (Non-English),6,Facing El Chapo,,1,1300000.0,0.6472417058624818,경계,rf_v3_calibrated,8.77995461190817
+2026-10-18,Films (Non-English),7,Demon Slayer: Kimetsu no Yaiba Infinity Castle I,,0,1200000.0,0.2553526531084346,위험,rf_v3_calibrated,9.500273096859988
+2026-10-18,Films (Non-English),8,Enna Vilai : The Price of Dignity,,11,1200000.0,0.497241029540801,경계,rf_v3_calibrated,6.256086132257991
+2026-10-18,Films (Non-English),9,Pradhama Drishtiya Kuttakkar,,11,1100000.0,0.05584658349087425,위험,rf_v3_calibrated,9.622073602089035
+2026-10-18,Films (Non-English),10,"Crazy Rich, Incredibly Broke",,8,1000000.0,0.07080402848461415,위험,rf_v3_calibrated,10.0
+2026-10-18,TV (English),1,Below,Below: Limited Series,92,21200000.0,0.9576541903621777,안정,rf_v3_calibrated,2.0766129234870614
+2026-10-18,TV (English),2,East of Eden,East of Eden: Limited Series,74,6200000.0,0.9475942050260474,안정,rf_v3_calibrated,4.503125018980724
+2026-10-18,TV (English),3,Instadocs: AI Gone Wild,,62,5100000.0,0.7740137172205149,안정,rf_v3_calibrated,4.689444262491626
+2026-10-18,TV (English),4,TYSON,TYSON: Limited Series,54,5100000.0,0.9249516909795992,안정,rf_v3_calibrated,3.9083435577137027
+2026-10-18,TV (English),5,The Diplomat,The Diplomat: Season 4,58,4800000.0,0.910862713650872,안정,rf_v3_calibrated,3.1728076907068736
+2026-10-18,TV (English),6,Love Is Blind,Love Is Blind: S11: Boston,11,3600000.0,0.8415166128216897,안정,rf_v3_calibrated,5.129310936521009
+2026-10-18,TV (English),7,Spike,Spike: Season 1,23,2800000.0,0.5438751992498835,경계,rf_v3_calibrated,6.6447395844636326
+2026-10-18,TV (English),8,Is It Cake? Halloween,Is It Cake? Halloween: Season 2,7,2700000.0,0.16718496093988566,위험,rf_v3_calibrated,6.548730963717508
+2026-10-18,TV (English),9,Haunted Hotel,Haunted Hotel: Season 2,13,2700000.0,0.07795313429085982,위험,rf_v3_calibrated,7.325124733412771
+2026-10-18,TV (English),10,Raw,"Raw: October 12, 2026",9,2500000.0,0.05492605172389117,위험,rf_v3_calibrated,6.850585990372004
+2026-10-18,TV (Non-English),1,Doctor X: Mafia in White,Doctor X: Mafia in White: Limited Series,48,7100000.0,0.9522284981252407,안정,rf_v3_calibrated,2.6035130409583247
+2026-10-18,TV (Non-English),2,Take Charge of My Heart,Take Charge of My Heart: Limited Series,64,6400000.0,0.9405229438501195,안정,rf_v3_calibrated,2.9004754054039537
+2026-10-18,TV (Non-English),3,The Trap,The Trap: Limited Series,80,5400000.0,0.9430829745797167,안정,rf_v3_calibrated,2.3902651085346265
+2026-10-18,TV (Non-English),4,100 Days of Deception,100 Days of Deception: Limited Series,22,2800000.0,0.8214911106369787,안정,rf_v3_calibrated,6.887111596525552
+2026-10-18,TV (Non-English),5,Not a Stranger,Not a Stranger: Season 1,27,2100000.0,0.8370833595861434,안정,rf_v3_calibrated,8.01030575176902
+2026-10-18,TV (Non-English),6,Inside The Circle,Inside The Circle: Season 1,23,2000000.0,0.32438653193499556,경계,rf_v3_calibrated,7.329682349669149
+2026-10-18,TV (Non-English),7,Where the Mask Ends,Where the Mask Ends: Season 1,7,1600000.0,0.8982922395309635,안정,rf_v3_calibrated,6.364342434565678
+2026-10-18,TV (Non-English),8,STEEL BALL RUN JoJo’s Bizarre Adventure,STEEL BALL RUN JoJo’s Bizarre Adventure: 2nd-3rd STAGE,0,1200000.0,0.1281186767202364,위험,rf_v3_calibrated,8.700175872547351
+2026-10-18,TV (Non-English),9,The Apothecary Diaries,The Apothecary Diaries: Season 3,8,1200000.0,0.0842699901717446,위험,rf_v3_calibrated,9.52841969384834
+2026-10-18,TV (Non-English),10,The Ramparts of Ice,The Ramparts of Ice: Season 2,0,1200000.0,0.11047943937620358,위험,rf_v3_calibrated,8.99991610236582

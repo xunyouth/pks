@@ -1,41 +1,41 @@
-﻿week,category,weekly_rank,show_title,season_title,n_countries,weekly_views,prob,band,model_version
-2026-11-29,Films (English),1,Steps,,93,20500000.0,0.9550334276861934,안정,rf_v3_calibrated
-2026-11-29,Films (English),2,Guarding Stars,,92,17700000.0,0.9574447193772778,안정,rf_v3_calibrated
-2026-11-29,Films (English),3,The Mosquito Bowl,,80,13700000.0,0.9104549505587708,안정,rf_v3_calibrated
-2026-11-29,Films (English),4,Spider-Man: Brand New Day,,38,9500000.0,0.8708243743674571,안정,rf_v3_calibrated
-2026-11-29,Films (English),5,Dr. Seuss' The Grinch,,61,7000000.0,0.7283898909066079,안정,rf_v3_calibrated
-2026-11-29,Films (English),6,All for Christmas,,2,4600000.0,0.18653845049885995,위험,rf_v3_calibrated
-2026-11-29,Films (English),7,Rob Lowe: The Outsider,,13,4200000.0,0.4777882328959204,경계,rf_v3_calibrated
-2026-11-29,Films (English),8,Heartland,,26,4100000.0,0.13910637818466284,위험,rf_v3_calibrated
-2026-11-29,Films (English),9,Despicable Me 4,,21,2700000.0,0.14146308439367972,위험,rf_v3_calibrated
-2026-11-29,Films (English),10,Insidious: Out of the Further,,1,2700000.0,0.13407486189754397,위험,rf_v3_calibrated
-2026-11-29,Films (Non-English),1,"The Hunchback, Soul of Paris",,70,9600000.0,0.9467252513240138,안정,rf_v3_calibrated
-2026-11-29,Films (Non-English),2,Drishyam: The Conclusion,,16,4900000.0,0.9546052064155023,안정,rf_v3_calibrated
-2026-11-29,Films (Non-English),3,Never Surrender,,22,3500000.0,0.7436069881825964,안정,rf_v3_calibrated
-2026-11-29,Films (Non-English),4,Pacífico,,17,3400000.0,0.8851835695216528,안정,rf_v3_calibrated
-2026-11-29,Films (Non-English),5,The Christmas Switch,,27,3300000.0,0.45393748901047665,경계,rf_v3_calibrated
-2026-11-29,Films (Non-English),6,Chiara Ferragni: Front Facing,,11,3200000.0,0.9065356637895349,안정,rf_v3_calibrated
-2026-11-29,Films (Non-English),7,Ādarsha Kutumbam House No: 47-AK47,,11,2500000.0,0.8340777274540585,안정,rf_v3_calibrated
-2026-11-29,Films (Non-English),8,The Child,,6,2400000.0,0.725195822422498,안정,rf_v3_calibrated
-2026-11-29,Films (Non-English),9,418,,14,2200000.0,0.08826303417666606,위험,rf_v3_calibrated
-2026-11-29,Films (Non-English),10,Collision Course,,2,1300000.0,0.12458367912380282,위험,rf_v3_calibrated
-2026-11-29,TV (English),1,The Trials of Karen Read,The Trials of Karen Read: Season 1,79,13000000.0,0.9567553255928287,안정,rf_v3_calibrated
-2026-11-29,TV (English),2,The Body,The Body: Season 1,89,5700000.0,0.9571686922424013,안정,rf_v3_calibrated
-2026-11-29,TV (English),3,From,From: Season 1,51,4400000.0,0.8819409245283818,안정,rf_v3_calibrated
-2026-11-29,TV (English),4,The Hunting Wives,The Hunting Wives: Season 2,20,4200000.0,0.9343741198847434,안정,rf_v3_calibrated
-2026-11-29,TV (English),5,Nate Bargatze: Good For Nathan,,2,3900000.0,0.30419002056704403,경계,rf_v3_calibrated
-2026-11-29,TV (English),6,Salish's 12 Games of Christmas,Salish's 12 Games of Christmas: Season 1,62,3600000.0,0.7772498362245482,안정,rf_v3_calibrated
-2026-11-29,TV (English),7,Danny Go!,Danny Go!: Season 3,9,2800000.0,0.3887795659451422,경계,rf_v3_calibrated
-2026-11-29,TV (English),8,Mark Rober's CrunchLabs,Mark Rober's CrunchLabs: Season 6,20,2400000.0,0.35948064072995406,경계,rf_v3_calibrated
-2026-11-29,TV (English),9,Black Doves,Black Doves: Season 2,34,2400000.0,0.19131398022160004,위험,rf_v3_calibrated
-2026-11-29,TV (English),10,Raw,"Raw: November 23, 2026",13,2200000.0,0.06727901942451942,위험,rf_v3_calibrated
-2026-11-29,TV (Non-English),1,The Blue Road,The Blue Road: Limited Series,29,3600000.0,0.9208773451444192,안정,rf_v3_calibrated
-2026-11-29,TV (Non-English),2,The Law of Beasts,The Law of Beasts: Season 1,35,2500000.0,0.7017249403727183,안정,rf_v3_calibrated
-2026-11-29,TV (Non-English),3,The Empress,The Empress: Season 3,34,2200000.0,0.703879829700174,안정,rf_v3_calibrated
-2026-11-29,TV (Non-English),4,Always on Call,Always on Call: Season 1,24,1900000.0,0.9358685833930667,안정,rf_v3_calibrated
-2026-11-29,TV (Non-English),5,Toos: The Van der Valk Kidnapping,Toos: The Van der Valk Kidnapping: Limited Series,15,1800000.0,0.9154565195179173,안정,rf_v3_calibrated
-2026-11-29,TV (Non-English),6,Alicia's Law,Alicia's Law: Season 1,19,1700000.0,0.41801666968404944,경계,rf_v3_calibrated
-2026-11-29,TV (Non-English),7,Lupin,Lupin: Part 4,28,1600000.0,0.3714366383389125,경계,rf_v3_calibrated
-2026-11-29,TV (Non-English),8,100 Days of Deception,100 Days of Deception: Limited Series,19,1500000.0,0.41775753524609693,경계,rf_v3_calibrated
-2026-11-29,TV (Non-English),9,Stranded with my Mother-in-Law,Stranded with my Mother-in-Law: Season 4,2,1500000.0,0.521903928361977,경계,rf_v3_calibrated
-2026-11-29,TV (Non-English),10,Murder in Galicia,Murder in Galicia: Limited Series,8,1500000.0,0.07474658537283205,위험,rf_v3_calibrated
+﻿week,category,weekly_rank,show_title,season_title,n_countries,weekly_views,prob,band,model_version,pred_rank
+2026-11-29,Films (English),1,Steps,,93,20500000.0,0.9550334276861934,안정,rf_v3_calibrated,2.9814393803537143
+2026-11-29,Films (English),2,Guarding Stars,,92,17700000.0,0.9574447193772778,안정,rf_v3_calibrated,4.2266540713121055
+2026-11-29,Films (English),3,The Mosquito Bowl,,80,13700000.0,0.9104549505587708,안정,rf_v3_calibrated,2.4784416912701888
+2026-11-29,Films (English),4,Spider-Man: Brand New Day,,38,9500000.0,0.8708243743674571,안정,rf_v3_calibrated,5.545117198156037
+2026-11-29,Films (English),5,Dr. Seuss' The Grinch,,61,7000000.0,0.7283898909066079,안정,rf_v3_calibrated,7.2414386888531395
+2026-11-29,Films (English),6,All for Christmas,,2,4600000.0,0.18653845049885995,위험,rf_v3_calibrated,6.746609910158854
+2026-11-29,Films (English),7,Rob Lowe: The Outsider,,13,4200000.0,0.4777882328959204,경계,rf_v3_calibrated,5.251720762248853
+2026-11-29,Films (English),8,Heartland,,26,4100000.0,0.13910637818466284,위험,rf_v3_calibrated,9.636582298788763
+2026-11-29,Films (English),9,Despicable Me 4,,21,2700000.0,0.14146308439367972,위험,rf_v3_calibrated,8.989910317050308
+2026-11-29,Films (English),10,Insidious: Out of the Further,,1,2700000.0,0.13407486189754397,위험,rf_v3_calibrated,8.226090135472925
+2026-11-29,Films (Non-English),1,"The Hunchback, Soul of Paris",,70,9600000.0,0.9467252513240138,안정,rf_v3_calibrated,1.5039918432657313
+2026-11-29,Films (Non-English),2,Drishyam: The Conclusion,,16,4900000.0,0.9546052064155023,안정,rf_v3_calibrated,2.111960710749112
+2026-11-29,Films (Non-English),3,Never Surrender,,22,3500000.0,0.7436069881825964,안정,rf_v3_calibrated,7.614232685826915
+2026-11-29,Films (Non-English),4,Pacífico,,17,3400000.0,0.8851835695216528,안정,rf_v3_calibrated,4.961770490551734
+2026-11-29,Films (Non-English),5,The Christmas Switch,,27,3300000.0,0.45393748901047665,경계,rf_v3_calibrated,7.534419627942203
+2026-11-29,Films (Non-English),6,Chiara Ferragni: Front Facing,,11,3200000.0,0.9065356637895349,안정,rf_v3_calibrated,4.579870954004473
+2026-11-29,Films (Non-English),7,Ādarsha Kutumbam House No: 47-AK47,,11,2500000.0,0.8340777274540585,안정,rf_v3_calibrated,4.244500240288382
+2026-11-29,Films (Non-English),8,The Child,,6,2400000.0,0.725195822422498,안정,rf_v3_calibrated,5.2286116437439585
+2026-11-29,Films (Non-English),9,418,,14,2200000.0,0.08826303417666606,위험,rf_v3_calibrated,6.2355925695016445
+2026-11-29,Films (Non-English),10,Collision Course,,2,1300000.0,0.12458367912380282,위험,rf_v3_calibrated,8.786057790264646
+2026-11-29,TV (English),1,The Trials of Karen Read,The Trials of Karen Read: Season 1,79,13000000.0,0.9567553255928287,안정,rf_v3_calibrated,2.003908365389773
+2026-11-29,TV (English),2,The Body,The Body: Season 1,89,5700000.0,0.9571686922424013,안정,rf_v3_calibrated,4.857023254765621
+2026-11-29,TV (English),3,From,From: Season 1,51,4400000.0,0.8819409245283818,안정,rf_v3_calibrated,5.109421060452393
+2026-11-29,TV (English),4,The Hunting Wives,The Hunting Wives: Season 2,20,4200000.0,0.9343741198847434,안정,rf_v3_calibrated,3.4733885339481394
+2026-11-29,TV (English),5,Nate Bargatze: Good For Nathan,,2,3900000.0,0.30419002056704403,경계,rf_v3_calibrated,7.625175347711897
+2026-11-29,TV (English),6,Salish's 12 Games of Christmas,Salish's 12 Games of Christmas: Season 1,62,3600000.0,0.7772498362245482,안정,rf_v3_calibrated,5.6638082576215725
+2026-11-29,TV (English),7,Danny Go!,Danny Go!: Season 3,9,2800000.0,0.3887795659451422,경계,rf_v3_calibrated,5.886347575601222
+2026-11-29,TV (English),8,Mark Rober's CrunchLabs,Mark Rober's CrunchLabs: Season 6,20,2400000.0,0.35948064072995406,경계,rf_v3_calibrated,6.03210472327001
+2026-11-29,TV (English),9,Black Doves,Black Doves: Season 2,34,2400000.0,0.19131398022160004,위험,rf_v3_calibrated,8.606278576769785
+2026-11-29,TV (English),10,Raw,"Raw: November 23, 2026",13,2200000.0,0.06727901942451942,위험,rf_v3_calibrated,6.743784428727734
+2026-11-29,TV (Non-English),1,The Blue Road,The Blue Road: Limited Series,29,3600000.0,0.9208773451444192,안정,rf_v3_calibrated,3.8067707140910807
+2026-11-29,TV (Non-English),2,The Law of Beasts,The Law of Beasts: Season 1,35,2500000.0,0.7017249403727183,안정,rf_v3_calibrated,6.4241193044422085
+2026-11-29,TV (Non-English),3,The Empress,The Empress: Season 3,34,2200000.0,0.703879829700174,안정,rf_v3_calibrated,7.0341636991700245
+2026-11-29,TV (Non-English),4,Always on Call,Always on Call: Season 1,24,1900000.0,0.9358685833930667,안정,rf_v3_calibrated,5.708234039999992
+2026-11-29,TV (Non-English),5,Toos: The Van der Valk Kidnapping,Toos: The Van der Valk Kidnapping: Limited Series,15,1800000.0,0.9154565195179173,안정,rf_v3_calibrated,5.222960608899477
+2026-11-29,TV (Non-English),6,Alicia's Law,Alicia's Law: Season 1,19,1700000.0,0.41801666968404944,경계,rf_v3_calibrated,8.485678673992927
+2026-11-29,TV (Non-English),7,Lupin,Lupin: Part 4,28,1600000.0,0.3714366383389125,경계,rf_v3_calibrated,8.906598593749194
+2026-11-29,TV (Non-English),8,100 Days of Deception,100 Days of Deception: Limited Series,19,1500000.0,0.41775753524609693,경계,rf_v3_calibrated,7.661773945401566
+2026-11-29,TV (Non-English),9,Stranded with my Mother-in-Law,Stranded with my Mother-in-Law: Season 4,2,1500000.0,0.521903928361977,경계,rf_v3_calibrated,7.538456996159181
+2026-11-29,TV (Non-English),10,Murder in Galicia,Murder in Galicia: Limited Series,8,1500000.0,0.07474658537283205,위험,rf_v3_calibrated,10.0

@@ -1,41 +1,41 @@
-﻿week,category,weekly_rank,show_title,season_title,n_countries,weekly_views,prob,band,model_version
-2026-11-15,Films (English),1,Heartland,,46,7300000.0,0.926637300894346,안정,rf_v3_calibrated
-2026-11-15,Films (English),2,A Dog's Perfect Christmas,,64,7200000.0,0.894245104274056,안정,rf_v3_calibrated
-2026-11-15,Films (English),3,The Gospel of Christmas,,12,6100000.0,0.919646514326739,안정,rf_v3_calibrated
-2026-11-15,Films (English),4,Reminders of Him,,1,4400000.0,0.18729396013208724,위험,rf_v3_calibrated
-2026-11-15,Films (English),5,Allen,,1,3500000.0,0.4712677576157165,경계,rf_v3_calibrated
-2026-11-15,Films (English),6,Sing 2,,39,3200000.0,0.4947104586259303,경계,rf_v3_calibrated
-2026-11-15,Films (English),7,How the Grinch Stole Christmas,,27,3100000.0,0.7466233817705408,안정,rf_v3_calibrated
-2026-11-15,Films (English),8,Funny Money: The Dane Cook Story,,1,2600000.0,0.42088769955042105,경계,rf_v3_calibrated
-2026-11-15,Films (English),9,All the Pretty Horses,,12,2600000.0,0.4543476451040422,경계,rf_v3_calibrated
-2026-11-15,Films (English),10,Sing,,7,2400000.0,0.18474018743910678,위험,rf_v3_calibrated
-2026-11-15,Films (Non-English),1,Never Surrender,,83,11000000.0,0.9571242734198245,안정,rf_v3_calibrated
-2026-11-15,Films (Non-English),2,The Christmas Switch,,63,7400000.0,0.9490268410259048,안정,rf_v3_calibrated
-2026-11-15,Films (Non-English),3,The Good Lawyer,,55,6500000.0,0.9508298433046064,안정,rf_v3_calibrated
-2026-11-15,Films (Non-English),4,The Unthinkable Daughter,,26,6400000.0,0.9311869587599647,안정,rf_v3_calibrated
-2026-11-15,Films (Non-English),5,The One,,18,5200000.0,0.5325416140297402,경계,rf_v3_calibrated
-2026-11-15,Films (Non-English),6,My Best Friend,,26,4800000.0,0.3066601552814409,경계,rf_v3_calibrated
-2026-11-15,Films (Non-English),7,Collision Course,,27,3700000.0,0.3428010569610704,경계,rf_v3_calibrated
-2026-11-15,Films (Non-English),8,"One Year to Live, Buy a Man",,10,3300000.0,0.15444562501086181,위험,rf_v3_calibrated
-2026-11-15,Films (Non-English),9,Daayra,,14,3200000.0,0.6458893239038063,경계,rf_v3_calibrated
-2026-11-15,Films (Non-English),10,Ranabaali,,12,2500000.0,0.5740187391092453,경계,rf_v3_calibrated
-2026-11-15,TV (English),1,Taken: Natalee Holloway,Taken: Natalee Holloway: Season 1,61,7200000.0,0.9119936276529823,안정,rf_v3_calibrated
-2026-11-15,TV (English),2,Black Doves,Black Doves: Season 2,75,6600000.0,0.9530573919392367,안정,rf_v3_calibrated
-2026-11-15,TV (English),3,The Body,The Body: Season 1,80,5100000.0,0.9419680287728134,안정,rf_v3_calibrated
-2026-11-15,TV (English),4,Doozie's Doghouse,Doozie's Doghouse: Season 1,53,5000000.0,0.8951570032011158,안정,rf_v3_calibrated
-2026-11-15,TV (English),5,Black Doves,Black Doves: Season 1,56,3700000.0,0.7679621281353459,안정,rf_v3_calibrated
-2026-11-15,TV (English),6,Power,Power: Season 1,39,2900000.0,0.9235303883062794,안정,rf_v3_calibrated
-2026-11-15,TV (English),7,Raw,"Raw: November 9, 2026",12,2400000.0,0.059381333942228616,위험,rf_v3_calibrated
-2026-11-15,TV (English),8,Nobody Wants This,Nobody Wants This: Season 3,15,2400000.0,0.12954207110624205,위험,rf_v3_calibrated
-2026-11-15,TV (English),9,The One About Matthew Perry,The One About Matthew Perry: Season 1,12,1700000.0,0.06992519523243425,위험,rf_v3_calibrated
-2026-11-15,TV (English),10,Danny Go!,Danny Go!: Season 2,1,1500000.0,0.1479056433773732,위험,rf_v3_calibrated
-2026-11-15,TV (Non-English),1,Anaesthesia,Anaesthesia: Season 1,41,4300000.0,0.9167047882113787,안정,rf_v3_calibrated
-2026-11-15,TV (Non-English),2,The Empress,The Empress: Season 3,42,3900000.0,0.9526465726985345,안정,rf_v3_calibrated
-2026-11-15,TV (Non-English),3,Lupin,Lupin: Part 4,68,3900000.0,0.943870698208252,안정,rf_v3_calibrated
-2026-11-15,TV (Non-English),4,Dead-End Job,Dead-End Job: Limited Series,44,3700000.0,0.9180079923724856,안정,rf_v3_calibrated
-2026-11-15,TV (Non-English),5,Doctor X: Mafia in White,Doctor X: Mafia in White: Limited Series,36,3400000.0,0.904764635176333,안정,rf_v3_calibrated
-2026-11-15,TV (Non-English),6,Alicia's Law,Alicia's Law: Season 1,25,3300000.0,0.9337720535143539,안정,rf_v3_calibrated
-2026-11-15,TV (Non-English),7,Murder in Galicia,Murder in Galicia: Limited Series,14,2800000.0,0.9136727769892052,안정,rf_v3_calibrated
-2026-11-15,TV (Non-English),8,A Couple of Lies,A Couple of Lies: Limited Series,27,2100000.0,0.1403197657207503,위험,rf_v3_calibrated
-2026-11-15,TV (Non-English),9,The Devil's Plan,The Devil's Plan: Season 3,5,2000000.0,0.8601158815440968,안정,rf_v3_calibrated
-2026-11-15,TV (Non-English),10,Lupin,Lupin: Part 1,17,1900000.0,0.12965462381481263,위험,rf_v3_calibrated
+﻿week,category,weekly_rank,show_title,season_title,n_countries,weekly_views,prob,band,model_version,pred_rank
+2026-11-15,Films (English),1,Heartland,,46,7300000.0,0.926637300894346,안정,rf_v3_calibrated,2.2345886432975974
+2026-11-15,Films (English),2,A Dog's Perfect Christmas,,64,7200000.0,0.894245104274056,안정,rf_v3_calibrated,5.334706082533491
+2026-11-15,Films (English),3,The Gospel of Christmas,,12,6100000.0,0.919646514326739,안정,rf_v3_calibrated,4.152047125126436
+2026-11-15,Films (English),4,Reminders of Him,,1,4400000.0,0.18729396013208724,위험,rf_v3_calibrated,8.07316660352622
+2026-11-15,Films (English),5,Allen,,1,3500000.0,0.4712677576157165,경계,rf_v3_calibrated,5.125097586570707
+2026-11-15,Films (English),6,Sing 2,,39,3200000.0,0.4947104586259303,경계,rf_v3_calibrated,8.46116170568481
+2026-11-15,Films (English),7,How the Grinch Stole Christmas,,27,3100000.0,0.7466233817705408,안정,rf_v3_calibrated,5.506021858194417
+2026-11-15,Films (English),8,Funny Money: The Dane Cook Story,,1,2600000.0,0.42088769955042105,경계,rf_v3_calibrated,8.35522304588222
+2026-11-15,Films (English),9,All the Pretty Horses,,12,2600000.0,0.4543476451040422,경계,rf_v3_calibrated,5.540369022546566
+2026-11-15,Films (English),10,Sing,,7,2400000.0,0.18474018743910678,위험,rf_v3_calibrated,8.306836549615927
+2026-11-15,Films (Non-English),1,Never Surrender,,83,11000000.0,0.9571242734198245,안정,rf_v3_calibrated,1.0
+2026-11-15,Films (Non-English),2,The Christmas Switch,,63,7400000.0,0.9490268410259048,안정,rf_v3_calibrated,2.016971873646063
+2026-11-15,Films (Non-English),3,The Good Lawyer,,55,6500000.0,0.9508298433046064,안정,rf_v3_calibrated,2.302065028977088
+2026-11-15,Films (Non-English),4,The Unthinkable Daughter,,26,6400000.0,0.9311869587599647,안정,rf_v3_calibrated,4.085412611785161
+2026-11-15,Films (Non-English),5,The One,,18,5200000.0,0.5325416140297402,경계,rf_v3_calibrated,7.53551167545385
+2026-11-15,Films (Non-English),6,My Best Friend,,26,4800000.0,0.3066601552814409,경계,rf_v3_calibrated,9.537166340791378
+2026-11-15,Films (Non-English),7,Collision Course,,27,3700000.0,0.3428010569610704,경계,rf_v3_calibrated,9.93741726535393
+2026-11-15,Films (Non-English),8,"One Year to Live, Buy a Man",,10,3300000.0,0.15444562501086181,위험,rf_v3_calibrated,8.382833300303714
+2026-11-15,Films (Non-English),9,Daayra,,14,3200000.0,0.6458893239038063,경계,rf_v3_calibrated,7.124307784312393
+2026-11-15,Films (Non-English),10,Ranabaali,,12,2500000.0,0.5740187391092453,경계,rf_v3_calibrated,6.907053290864437
+2026-11-15,TV (English),1,Taken: Natalee Holloway,Taken: Natalee Holloway: Season 1,61,7200000.0,0.9119936276529823,안정,rf_v3_calibrated,6.19974468410217
+2026-11-15,TV (English),2,Black Doves,Black Doves: Season 2,75,6600000.0,0.9530573919392367,안정,rf_v3_calibrated,5.274481010637413
+2026-11-15,TV (English),3,The Body,The Body: Season 1,80,5100000.0,0.9419680287728134,안정,rf_v3_calibrated,2.457279338892845
+2026-11-15,TV (English),4,Doozie's Doghouse,Doozie's Doghouse: Season 1,53,5000000.0,0.8951570032011158,안정,rf_v3_calibrated,5.545972167724076
+2026-11-15,TV (English),5,Black Doves,Black Doves: Season 1,56,3700000.0,0.7679621281353459,안정,rf_v3_calibrated,6.04704119487022
+2026-11-15,TV (English),6,Power,Power: Season 1,39,2900000.0,0.9235303883062794,안정,rf_v3_calibrated,4.392312894051709
+2026-11-15,TV (English),7,Raw,"Raw: November 9, 2026",12,2400000.0,0.059381333942228616,위험,rf_v3_calibrated,5.046345099181975
+2026-11-15,TV (English),8,Nobody Wants This,Nobody Wants This: Season 3,15,2400000.0,0.12954207110624205,위험,rf_v3_calibrated,8.394569667033492
+2026-11-15,TV (English),9,The One About Matthew Perry,The One About Matthew Perry: Season 1,12,1700000.0,0.06992519523243425,위험,rf_v3_calibrated,9.535668121531836
+2026-11-15,TV (English),10,Danny Go!,Danny Go!: Season 2,1,1500000.0,0.1479056433773732,위험,rf_v3_calibrated,9.038792621345001
+2026-11-15,TV (Non-English),1,Anaesthesia,Anaesthesia: Season 1,41,4300000.0,0.9167047882113787,안정,rf_v3_calibrated,4.539578572419665
+2026-11-15,TV (Non-English),2,The Empress,The Empress: Season 3,42,3900000.0,0.9526465726985345,안정,rf_v3_calibrated,2.7535934848094485
+2026-11-15,TV (Non-English),3,Lupin,Lupin: Part 4,68,3900000.0,0.943870698208252,안정,rf_v3_calibrated,5.129012900934993
+2026-11-15,TV (Non-English),4,Dead-End Job,Dead-End Job: Limited Series,44,3700000.0,0.9180079923724856,안정,rf_v3_calibrated,7.412537906036218
+2026-11-15,TV (Non-English),5,Doctor X: Mafia in White,Doctor X: Mafia in White: Limited Series,36,3400000.0,0.904764635176333,안정,rf_v3_calibrated,4.523376065742961
+2026-11-15,TV (Non-English),6,Alicia's Law,Alicia's Law: Season 1,25,3300000.0,0.9337720535143539,안정,rf_v3_calibrated,5.476009832815835
+2026-11-15,TV (Non-English),7,Murder in Galicia,Murder in Galicia: Limited Series,14,2800000.0,0.9136727769892052,안정,rf_v3_calibrated,3.2462698297374244
+2026-11-15,TV (Non-English),8,A Couple of Lies,A Couple of Lies: Limited Series,27,2100000.0,0.1403197657207503,위험,rf_v3_calibrated,10.0
+2026-11-15,TV (Non-English),9,The Devil's Plan,The Devil's Plan: Season 3,5,2000000.0,0.8601158815440968,안정,rf_v3_calibrated,6.506226012949009
+2026-11-15,TV (Non-English),10,Lupin,Lupin: Part 1,17,1900000.0,0.12965462381481263,위험,rf_v3_calibrated,9.350128570460859

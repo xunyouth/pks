@@ -246,7 +246,25 @@ input{width:170px}
 #sec-cand th:nth-child(5){width:20.5%}
 #sec-cand th:nth-child(6){width:20.5%}
 #sec-cand th:nth-child(7){width:8%}
-#sec-all th:nth-child(2){min-width:240px}
+#sec-all table{table-layout:fixed}
+#sec-all th:nth-child(1){width:6%}
+#sec-all th:nth-child(2){width:28%}
+#sec-all th:nth-child(3){width:10%}
+#sec-all th:nth-child(4){width:7%}
+#sec-all th:nth-child(5){width:8%}
+#sec-all th:nth-child(6){width:13%}
+#sec-all th:nth-child(7){width:14%}
+#sec-all th:nth-child(8){width:14%}
+#sec-all td:nth-child(3){white-space:nowrap}
+#sec-week table{table-layout:fixed}
+#sec-week th:nth-child(1){width:8%}
+#sec-week th:nth-child(2){width:32%}
+#sec-week th:nth-child(3){width:12%}
+#sec-week th:nth-child(4){width:7%}
+#sec-week th:nth-child(5){width:9%}
+#sec-week th:nth-child(6){width:14%}
+#sec-week th:nth-child(7){width:18%}
+#sec-week td:nth-child(3){white-space:nowrap}
 #sec-cand .titlebody .muted{font-size:11.5px;white-space:nowrap}
 #sec-cand .factor{font-size:11px;padding:2px 7px;white-space:normal}
 input::placeholder{color:var(--dim)}
@@ -400,6 +418,7 @@ td.muted{color:var(--mut);font-size:12.5px}
  .wrap{padding:16px 16px 64px}
  .top{flex-direction:column;align-items:flex-start;gap:10px;font-size:11.5px;padding-bottom:12px}
  .topright{width:100%;justify-content:space-between;gap:8px}
+ .topright .meta{display:none}
  .themebar{flex:none}
  .hero{flex-direction:column;align-items:flex-start;gap:16px;margin-top:22px;width:100%;max-width:100%}
  .hero > div{width:100%;max-width:100%;min-width:0}
@@ -421,7 +440,8 @@ td.muted{color:var(--mut);font-size:12.5px}
  .effect-card.wide{grid-column:auto}
  .effect-card{padding:16px 17px}
  .effect-stats{grid-template-columns:1fr}
- .layout{grid-template-columns:1fr;gap:14px;margin-top:16px}
+ .layout{grid-template-columns:1fr;gap:14px;margin-top:16px;min-width:0}
+ .layout > *{min-width:0}
  .sidenav{position:static;flex-direction:row;gap:2px;padding:0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;overflow-x:auto;max-width:100%}
  .viewbtn{width:auto;padding:9px 12px;border-radius:8px 8px 0 0;border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;gap:6px}
  .viewbtn:hover{background:none}
@@ -1856,7 +1876,7 @@ def build(week: str, out: Path | None = None) -> Path:
     <div class="brand"><span class="logo">N</span> NETFLIX TOP 10 <span class="sep">·</span> 주간 대시보드</div>
     <div class="topright">
       {week_nav}
-      <div>{week} 주 · 모델 {model_label} · {total}작품</div>
+      <div class="meta">{week} 주 · 모델 {model_label} · {total}작품</div>
       <div class="themebar" role="group" aria-label="화면 테마">
         <button class="themebtn" data-theme-opt="system">시스템</button>
         <button class="themebtn" data-theme-opt="light">라이트</button>

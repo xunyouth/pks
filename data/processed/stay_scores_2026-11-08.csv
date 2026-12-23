@@ -1,41 +1,41 @@
-﻿week,category,weekly_rank,show_title,season_title,n_countries,weekly_views,prob,band,model_version
-2026-11-08,Films (English),1,A Dog's Perfect Christmas,,66,8600000.0,0.936873886564687,안정,rf_v3_calibrated
-2026-11-08,Films (English),2,Heist,,68,6300000.0,0.9412478503687098,안정,rf_v3_calibrated
-2026-11-08,Films (English),3,Final Destination: Bloodlines,,34,5800000.0,0.6964621954114646,경계,rf_v3_calibrated
-2026-11-08,Films (English),4,The Day After Tomorrow,,1,4400000.0,0.35422101633152525,경계,rf_v3_calibrated
-2026-11-08,Films (English),5,Sing 2,,59,4300000.0,0.8388073617789537,안정,rf_v3_calibrated
-2026-11-08,Films (English),6,Sniper: The Last Stand,,21,3900000.0,0.08311410571293998,위험,rf_v3_calibrated
-2026-11-08,Films (English),7,Thanksgiving,,21,3800000.0,0.48044106869464626,경계,rf_v3_calibrated
-2026-11-08,Films (English),8,Sing,,18,3200000.0,0.6128233798427556,경계,rf_v3_calibrated
-2026-11-08,Films (English),9,Kidnapped in Her Own Home: The Martha Carelli Story,,1,3100000.0,0.19137736190078886,위험,rf_v3_calibrated
-2026-11-08,Films (English),10,KPop Demon Hunters,,4,2800000.0,0.37440994561717,경계,rf_v3_calibrated
-2026-11-08,Films (Non-English),1,Collision Course,,91,17200000.0,0.9576920716197449,안정,rf_v3_calibrated
-2026-11-08,Films (Non-English),2,My Best Friend,,59,11400000.0,0.9517234718102137,안정,rf_v3_calibrated
-2026-11-08,Films (Non-English),3,The One,,14,3000000.0,0.8926558489569995,안정,rf_v3_calibrated
-2026-11-08,Films (Non-English),4,"One Year to Live, Buy a Man",,6,2500000.0,0.8738803731743054,안정,rf_v3_calibrated
-2026-11-08,Films (Non-English),5,Surviving Hurricane Otis,,3,2400000.0,0.21453460737220287,위험,rf_v3_calibrated
-2026-11-08,Films (Non-English),6,Baththa,,12,2300000.0,0.24654984320538179,위험,rf_v3_calibrated
-2026-11-08,Films (Non-English),7,The Birthday Gift,,13,2100000.0,0.07164211401951341,위험,rf_v3_calibrated
-2026-11-08,Films (Non-English),8,Unprotected: Murder in Galicia,,6,1600000.0,0.3261458685191121,경계,rf_v3_calibrated
-2026-11-08,Films (Non-English),9,Don't Trouble the Trouble,,8,1400000.0,0.09913989324381373,위험,rf_v3_calibrated
-2026-11-08,Films (Non-English),10,Ninho: Fame Ain’t Worth It,,9,1300000.0,0.41311150370492067,경계,rf_v3_calibrated
-2026-11-08,TV (English),1,Taken: Natalee Holloway,Taken: Natalee Holloway: Season 1,80,12900000.0,0.9571496964257457,안정,rf_v3_calibrated
-2026-11-08,TV (English),2,The One About Matthew Perry,The One About Matthew Perry: Season 1,36,4400000.0,0.7590244991584255,안정,rf_v3_calibrated
-2026-11-08,TV (English),3,Nobody Wants This,Nobody Wants This: Season 3,39,4000000.0,0.8316253082689102,안정,rf_v3_calibrated
-2026-11-08,TV (English),4,Black Doves,Black Doves: Season 2,50,3800000.0,0.9266926743249676,안정,rf_v3_calibrated
-2026-11-08,TV (English),5,Raw,"Raw: November 2, 2026",7,2300000.0,0.11673785640242607,위험,rf_v3_calibrated
-2026-11-08,TV (English),6,Below,Below: Limited Series,2,2200000.0,0.34746036676722153,경계,rf_v3_calibrated
-2026-11-08,TV (English),7,Love Is Blind,Love Is Blind: S11: Boston,6,2000000.0,0.4159070536099789,경계,rf_v3_calibrated
-2026-11-08,TV (English),8,Will Trent,Will Trent: Season 1,17,1900000.0,0.7220902628195646,안정,rf_v3_calibrated
-2026-11-08,TV (English),9,The Diplomat,The Diplomat: Season 4,8,1900000.0,0.10581626701000724,위험,rf_v3_calibrated
-2026-11-08,TV (English),10,East of Eden,East of Eden: Limited Series,10,1700000.0,0.12372026061217638,위험,rf_v3_calibrated
-2026-11-08,TV (Non-English),1,Dead-End Job,Dead-End Job: Limited Series,76,8700000.0,0.9526809836956339,안정,rf_v3_calibrated
-2026-11-08,TV (Non-English),2,A Couple of Lies,A Couple of Lies: Limited Series,79,7200000.0,0.945355162357774,안정,rf_v3_calibrated
-2026-11-08,TV (Non-English),3,Lupin,Lupin: Part 4,87,6100000.0,0.9534822990557419,안정,rf_v3_calibrated
-2026-11-08,TV (Non-English),4,Doctor X: Mafia in White,Doctor X: Mafia in White: Limited Series,37,3700000.0,0.9337191107751176,안정,rf_v3_calibrated
-2026-11-08,TV (Non-English),5,Anaesthesia,Anaesthesia: Season 1,27,3500000.0,0.9466922547133434,안정,rf_v3_calibrated
-2026-11-08,TV (Non-English),6,Lupin,Lupin: Part 1,57,2900000.0,0.5899818331740988,경계,rf_v3_calibrated
-2026-11-08,TV (Non-English),7,The Fall of El Mayo,The Fall of El Mayo: Limited Series,16,2700000.0,0.1524455491007564,위험,rf_v3_calibrated
-2026-11-08,TV (Non-English),8,Lupin,Lupin: Part 3,42,2300000.0,0.30346262212700503,경계,rf_v3_calibrated
-2026-11-08,TV (Non-English),9,Akka: The Protectors,Akka: The Protectors: Season 1,15,2300000.0,0.2106951551618376,위험,rf_v3_calibrated
-2026-11-08,TV (Non-English),10,Lupin,Lupin: Part 2,24,2200000.0,0.15104899071083588,위험,rf_v3_calibrated
+﻿week,category,weekly_rank,show_title,season_title,n_countries,weekly_views,prob,band,model_version,pred_rank
+2026-11-08,Films (English),1,A Dog's Perfect Christmas,,66,8600000.0,0.936873886564687,안정,rf_v3_calibrated,1.9054954187087412
+2026-11-08,Films (English),2,Heist,,68,6300000.0,0.9412478503687098,안정,rf_v3_calibrated,2.6160741141662673
+2026-11-08,Films (English),3,Final Destination: Bloodlines,,34,5800000.0,0.6964621954114646,경계,rf_v3_calibrated,5.6088420465642
+2026-11-08,Films (English),4,The Day After Tomorrow,,1,4400000.0,0.35422101633152525,경계,rf_v3_calibrated,7.051407994107199
+2026-11-08,Films (English),5,Sing 2,,59,4300000.0,0.8388073617789537,안정,rf_v3_calibrated,4.831645176384469
+2026-11-08,Films (English),6,Sniper: The Last Stand,,21,3900000.0,0.08311410571293998,위험,rf_v3_calibrated,6.815033199261172
+2026-11-08,Films (English),7,Thanksgiving,,21,3800000.0,0.48044106869464626,경계,rf_v3_calibrated,5.727001355546656
+2026-11-08,Films (English),8,Sing,,18,3200000.0,0.6128233798427556,경계,rf_v3_calibrated,5.815855100072614
+2026-11-08,Films (English),9,Kidnapped in Her Own Home: The Martha Carelli Story,,1,3100000.0,0.19137736190078886,위험,rf_v3_calibrated,8.831327753030564
+2026-11-08,Films (English),10,KPop Demon Hunters,,4,2800000.0,0.37440994561717,경계,rf_v3_calibrated,7.4721998388821405
+2026-11-08,Films (Non-English),1,Collision Course,,91,17200000.0,0.9576920716197449,안정,rf_v3_calibrated,2.4296222268194168
+2026-11-08,Films (Non-English),2,My Best Friend,,59,11400000.0,0.9517234718102137,안정,rf_v3_calibrated,2.076724755583021
+2026-11-08,Films (Non-English),3,The One,,14,3000000.0,0.8926558489569995,안정,rf_v3_calibrated,4.920810046223995
+2026-11-08,Films (Non-English),4,"One Year to Live, Buy a Man",,6,2500000.0,0.8738803731743054,안정,rf_v3_calibrated,4.157052226919931
+2026-11-08,Films (Non-English),5,Surviving Hurricane Otis,,3,2400000.0,0.21453460737220287,위험,rf_v3_calibrated,9.590973066594035
+2026-11-08,Films (Non-English),6,Baththa,,12,2300000.0,0.24654984320538179,위험,rf_v3_calibrated,7.83716301964539
+2026-11-08,Films (Non-English),7,The Birthday Gift,,13,2100000.0,0.07164211401951341,위험,rf_v3_calibrated,8.824367813912506
+2026-11-08,Films (Non-English),8,Unprotected: Murder in Galicia,,6,1600000.0,0.3261458685191121,경계,rf_v3_calibrated,6.781440986923434
+2026-11-08,Films (Non-English),9,Don't Trouble the Trouble,,8,1400000.0,0.09913989324381373,위험,rf_v3_calibrated,7.933772319749741
+2026-11-08,Films (Non-English),10,Ninho: Fame Ain’t Worth It,,9,1300000.0,0.41311150370492067,경계,rf_v3_calibrated,7.888712384530543
+2026-11-08,TV (English),1,Taken: Natalee Holloway,Taken: Natalee Holloway: Season 1,80,12900000.0,0.9571496964257457,안정,rf_v3_calibrated,1.8140282634017548
+2026-11-08,TV (English),2,The One About Matthew Perry,The One About Matthew Perry: Season 1,36,4400000.0,0.7590244991584255,안정,rf_v3_calibrated,7.928975118895105
+2026-11-08,TV (English),3,Nobody Wants This,Nobody Wants This: Season 3,39,4000000.0,0.8316253082689102,안정,rf_v3_calibrated,6.822721447452228
+2026-11-08,TV (English),4,Black Doves,Black Doves: Season 2,50,3800000.0,0.9266926743249676,안정,rf_v3_calibrated,4.425446944647701
+2026-11-08,TV (English),5,Raw,"Raw: November 2, 2026",7,2300000.0,0.11673785640242607,위험,rf_v3_calibrated,5.663863391712082
+2026-11-08,TV (English),6,Below,Below: Limited Series,2,2200000.0,0.34746036676722153,경계,rf_v3_calibrated,8.155028903068084
+2026-11-08,TV (English),7,Love Is Blind,Love Is Blind: S11: Boston,6,2000000.0,0.4159070536099789,경계,rf_v3_calibrated,8.52197163832666
+2026-11-08,TV (English),8,Will Trent,Will Trent: Season 1,17,1900000.0,0.7220902628195646,안정,rf_v3_calibrated,4.949360910975889
+2026-11-08,TV (English),9,The Diplomat,The Diplomat: Season 4,8,1900000.0,0.10581626701000724,위험,rf_v3_calibrated,9.897392310943655
+2026-11-08,TV (English),10,East of Eden,East of Eden: Limited Series,10,1700000.0,0.12372026061217638,위험,rf_v3_calibrated,9.099677887828268
+2026-11-08,TV (Non-English),1,Dead-End Job,Dead-End Job: Limited Series,76,8700000.0,0.9526809836956339,안정,rf_v3_calibrated,2.4788434236019268
+2026-11-08,TV (Non-English),2,A Couple of Lies,A Couple of Lies: Limited Series,79,7200000.0,0.945355162357774,안정,rf_v3_calibrated,3.9547171027967307
+2026-11-08,TV (Non-English),3,Lupin,Lupin: Part 4,87,6100000.0,0.9534822990557419,안정,rf_v3_calibrated,4.774970594673878
+2026-11-08,TV (Non-English),4,Doctor X: Mafia in White,Doctor X: Mafia in White: Limited Series,37,3700000.0,0.9337191107751176,안정,rf_v3_calibrated,4.258393510347147
+2026-11-08,TV (Non-English),5,Anaesthesia,Anaesthesia: Season 1,27,3500000.0,0.9466922547133434,안정,rf_v3_calibrated,3.412054845924161
+2026-11-08,TV (Non-English),6,Lupin,Lupin: Part 1,57,2900000.0,0.5899818331740988,경계,rf_v3_calibrated,8.416544035246597
+2026-11-08,TV (Non-English),7,The Fall of El Mayo,The Fall of El Mayo: Limited Series,16,2700000.0,0.1524455491007564,위험,rf_v3_calibrated,8.584562736913602
+2026-11-08,TV (Non-English),8,Lupin,Lupin: Part 3,42,2300000.0,0.30346262212700503,경계,rf_v3_calibrated,8.112837657963178
+2026-11-08,TV (Non-English),9,Akka: The Protectors,Akka: The Protectors: Season 1,15,2300000.0,0.2106951551618376,위험,rf_v3_calibrated,8.031188751815455
+2026-11-08,TV (Non-English),10,Lupin,Lupin: Part 2,24,2200000.0,0.15104899071083588,위험,rf_v3_calibrated,9.336302420161466

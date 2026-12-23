@@ -1,41 +1,41 @@
-﻿week,category,weekly_rank,show_title,season_title,n_countries,weekly_views,prob,band,model_version
-2026-11-01,Films (English),1,Animals,,65,4700000.0,0.9319985838743527,안정,rf_v3_calibrated
-2026-11-01,Films (English),2,Return to Sender,,21,3600000.0,0.39003005811262736,경계,rf_v3_calibrated
-2026-11-01,Films (English),3,KPop Demon Hunters,,5,2600000.0,0.7709759375880456,안정,rf_v3_calibrated
-2026-11-01,Films (English),4,Hot Wheels Let's Race: Attack of the T-Rex,,19,2600000.0,0.16671685825714966,위험,rf_v3_calibrated
-2026-11-01,Films (English),5,Ice Age 4: Continental Drift,,12,2400000.0,0.11885822157440752,위험,rf_v3_calibrated
-2026-11-01,Films (English),6,Ice Age: Dawn of the Dinosaurs,,10,2300000.0,0.4471370914794706,경계,rf_v3_calibrated
-2026-11-01,Films (English),7,Ice Age 5: Collision Course,,11,2200000.0,0.2927640440671024,위험,rf_v3_calibrated
-2026-11-01,Films (English),8,This Is Not a Test,,21,2100000.0,0.28618973660838737,위험,rf_v3_calibrated
-2026-11-01,Films (English),9,Ice Age,,6,2100000.0,0.13384178686954012,위험,rf_v3_calibrated
-2026-11-01,Films (English),10,Aliens in the Attic,,9,2100000.0,0.2201137947798672,위험,rf_v3_calibrated
-2026-11-01,Films (Non-English),1,Surviving Hurricane Otis,,91,12400000.0,0.9574374234315752,안정,rf_v3_calibrated
-2026-11-01,Films (Non-English),2,Collision Course,,83,10700000.0,0.9571142658675684,안정,rf_v3_calibrated
-2026-11-01,Films (Non-English),3,Gajab Raat,,20,5000000.0,0.9270161174747609,안정,rf_v3_calibrated
-2026-11-01,Films (Non-English),4,Baththa,,12,2500000.0,0.9421186817607174,안정,rf_v3_calibrated
-2026-11-01,Films (Non-English),5,The Paradise,,15,2000000.0,0.2565768506258722,위험,rf_v3_calibrated
-2026-11-01,Films (Non-English),6,"You, Me, Us",,15,1900000.0,0.883074459253509,안정,rf_v3_calibrated
-2026-11-01,Films (Non-English),7,Dorothy,,9,1600000.0,0.08766652520677204,위험,rf_v3_calibrated
-2026-11-01,Films (Non-English),8,The Birthday Gift,,8,1500000.0,0.6316896942592535,경계,rf_v3_calibrated
-2026-11-01,Films (Non-English),9,Dhoomakethu,,9,1100000.0,0.06998787605546665,위험,rf_v3_calibrated
-2026-11-01,Films (Non-English),10,The Secret Woman,,1,1000000.0,0.2532106845522627,위험,rf_v3_calibrated
-2026-11-01,TV (English),1,The One About Matthew Perry,The One About Matthew Perry: Season 1,70,9500000.0,0.9552291872863591,안정,rf_v3_calibrated
-2026-11-01,TV (English),2,Nobody Wants This,Nobody Wants This: Season 3,59,7200000.0,0.9312223476352917,안정,rf_v3_calibrated
-2026-11-01,TV (English),3,Below,Below: Limited Series,51,3800000.0,0.8385980428989686,안정,rf_v3_calibrated
-2026-11-01,TV (English),4,The Diplomat,The Diplomat: Season 4,23,2900000.0,0.6800467222302685,경계,rf_v3_calibrated
-2026-11-01,TV (English),5,Love Is Blind,Love Is Blind: S11: Boston,9,2800000.0,0.5312944681861551,경계,rf_v3_calibrated
-2026-11-01,TV (English),6,Minimum Wage,Minimum Wage: Season 1,8,2400000.0,0.578586976496691,경계,rf_v3_calibrated
-2026-11-01,TV (English),7,Raw,"Raw: October 26, 2026",7,2300000.0,0.06526586760248866,위험,rf_v3_calibrated
-2026-11-01,TV (English),8,From,From: Season 1,1,2200000.0,0.1490731188180926,위험,rf_v3_calibrated
-2026-11-01,TV (English),9,East of Eden,East of Eden: Limited Series,15,2200000.0,0.1204168015731525,위험,rf_v3_calibrated
-2026-11-01,TV (English),10,Instadocs: Jane Doe v. Cornell,,4,2000000.0,0.2406456061967282,위험,rf_v3_calibrated
-2026-11-01,TV (Non-English),1,Lupin,Lupin: Part 4,90,10800000.0,0.9576118141233021,안정,rf_v3_calibrated
-2026-11-01,TV (Non-English),2,Lupin,Lupin: Part 1,83,5200000.0,0.9294351462302334,안정,rf_v3_calibrated
-2026-11-01,TV (Non-English),3,The Fall of El Mayo,The Fall of El Mayo: Limited Series,43,5200000.0,0.943130807673678,안정,rf_v3_calibrated
-2026-11-01,TV (Non-English),4,Dead-End Job,Dead-End Job: Limited Series,51,5000000.0,0.9485575728160351,안정,rf_v3_calibrated
-2026-11-01,TV (Non-English),5,Doctor X: Mafia in White,Doctor X: Mafia in White: Limited Series,39,4400000.0,0.9147184913581236,안정,rf_v3_calibrated
-2026-11-01,TV (Non-English),6,Lupin,Lupin: Part 2,62,3200000.0,0.7699873274686669,안정,rf_v3_calibrated
-2026-11-01,TV (Non-English),7,A Couple of Lies,A Couple of Lies: Limited Series,42,3200000.0,0.9003977325650712,안정,rf_v3_calibrated
-2026-11-01,TV (Non-English),8,Lupin,Lupin: Part 3,52,3000000.0,0.6459470378475672,경계,rf_v3_calibrated
-2026-11-01,TV (Non-English),9,Where the Mask Ends,Where the Mask Ends: Season 1,20,2600000.0,0.28765989319163965,위험,rf_v3_calibrated
-2026-11-01,TV (Non-English),10,The Gift of Deceit,The Gift of Deceit: Season 1,12,2300000.0,0.7920626738148172,안정,rf_v3_calibrated
+﻿week,category,weekly_rank,show_title,season_title,n_countries,weekly_views,prob,band,model_version,pred_rank
+2026-11-01,Films (English),1,Animals,,65,4700000.0,0.9319985838743527,안정,rf_v3_calibrated,4.922965287303716
+2026-11-01,Films (English),2,Return to Sender,,21,3600000.0,0.39003005811262736,경계,rf_v3_calibrated,5.923844463611941
+2026-11-01,Films (English),3,KPop Demon Hunters,,5,2600000.0,0.7709759375880456,안정,rf_v3_calibrated,5.349653323301691
+2026-11-01,Films (English),4,Hot Wheels Let's Race: Attack of the T-Rex,,19,2600000.0,0.16671685825714966,위험,rf_v3_calibrated,8.279070116292571
+2026-11-01,Films (English),5,Ice Age 4: Continental Drift,,12,2400000.0,0.11885822157440752,위험,rf_v3_calibrated,7.129410254890271
+2026-11-01,Films (English),6,Ice Age: Dawn of the Dinosaurs,,10,2300000.0,0.4471370914794706,경계,rf_v3_calibrated,8.524055945644037
+2026-11-01,Films (English),7,Ice Age 5: Collision Course,,11,2200000.0,0.2927640440671024,위험,rf_v3_calibrated,8.942622237298611
+2026-11-01,Films (English),8,This Is Not a Test,,21,2100000.0,0.28618973660838737,위험,rf_v3_calibrated,6.374753556980182
+2026-11-01,Films (English),9,Ice Age,,6,2100000.0,0.13384178686954012,위험,rf_v3_calibrated,8.145649964028323
+2026-11-01,Films (English),10,Aliens in the Attic,,9,2100000.0,0.2201137947798672,위험,rf_v3_calibrated,6.713570569170898
+2026-11-01,Films (Non-English),1,Surviving Hurricane Otis,,91,12400000.0,0.9574374234315752,안정,rf_v3_calibrated,2.8771958137898426
+2026-11-01,Films (Non-English),2,Collision Course,,83,10700000.0,0.9571142658675684,안정,rf_v3_calibrated,1.2627011787086935
+2026-11-01,Films (Non-English),3,Gajab Raat,,20,5000000.0,0.9270161174747609,안정,rf_v3_calibrated,7.022811916769972
+2026-11-01,Films (Non-English),4,Baththa,,12,2500000.0,0.9421186817607174,안정,rf_v3_calibrated,4.020587278318591
+2026-11-01,Films (Non-English),5,The Paradise,,15,2000000.0,0.2565768506258722,위험,rf_v3_calibrated,8.494396231331514
+2026-11-01,Films (Non-English),6,"You, Me, Us",,15,1900000.0,0.883074459253509,안정,rf_v3_calibrated,5.0455386492533885
+2026-11-01,Films (Non-English),7,Dorothy,,9,1600000.0,0.08766652520677204,위험,rf_v3_calibrated,9.378687891673426
+2026-11-01,Films (Non-English),8,The Birthday Gift,,8,1500000.0,0.6316896942592535,경계,rf_v3_calibrated,6.541711277762581
+2026-11-01,Films (Non-English),9,Dhoomakethu,,9,1100000.0,0.06998787605546665,위험,rf_v3_calibrated,7.767730666398729
+2026-11-01,Films (Non-English),10,The Secret Woman,,1,1000000.0,0.2532106845522627,위험,rf_v3_calibrated,9.167834256276596
+2026-11-01,TV (English),1,The One About Matthew Perry,The One About Matthew Perry: Season 1,70,9500000.0,0.9552291872863591,안정,rf_v3_calibrated,2.62266813435904
+2026-11-01,TV (English),2,Nobody Wants This,Nobody Wants This: Season 3,59,7200000.0,0.9312223476352917,안정,rf_v3_calibrated,5.220709160925767
+2026-11-01,TV (English),3,Below,Below: Limited Series,51,3800000.0,0.8385980428989686,안정,rf_v3_calibrated,6.858774551561746
+2026-11-01,TV (English),4,The Diplomat,The Diplomat: Season 4,23,2900000.0,0.6800467222302685,경계,rf_v3_calibrated,8.2351874705374
+2026-11-01,TV (English),5,Love Is Blind,Love Is Blind: S11: Boston,9,2800000.0,0.5312944681861551,경계,rf_v3_calibrated,7.633454331514668
+2026-11-01,TV (English),6,Minimum Wage,Minimum Wage: Season 1,8,2400000.0,0.578586976496691,경계,rf_v3_calibrated,5.72404567801401
+2026-11-01,TV (English),7,Raw,"Raw: October 26, 2026",7,2300000.0,0.06526586760248866,위험,rf_v3_calibrated,5.989568640904572
+2026-11-01,TV (English),8,From,From: Season 1,1,2200000.0,0.1490731188180926,위험,rf_v3_calibrated,9.219345127525255
+2026-11-01,TV (English),9,East of Eden,East of Eden: Limited Series,15,2200000.0,0.1204168015731525,위험,rf_v3_calibrated,9.122785892110228
+2026-11-01,TV (English),10,Instadocs: Jane Doe v. Cornell,,4,2000000.0,0.2406456061967282,위험,rf_v3_calibrated,6.830943771897149
+2026-11-01,TV (Non-English),1,Lupin,Lupin: Part 4,90,10800000.0,0.9576118141233021,안정,rf_v3_calibrated,2.0246834587594034
+2026-11-01,TV (Non-English),2,Lupin,Lupin: Part 1,83,5200000.0,0.9294351462302334,안정,rf_v3_calibrated,3.3384919108001925
+2026-11-01,TV (Non-English),3,The Fall of El Mayo,The Fall of El Mayo: Limited Series,43,5200000.0,0.943130807673678,안정,rf_v3_calibrated,2.8322995944505314
+2026-11-01,TV (Non-English),4,Dead-End Job,Dead-End Job: Limited Series,51,5000000.0,0.9485575728160351,안정,rf_v3_calibrated,3.8484898546660067
+2026-11-01,TV (Non-English),5,Doctor X: Mafia in White,Doctor X: Mafia in White: Limited Series,39,4400000.0,0.9147184913581236,안정,rf_v3_calibrated,5.646900778335276
+2026-11-01,TV (Non-English),6,Lupin,Lupin: Part 2,62,3200000.0,0.7699873274686669,안정,rf_v3_calibrated,5.329269874436806
+2026-11-01,TV (Non-English),7,A Couple of Lies,A Couple of Lies: Limited Series,42,3200000.0,0.9003977325650712,안정,rf_v3_calibrated,3.902993191733137
+2026-11-01,TV (Non-English),8,Lupin,Lupin: Part 3,52,3000000.0,0.6459470378475672,경계,rf_v3_calibrated,5.916566088610016
+2026-11-01,TV (Non-English),9,Where the Mask Ends,Where the Mask Ends: Season 1,20,2600000.0,0.28765989319163965,위험,rf_v3_calibrated,9.19954354045098
+2026-11-01,TV (Non-English),10,The Gift of Deceit,The Gift of Deceit: Season 1,12,2300000.0,0.7920626738148172,안정,rf_v3_calibrated,5.150590739028052
