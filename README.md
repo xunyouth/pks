@@ -157,7 +157,7 @@ pip install -r requirements.txt
 - 대시보드에서 위험·경계·안정 3구간 판정과 KPop 사례 확인 가능
 - 다음 사이클 계획: `reports/planning/next_cycle_plan.md` (v3 운영 안정화 + 프로모션 A/B 파일럿)
 - 2026-12-11 모의 리허설: 8주 1,587행으로 배정→로그→국가별 결과→futility 파이프라인 검증. 실제 집행이 없어 인과 효과는 아니다. 상세: `reports/pilot/pilot_rehearsal_2026-12-11.md`
-- 2026-12-21 실제 12주 A/B를 승인했다(본인). Supabase `promo_log` 테이블 생성·연결을 확인했고, 2026-12-20 원본이 들어오면 첫 배정을 만든다. 승인·예산은 `references/experiment_approval_2026-12.md`, 주간 절차는 `references/experiment_runbook_2026-12.md`를 따른다.
+- 2026-12-21 실제 12주 A/B를 승인했다(본인). Supabase `promo_log` 테이블 생성·연결을 확인했고, 2026-12-20 원본이 들어온 12-23에 첫 배정(`data/processed/promo_assignment_2026-12-20.csv`, 102행)을 만들었다. 승인·예산은 `references/experiment_approval_2026-12.md`, 주간 절차는 `references/experiment_runbook_2026-12.md`를 따른다.
 
 ## 7. 결과
 
