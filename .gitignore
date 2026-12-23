@@ -20,3 +20,6 @@ desktop.ini
 
 # 주간 모니터링 실행 로그
 reports/monitoring/monitoring.log
+
+# Vercel 주차별 대시보드 복사본(deploy_dashboard.ps1이 생성)
+deploy/vercel/dashboard_*.html
