@@ -2,6 +2,6 @@
 https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks
 
 브랜치: main
-기준 커밋 (2026-12-23): 1498ce0 [submission] README 제출물 PDF 경로 수정 (2026-12-22)
+기준 커밋 (2026-12-23): a6c42b1 [scripts] 주간 자동 실행이 배포 단계 stderr에서 중단되던 문제 수정 (2026-12-23)
 
 클론: git clone https://kdt-gitlab.elice.io/aba_track/class_06/project_01/pks.git
