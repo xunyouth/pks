@@ -46,9 +46,9 @@ Supabase (public)
 
 | 파일 | 행 × 열 | 기간(주) | 단위 | 비고 |
 |---|---|---|---|---|
-| `data/raw/all-weeks-global.tsv` | 11,400 × 9 | 2021-07-04 ~ 2026-12-13 (285주) | 주 × 카테고리 × 순위 | 카테고리 4종 × 10위 × 285주 = 11,400행. 결측: season_title·runtime·weekly_views 일부 |
-| `data/raw/all-weeks-countries.tsv` | 530,800 × 8 | 2021-07-04 ~ 2026-12-13 (285주) | 주 × 국가 × 카테고리 × 작품 | 94개국, 카테고리 2종. 일부 국가·주 누락(러시아 등, 7절) |
-| `data/interim/all-weeks-global.csv` | 11,360 × 9 | 2021-07-04 ~ 2026-12-06 | 원본 사본 | 1.0에서 변환 저장한 시점 사본. 2026-12-21 원본 11,400행과 다르다 |
+| `data/raw/all-weeks-global.tsv` | 11,440 × 9 | 2021-07-04 ~ 2026-12-20 (286주) | 주 × 카테고리 × 순위 | 카테고리 4종 × 10위 × 286주 = 11,440행. 결측: season_title·runtime·weekly_views 일부 |
+| `data/raw/all-weeks-countries.tsv` | 532,660 × 8 | 2021-07-04 ~ 2026-12-20 (286주) | 주 × 국가 × 카테고리 × 작품 | 94개국, 카테고리 2종. 일부 국가·주 누락(러시아 등, 7절) |
+| `data/interim/all-weeks-global.csv` | 11,360 × 9 | 2021-07-04 ~ 2026-12-06 | 원본 사본 | 1.0에서 변환 저장한 시점 사본. 2026-12-23 원본 11,440행과 다르다 |
 | `data/interim/country_counts.csv` | 73,041 × 4 | 2021-07-04 ~ 2026-12-06 | 주 × cat2 × key | `n_countries` = 같은 주·카테고리·key의 국가 수 |
 | `data/processed/top10_global_labeled.csv` | 7,240 × 13 | 2023-06-18 ~ 2026-11-29 (181주) | 주 × 카테고리 × 작품 | 정답 칸 `stay` 포함. 잔류 4,067(56.17%) |
 | `data/processed/title_attributes.csv` | 2,864 × 13 | 2023-06-18 ~ 2026-11-29 | 카테고리 × 작품 | labeled를 작품 단위로 집계. 1주만 등장 1,075개(37.5%) |

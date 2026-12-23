@@ -24,7 +24,7 @@
 - `powershell -ExecutionPolicy Bypass -File scripts\commit_weekly.ps1 -DryRun` → 해당 주의 채점·경보·후보·대시보드·모니터링·드리프트·deploy index 커밋 대상만 출력. 실제 커밋은 `-DryRun` 없이 실행하며, staged 변경이 있으면 중단한다.
 - `python -m src.calibrate` → `models/stay_rf_v3_calibrated.joblib`과 `reports/model/model_calibration.md` 생성. 검증 2026 AUC 0.8926, ECE 0.0263.
 - `python -m src.monitor --no-score` → `reports/monitoring/monitoring_<날짜>.md` 생성, 품질 7항목 통과, 경보·신규·이탈 표 출력, `promo_targets_<날짜>.csv` 생성.
-- `python -m src.drift` → `reports/model/drift_<최신 채점 주>.md`, `data/processed/drift_metrics_<주>.csv` 생성. 2026-12-13 기준 9주 360행, AUC 0.8874(95% CI 0.851~0.926), ECE 0.0494(0.040~0.097), 판정 정상. 점 추정이 기준을 넘어도 주 단위 블록 부트스트랩 95% CI가 기준을 포함하면 주의, CI가 완전히 벗어나면 악화다. 정답이 확정된 주만 평가하며, 200행 미만이면 판정 보류. 정답은 원본 TSV에서 재계산하고, 원본이 없으면 저장된 정답 CSV를 쓴다(`--stored`).
+- `python -m src.drift` → `reports/model/drift_<최신 채점 주>.md`, `data/processed/drift_metrics_<주>.csv` 생성. 2026-12-20 기준 10주 400행, AUC 0.8880(95% CI 0.856~0.918), ECE 0.0406(0.032~0.089), 판정 정상. 점 추정이 기준을 넘어도 주 단위 블록 부트스트랩 95% CI가 기준을 포함하면 주의, CI가 완전히 벗어나면 악화다. 정답이 확정된 주만 평가하며, 200행 미만이면 판정 보류. 정답은 원본 TSV에서 재계산하고, 원본이 없으면 저장된 정답 CSV를 쓴다(`--stored`).
 - `python -m src.holdout_2027` → 2027 상반기 독립 홀드아웃. 시험 전에는 종료 코드 2로 중단하고, 2027-07-04 주 원본이 들어온 뒤 `reports/model/holdout_2027.md`를 만든다. 판정은 AUC ≥ 0.8726·ECE ≤ 0.05. 사전 등록은 `references/holdout_2027_protocol.md`, 동결 모델 SHA256이 다르면 실행하지 않는다.
 - `python -m src.targets --week 2026-12-06` → 경계 후보 11행 `promo_targets_2026-12-06.csv` 생성.
 - `python -m src.assign --week 2026-12-06 --out data/interim/test_assignment_2026-12-06.csv` → 테스트용 386행 생성, treatment/control 약 1:1. 기본 placement는 `home_slot+local_push`이고, 과거 모의 리허설은 `--placement home_slot`을 쓴다. 기존 `promo_assignment_2026-12-06.csv`는 덮어쓰지 않는다.
