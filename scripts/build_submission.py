@@ -29,9 +29,9 @@ SUB = ROOT / "submission"
 EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 
 PDF_SOURCES = [
-    ("eda_report", "EDA_리포트.pdf"),
-    ("modeling_report", "모델링_결과_보고서.pdf"),
-    ("insight_report", "비즈니스_인사이트_리포트.pdf"),
+    ("eda_report", "1_EDA_리포트.pdf"),
+    ("modeling_report", "3_모델링_결과_보고서.pdf"),
+    ("insight_report", "4_비즈니스_인사이트_리포트.pdf"),
 ]
 
 REPORT_CSS = """
