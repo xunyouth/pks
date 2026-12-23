@@ -239,7 +239,7 @@ option{background:var(--panel);color:var(--fg)}
 input{width:170px}
 #sec-cand th:nth-child(2){min-width:230px}
 #sec-all th:nth-child(2){min-width:240px}
-#sec-cand td.title .muted{font-size:11.5px;white-space:nowrap}
+#sec-cand .titlebody .muted{font-size:11.5px;white-space:nowrap}
 #sec-cand .factor{font-size:11px;padding:2px 7px}
 input::placeholder{color:var(--dim)}
 input:focus,select:focus{border-color:var(--focus-border)}
