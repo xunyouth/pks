@@ -35,6 +35,18 @@ OVERRIDES: dict[str, tuple[str, int]] = {
     "Dr. Seuss' The Grinch": ("movie", 360920),
     "Prahaar - The Nikam Story": ("movie", 1081010),
     "O Saathi Re: The Shape of Desire": ("tv", 281722),
+    # 넷플릭스가 시리즈 번호·부제를 붙여 표기한 작품 (TMDB 영문 제목과 다름)
+    "Ice Age 5: Collision Course": ("movie", 278154),
+    "Ice Age 2: The Meltdown": ("movie", 950),
+    "Ice Age 4: Continental Drift": ("movie", 57800),
+    "Demon Slayer: Kimetsu no Yaiba Infinity Castle I": ("movie", 1311031),
+    "Enna Vilai : The Price of Dignity": ("movie", 1686999),
+    "Ādarsha Kutumbam House No: 47-AK47": ("movie", 1496785),
+    "Kungfu (International Cut)": ("movie", 1272405),
+    # 넷플릭스는 TV로 분류하지만 TMDB에는 영화(스탠드업 스페셜)로 등록된 작품
+    "Mojo Brookzz: I Know You Lying": ("movie", 1789554),
+    "Nate Bargatze: Good For Nathan": ("movie", 1824177),
+    "Akka: The Protectors": ("tv", 243555),
 }
 
 
@@ -191,14 +203,15 @@ def fetch_missing(entries: list[tuple[str, str]], key: str | None = None,
         media = "movie" if category.startswith("Films") else "tv"
         try:
             override = OVERRIDES.get(title)
-            hit = ({"id": override[1]} if override and override[0] == media
-                   else _search(key, title, media))
+            # 지정한 작품은 카테고리와 TMDB 분류가 달라도(TV 스페셜 등) 그대로 쓴다.
+            hit = {"id": override[1]} if override else _search(key, title, media)
             if hit is None:
                 if force:
                     cache.pop(cache_key(title, category), None)
                 print(f"[{i}/{len(todo)}] {title} ({media}) → 일치하는 작품 없음")
                 continue
-            cache[cache_key(title, category)] = _detail(key, hit, media)
+            detail_media = override[0] if override else media
+            cache[cache_key(title, category)] = _detail(key, hit, detail_media)
             print(f"[{i}/{len(todo)}] {title} ({media}) → TMDB {hit['id']}")
         except urllib.error.HTTPError as exc:
             print(f"[{i}/{len(todo)}] {title} 실패: HTTP {exc.code}")

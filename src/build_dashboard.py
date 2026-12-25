@@ -1095,7 +1095,7 @@ function openDetail(title, category, trigger, pinned = true, historyRow = null){
     if (d.media === "movie" && d.runtime) bits.push(esc(d.runtime) + "분");
     if (d.media === "tv" && d.seasons) bits.push("시즌 " + esc(d.seasons));
     (d.genres || []).forEach(g => bits.push(esc(g)));
-    html += `<div class="detail-head">${d.poster ? `<img class="detail-poster" src="${escA(d.poster)}" alt="${escA(title)} 포스터" loading="lazy">` : ""}<div><div class="detail-kicker">${d.media === "movie" ? "영화" : "시리즈"}${country ? " · " + esc(country) : ""}</div><h2 class="detail-title" id="detail-title">${esc(title)}</h2>${bits.length ? `<div class="detail-sub">${bits.join(" · ")}</div>` : ""}</div></div>`;
+    html += `<div class="detail-head">${d.poster ? `<img class="detail-poster" src="${escA(d.poster)}" alt="${escA(title)} 포스터" loading="lazy">` : ""}<div><div class="detail-kicker">${row ? ((row.category || "").startsWith("Films") ? "영화" : "시리즈") : (d.media === "movie" ? "영화" : "시리즈")}${country ? " · " + esc(country) : ""}</div><h2 class="detail-title" id="detail-title">${esc(title)}</h2>${bits.length ? `<div class="detail-sub">${bits.join(" · ")}</div>` : ""}</div></div>`;
   } else {
     html += `<div class="detail-head"><div><div class="detail-kicker">작품 정보</div><h2 class="detail-title" id="detail-title">${esc(title)}</h2><div class="detail-sub">${esc(category || "")}</div></div></div>`;
   }

@@ -219,6 +219,37 @@
   "tmdb_url": "https://www.themoviedb.org/movie/852445",
   "year": "2023"
  },
+ "Akka: The Protectors||TV (Non-English)": {
+  "cast": [
+   "키르시 수레시",
+   "Radhika Apte",
+   "Tanvi Azmi",
+   "B. Jayashree",
+   "Nivedita Bhargava",
+   "अंशुमान पुष्कर"
+  ],
+  "country": [
+   "IN"
+  ],
+  "director": [
+   "Dharmaraj Shetty"
+  ],
+  "genres": [
+   "드라마",
+   "범죄"
+  ],
+  "media": "tv",
+  "name": "아카",
+  "original_name": "அக்கா",
+  "overview": "여성이 통치하는 왕국의 수장 바바니. 대대로 계승한 영토와 부를 노리는 무자비한 반역자 루드라의 출현과 함께, 사상 최대의 위협을 마주한다.",
+  "popularity": 0.0,
+  "poster": "https://image.tmdb.org/t/p/w342/tdnHaR0vlKMQbjmaCs2V3LDmzSd.jpg",
+  "runtime": null,
+  "seasons": 1,
+  "tmdb_id": 243555,
+  "tmdb_url": "https://www.themoviedb.org/tv/243555",
+  "year": "2026"
+ },
  "Alicia's Law||TV (Non-English)": {
   "cast": [
    "페르난다 카스티요",
@@ -1090,6 +1121,40 @@
   "tmdb_url": "https://www.themoviedb.org/tv/289517",
   "year": "2026"
  },
+ "Demon Slayer: Kimetsu no Yaiba Infinity Castle I||Films (Non-English)": {
+  "cast": [
+   "하나에 나츠키",
+   "사쿠라이 타카히로",
+   "이시다 아키라",
+   "시모노 히로",
+   "호소야 요시마사",
+   "하야미 사오리"
+  ],
+  "country": [
+   "JP"
+  ],
+  "director": [
+   "소토자키 하루오"
+  ],
+  "genres": [
+   "애니메이션",
+   "액션",
+   "판타지",
+   "드라마",
+   "공포"
+  ],
+  "media": "movie",
+  "name": "극장판 귀멸의 칼날: 무한성편",
+  "original_name": "劇場版「鬼滅の刃」無限城編 第一章 猗窩座再来",
+  "overview": "혈귀가 된 여동생 네즈코를 인간으로 되돌리기 위해 귀살대에 들어온 카마도 탄지로는 동료들과 함께 수많은 혈귀를 물리치며 강인한 검사로 성장해 왔다. 다가올 결전을 대비해 최고위 검사인 주들과 합동 강화 훈련에 매진하던 중, 혈귀의 시조 키부츠지 무잔이 귀살대 본부인 우부야시키 저택에 기습적으로 나타난다. 위기를 감지하고 달려온 탄지로와 주들은 무잔을 노리지만, 오히려 그의 술수에 휘말려 미지의 이공간으로 추락하고 만다. 그들이 떨어진 곳은 시시각각 구조가 뒤틀리는 혈귀들의 본거지 무한성이다. 사방으로 흩어진 전장에서 충주 시노부와 동료 젠이츠가 각자의 숙적과 맞서고, 수주 토미오카 기유와 함께 원수 아카자 앞에 다시 선 탄지로가 비장하게 칼을 뽑아 드는데...",
+  "popularity": 0.0,
+  "poster": "https://image.tmdb.org/t/p/w342/a6wK0b9cIEnpu1og37ZyBah0Bv6.jpg",
+  "runtime": 155,
+  "seasons": null,
+  "tmdb_id": 1311031,
+  "tmdb_url": "https://www.themoviedb.org/movie/1311031",
+  "year": "2025"
+ },
  "Despicable Me 4||Films (English)": {
   "cast": [
    "스티브 카렐",
@@ -1439,6 +1504,37 @@
   "seasons": 1,
   "tmdb_id": 258165,
   "tmdb_url": "https://www.themoviedb.org/tv/258165",
+  "year": "2026"
+ },
+ "Enna Vilai : The Price of Dignity||Films (Non-English)": {
+  "cast": [
+   "Karunas",
+   "Nimisha Sajayan",
+   "Vijayalakshmi Veeramani",
+   "Kamalesh Jegan",
+   "Shashaa Shivakumar",
+   "Mohan Raman"
+  ],
+  "country": [
+   "IN"
+  ],
+  "director": [
+   "Sajeev Pazhoor"
+  ],
+  "genres": [
+   "드라마",
+   "스릴러"
+  ],
+  "media": "movie",
+  "name": "என்ன விலை",
+  "original_name": "என்ன விலை",
+  "overview": "A humble fisherman from Rameswaram lives a quiet life with his family until he finds a gold pendant washed ashore. What initially seems like a blessing soon turns into a nightmare when false accusations threaten his peace and dignity, forcing him to stand up against a powerful system.",
+  "popularity": 0.0,
+  "poster": "https://image.tmdb.org/t/p/w342/NkklX4xp3BlLmlMT0LXehkStJZ.jpg",
+  "runtime": 141,
+  "seasons": null,
+  "tmdb_id": 1686999,
+  "tmdb_url": "https://www.themoviedb.org/movie/1686999",
   "year": "2026"
  },
  "Extraordinary Attorney Minami||TV (Non-English)": {
@@ -2151,6 +2247,107 @@
   "tmdb_url": "https://www.themoviedb.org/movie/8871",
   "year": "2000"
  },
+ "Ice Age 2: The Meltdown||Films (English)": {
+  "cast": [
+   "레이 로마노",
+   "존 레귀자모",
+   "데니스 리어리",
+   "퀸 라티파",
+   "숀 윌리엄 스콧",
+   "조시 펙"
+  ],
+  "country": [
+   "US"
+  ],
+  "director": [
+   "Carlos Saldanha"
+  ],
+  "genres": [
+   "애니메이션",
+   "가족",
+   "코미디",
+   "모험"
+  ],
+  "media": "movie",
+  "name": "아이스 에이지 2",
+  "original_name": "Ice Age: The Meltdown",
+  "overview": "지구가 따뜻해지면서 매머드 매니와 나무늘보 시드, 검치호랑이 디에고가 사는 계곡을 둘러싼 거대한 빙벽이 녹아내리기 시작한다. 곧 대홍수가 계곡을 덮칠 것이라는 사실을 알게 된 동물들은 안전한 곳을 찾아 계곡 반대편 끝을 향한 대이동에 나선다. 그런데 매니에게는 홍수보다 더 큰 걱정이 있다. 자신이 지구에 남은 마지막 매머드일지도 모른다는 것. 그러던 중 일행 앞에 암컷 매머드 엘리가 나타나지만, 주머니쥐 손에 자란 그녀는 자신을 주머니쥐라고 굳게 믿고 있다. 말썽꾸러기 주머니쥐 형제 크래시와 에디까지 합류한 일행은 시시각각 다가오는 물살을 피해 좌충우돌 여정을 이어간다.",
+  "popularity": 0.0,
+  "poster": "https://image.tmdb.org/t/p/w342/1Dy4HsXBdMc5kcsmjKyU1ufI10J.jpg",
+  "runtime": 91,
+  "seasons": null,
+  "tmdb_id": 950,
+  "tmdb_url": "https://www.themoviedb.org/movie/950",
+  "year": "2006"
+ },
+ "Ice Age 4: Continental Drift||Films (English)": {
+  "cast": [
+   "레이 로마노",
+   "존 레귀자모",
+   "데니스 리어리",
+   "숀 윌리엄 스콧",
+   "조시 펙",
+   "피터 딘클리지"
+  ],
+  "country": [
+   "US"
+  ],
+  "director": [
+   "Steve Martino",
+   "Michael Thurmeier"
+  ],
+  "genres": [
+   "애니메이션",
+   "코미디",
+   "모험",
+   "가족"
+  ],
+  "media": "movie",
+  "name": "아이스 에이지 4: 대륙 이동설",
+  "original_name": "Ice Age: Continental Drift",
+  "overview": "격돌! 드디어 적수를 만나다!!  쩍! 갈라진 대륙과 바다, 딱! 마주친 빙하 해적단!  다람쥐 스크랫의 도토리를 향한 엄청난 집념이 지구의 운명마저 바꿔놓는 초대형 사고로 이어지면서, 대륙이 쩍쩍 갈라지기 시작한다.  갑작스러운 대륙 이동으로 살 곳을 잃어버린 매니, 디에고, 시드는 빙하를 배 삼아 정처 없이 떠돌던 중, 무시무시한 해적단과 마주치게 되는데…",
+  "popularity": 0.0,
+  "poster": "https://image.tmdb.org/t/p/w342/8DSHzbDsNDaC0wlRZS3hLUzJAC7.jpg",
+  "runtime": 88,
+  "seasons": null,
+  "tmdb_id": 57800,
+  "tmdb_url": "https://www.themoviedb.org/movie/57800",
+  "year": "2012"
+ },
+ "Ice Age 5: Collision Course||Films (English)": {
+  "cast": [
+   "레이 로마노",
+   "존 레귀자모",
+   "데니스 리어리",
+   "애덤 드바인",
+   "Jesse Tyler Ferguson",
+   "맥스 그린필드"
+  ],
+  "country": [
+   "US"
+  ],
+  "director": [
+   "Michael Thurmeier"
+  ],
+  "genres": [
+   "모험",
+   "애니메이션",
+   "가족",
+   "코미디",
+   "SF"
+  ],
+  "media": "movie",
+  "name": "아이스 에이지: 지구 대충돌",
+  "original_name": "Ice Age: Collision Course",
+  "overview": "도토리를 쫓던 스크랫이 이번에는 우주로 날아가 태양계를 위협하는 행성 충돌 사건을 일으킨다. 이로 인해 거대 운석이 지구로 향해 떨어지는 사상 초유의 위기가 닥치고, 시드와 매니, 디에고를 비롯한 그의 친구들은 안전한 곳을 찾아 머나먼 땅으로 떠나야만 한다. 다시 돌아온 벅은 그들을 이끄는 길잡이가 되고 요가의 대가 샹그리라마, 초절정 미녀 브룩 등이 있는 지오토피아를 만난다. 과연 그들은 지구의 위기를 뚫고 모두를 구해낼 수 있을 것인가? 우주 사상 초유의 모험이 시작된다!",
+  "popularity": 0.0,
+  "poster": "https://image.tmdb.org/t/p/w342/e1Fe5z8zcPlpzv2rRrCIhl4zPXQ.jpg",
+  "runtime": 95,
+  "seasons": null,
+  "tmdb_id": 278154,
+  "tmdb_url": "https://www.themoviedb.org/movie/278154",
+  "year": "2016"
+ },
  "Ice Age: Dawn of the Dinosaurs||Films (English)": {
   "cast": [
    "레이 로마노",
@@ -2461,6 +2658,39 @@
   "tmdb_url": "https://www.themoviedb.org/movie/1665152",
   "year": "2026"
  },
+ "Kungfu (International Cut)||Films (Non-English)": {
+  "cast": [
+   "戴立忍",
+   "가진동",
+   "주헌양",
+   "왕징",
+   "劉冠廷",
+   "嚴藝文"
+  ],
+  "country": [
+   "TW"
+  ],
+  "director": [
+   "구파도"
+  ],
+  "genres": [
+   "액션",
+   "코미디",
+   "판타지",
+   "스릴러"
+  ],
+  "media": "movie",
+  "name": "쿵푸",
+  "original_name": "功夫",
+  "overview": "아웃사이더 고등학생 위안은 집으로 가던 길에 노숙자를 도우려다 그와 함께 폭행을 당한다. 집에 돌아온 위안이 엉망진창이 된 하루를 곱씹고 있을 때, 4층 창문 밖에 피투성이가 되었던 그 노숙자가 홀연히 나타나 자신이 한때 위대한 무사였으나 지금은 기력을 잃고 회복 중인 황쥔이라 밝힌다. 그리고 “나를 사부로 모셔라.”라는 말을 남기고 사라진다. 위안은 친구 아이와 함께 황쥔의 제자가 되기로 결심하고, 둘은 처마와 담장을 가볍게 누비는 경공술을 익히며 내면의 기운을 끌어올려 돌벽을 산산이 부수는 무공을 수련해 나간다.",
+  "popularity": 0.0,
+  "poster": "https://image.tmdb.org/t/p/w342/ePp3zpFrhqR2qJFG0A5kShtBl8J.jpg",
+  "runtime": 127,
+  "seasons": null,
+  "tmdb_id": 1272405,
+  "tmdb_url": "https://www.themoviedb.org/movie/1272405",
+  "year": "2026"
+ },
  "Love Is Blind||TV (English)": {
   "cast": [
    "Nick Lachey",
@@ -2704,6 +2934,31 @@
   "tmdb_url": "https://www.themoviedb.org/tv/321221",
   "year": "2026"
  },
+ "Mojo Brookzz: I Know You Lying||TV (English)": {
+  "cast": [
+   "Dyon Brooks"
+  ],
+  "country": [
+   "US"
+  ],
+  "director": [
+   "Mike Lavin"
+  ],
+  "genres": [
+   "코미디"
+  ],
+  "media": "movie",
+  "name": "Mojo Brookzz: I Know You Lying",
+  "original_name": "Mojo Brookzz: I Know You Lying",
+  "overview": "Scene-stealer Mojo Brookzz unloads on freaky partners, wild BBL culture and his niece's big coming-out present in his debut Netflix special.",
+  "popularity": 0.0,
+  "poster": "https://image.tmdb.org/t/p/w342/hty8zaBtZp83WZXHB3RbGjhhwjI.jpg",
+  "runtime": 47,
+  "seasons": null,
+  "tmdb_id": 1789554,
+  "tmdb_url": "https://www.themoviedb.org/movie/1789554",
+  "year": "2026"
+ },
  "Monster: The Lizzie Borden Story||TV (English)": {
   "cast": [
    "엘라 비티",
@@ -2798,6 +3053,31 @@
   "seasons": null,
   "tmdb_id": 1257147,
   "tmdb_url": "https://www.themoviedb.org/movie/1257147",
+  "year": "2026"
+ },
+ "Nate Bargatze: Good For Nathan||TV (English)": {
+  "cast": [
+   "네이트 바가치"
+  ],
+  "country": [
+   "US"
+  ],
+  "director": [
+   "Ryan Polito"
+  ],
+  "genres": [
+   "코미디"
+  ],
+  "media": "movie",
+  "name": "네이트 바가치: 이 정도면 잘했지",
+  "original_name": "Nate Bargatze: Good for Nathan",
+  "overview": "네이트 바가치의 코미디 스페셜. 특유의 무심한 유머와 시치미 뚝 떼는 매력으로 너무 예민한 주차 센서, 아내와 걸을 때 벌어지는 신경전, 통제 불능의 가족 채팅방에 관한 이야기를 풀어놓는다.",
+  "popularity": 0.0,
+  "poster": "https://image.tmdb.org/t/p/w342/aqm45GsPV9G2tKJJivOaNOPYxIi.jpg",
+  "runtime": 61,
+  "seasons": null,
+  "tmdb_id": 1824177,
+  "tmdb_url": "https://www.themoviedb.org/movie/1824177",
   "year": "2026"
  },
  "Never Surrender||Films (Non-English)": {
@@ -5931,6 +6211,38 @@
   "seasons": null,
   "tmdb_id": 1541477,
   "tmdb_url": "https://www.themoviedb.org/movie/1541477",
+  "year": "2026"
+ },
+ "Ādarsha Kutumbam House No: 47-AK47||Films (Non-English)": {
+  "cast": [
+   "Venkatesh",
+   "스리니디 셰티",
+   "నారా రోహిత్",
+   "Nivetha Pethuraj",
+   "Yuvina Parthavi",
+   "Raja Prajwal"
+  ],
+  "country": [
+   "IN"
+  ],
+  "director": [
+   "Trivikram Srinivas"
+  ],
+  "genres": [
+   "가족",
+   "코미디",
+   "액션"
+  ],
+  "media": "movie",
+  "name": "Aadarsha Kutumbam House No 47 - AK47",
+  "original_name": "Aadarsha Kutumbam House No 47 - AK47",
+  "overview": "A tight-knit family faces an unexpected crisis that threatens their bond, forcing them to re-evaluate their values and fight to stay united.",
+  "popularity": 0.0,
+  "poster": "https://image.tmdb.org/t/p/w342/uOo2T5pZmW4APO6o95yLycvTonU.jpg",
+  "runtime": 146,
+  "seasons": null,
+  "tmdb_id": 1496785,
+  "tmdb_url": "https://www.themoviedb.org/movie/1496785",
   "year": "2026"
  }
 }
